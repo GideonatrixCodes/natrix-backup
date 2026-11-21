@@ -1,0 +1,24 @@
+{
+  "id": "6e9cfe40",
+  "subsystem": "memory",
+  "action": "batch",
+  "summary": "background review consolidation (batch on memory): - patch span 'User's second brain is the Obsidian vault D:\\mysecondbrain_gideonatrix\\mysecondbrain; all new Hermes skills, plugins and desktop plugin",
+  "origin": "background_review",
+  "created_at": 1795214825.9492004,
+  "payload": {
+    "action": "batch",
+    "target": "memory",
+    "operations": [
+      {
+        "action": "patch",
+        "content": "Second brain = Obsidian vault D:\\mysecondbrain_gideonatrix\\mysecondbrain; new Hermes skills/plugins/desktop-plugins install there. NTFS junctions: %LOCALAPPDATA%\\hermes\\skills, \\desktop-plugins → vault\\skills, vault\\desktop-plugins. EXCEPTION: \\plugins junction is REVERSED (vault\\plugins → hermes\\plugins, a real dir in home) — the installer rejects paths escaping the home; never re-point hermes\\plugins at the vault. If an update replaces a junction with a real dir, move contents to the vault and recreate it.",
+        "old_text": "User's second brain is the Obsidian vault D:\\mysecondbrain_gideonatrix\\mysecondbrain; all new Hermes skills, plugins and desktop plugins install there. Implemented 2026-11-19 via NTFS junctions: %LOCALAPPDATA%\\hermes\\skills, \\desktop-plugins → vault\\skills, \\desktop-plugins. EXCEPTION: \\plugins junction is REVERSED (vault\\plugins → hermes\\plugins, a real dir in the home) because the catalog plugin installer rejects plugin paths that resolve outside the home ('publication paths escape their home'). Do not re-point hermes\\plugins at the vault. If an update replaces a junction with a real dir, move contents into the vault folder and recreate the junction.",
+        "matched_entry": "User's second brain is the Obsidian vault D:\\mysecondbrain_gideonatrix\\mysecondbrain; all new Hermes skills, plugins and desktop plugins install there. Implemented 2026-11-19 via NTFS junctions: %LOCALAPPDATA%\\hermes\\skills, \\desktop-plugins → vault\\skills, \\desktop-plugins. EXCEPTION: \\plugins junction is REVERSED (vault\\plugins → hermes\\plugins, a real dir in the home) because the catalog plugin installer rejects plugin paths that resolve outside the home ('publication paths escape their home'). Do not re-point hermes\\plugins at the vault. If an update replaces a junction with a real dir, move contents into the vault folder and recreate the junction."
+      },
+      {
+        "action": "add",
+        "content": "jarvis-network dashboard: C:/Users/GideoNatrix/jarvis-network/server.py on 127.0.0.1:8768 (watchdog.py relaunches it). Agents Office: jarvis-network/starnet-office/."
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+display_name: Dexter
+description: Developer of the clips-company crew (GideoNatrix).
+ui_meta:
+  hermes-bots:
+    title: Dexter
+    imageKind: photo
+    custom: true
+_ui_meta_revisions:
+  hermes-bots: 3

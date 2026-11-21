@@ -1,0 +1,28 @@
+# Secrets & local-only state — never commit
+.env
+auth.json
+auth.lock
+*.lock
+*.pid
+*.log
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+*.bak
+*.old
+state.db*
+*.db-shm
+*.db-wal
+kanban.db*
+projects.db
+response_store.db*
+runs_idempotency.db*
+
+# Bundled runtimes are re-downloaded by Hermes — never version them
+live/hermes/tools/python-*/
+live/hermes/tools/node-*/
+live/hermes/tools/npm-*/
+
+# the sync log lives in the repo dir but is not part of the backup
+backup_sync.log

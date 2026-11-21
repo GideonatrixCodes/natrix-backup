@@ -1,0 +1,75 @@
+# Natrix skin — matches the GideoNatrix OS dashboard (jarvis-network :8768)
+# Palette lifted from app.html :root — dark canvas #0c0c0c, pink primary
+# #f06292 / vivid #ff4fd8, light-blue #7dd3fc accents, green #34d399 status,
+# amber #f59e0b thinking (matches the dashboard thought-log).
+
+name: natrix
+description: GideoNatrix OS — pink + light blue on the dashboard's dark canvas
+
+colors:
+  # Base surface — dashboard --canvas
+  background: "#0c0c0c"
+
+  # Pink primary (--pink), vivid pink (--pink2) for tool markers/badges
+  ui_accent: "#f06292"
+  banner_accent: "#f06292"
+  ui_tool: "#ff4fd8"
+
+  # Text hierarchy — dashboard #eee / #ddd / #ccc / #888 on dark panels
+  banner_title: "#eeeeee"
+  ui_primary: "#eeeeee"
+  banner_text: "#dddddd"
+  ui_text: "#dddddd"
+  ui_label: "#cccccc"
+  banner_dim: "#888888"
+
+  # Borders — dashboard --ring / panel borders
+  banner_border: "#333333"
+  ui_border: "#333333"
+
+  # Thinking = dashboard thought-log amber
+  ui_thinking: "#f59e0b"
+
+  # Semantic status — dashboard green / amber / red
+  ui_ok: "#34d399"
+  ui_warn: "#f59e0b"
+  ui_error: "#ef4444"
+
+  # CLI / TUI chrome
+  prompt: "#f06292"
+  input_rule: "#f06292"
+  response_border: "#7dd3fc"   # the dashboard's light-blue accent
+  status_bar_bg: "#1c1c1c"     # dashboard --bar
+  status_bar_text: "#dddddd"
+  status_bar_good: "#34d399"
+  status_bar_warn: "#f59e0b"
+  status_bar_bad: "#ef4444"
+  status_bar_critical: "#ef4444"
+  session_label: "#7dd3fc"
+  session_border: "#333333"
+
+  # Diffs
+  diff_added: "#34d399"
+  diff_removed: "#ef4444"
+  diff_added_word: "#7dffce"
+  diff_removed_word: "#ff8fa3"
+
+  # Code syntax — pink keywords, blue strings, vivid-pink numbers
+  syntax_string: "#7dd3fc"
+  syntax_number: "#ff4fd8"
+  syntax_keyword: "#f06292"
+  syntax_comment: "#777777"
+
+  # Completion menu — dashboard node/bar surfaces
+  completion_menu_bg: "#161616"
+  completion_menu_current_bg: "#3a1226"
+  completion_menu_meta_bg: "#1c1c1c"
+
+branding:
+  agent_name: Natrix
+  prompt_symbol: "❯"
+  welcome: "NATRIX ONLINE — GideoNatrix OS"
+  goodbye: "Natrix out. See you in the dashboard."
+  help_header: "❯ NATRIX COMMANDS"
+
+tool_prefix: "┊"

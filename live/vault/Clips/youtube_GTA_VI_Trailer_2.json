@@ -1,0 +1,76 @@
+{
+  "video": {
+    "video_id": "VQRLujxTm3c",
+    "title": "GTA VI Trailer 2",
+    "channel": "Rockstar Games",
+    "source_url": "https://www.youtube.com/watch?v=VQRLujxTm3c",
+    "platform": "youtube",
+    "duration_s": 166.8
+  },
+  "engine": {
+    "job_id": 7,
+    "status": "done",
+    "clip_count": 5,
+    "finalized_at": "2026-11-19T19:48:57",
+    "summerhouse_task_id": 1999
+  },
+  "clips": [
+    {
+      "file": "clip_00013-00051.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Rockstar Games\\Grand Theft Auto VI Trailer 2 [VQRLujxTm3c]\\clip_00013-00051.mp4",
+      "start_s": 13,
+      "end_s": 51,
+      "duration_s": 38,
+      "size_bytes": 38062218,
+      "rendered_at": "2026-11-19T19:45:10"
+    },
+    {
+      "file": "clip_00050-00076.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Rockstar Games\\Grand Theft Auto VI Trailer 2 [VQRLujxTm3c]\\clip_00050-00076.mp4",
+      "start_s": 50,
+      "end_s": 76,
+      "duration_s": 26,
+      "size_bytes": 18199654,
+      "rendered_at": "2026-11-19T19:44:16"
+    },
+    {
+      "file": "clip_00066-00095.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Rockstar Games\\Grand Theft Auto VI Trailer 2 [VQRLujxTm3c]\\clip_00066-00095.mp4",
+      "start_s": 66,
+      "end_s": 95,
+      "duration_s": 29,
+      "size_bytes": 21106379,
+      "rendered_at": "2026-11-19T19:43:08"
+    },
+    {
+      "file": "clip_00087-00116.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Rockstar Games\\Grand Theft Auto VI Trailer 2 [VQRLujxTm3c]\\clip_00087-00116.mp4",
+      "start_s": 87,
+      "end_s": 116,
+      "duration_s": 29,
+      "size_bytes": 23969913,
+      "rendered_at": "2026-11-19T19:42:41"
+    },
+    {
+      "file": "clip_00115-00151.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Rockstar Games\\Grand Theft Auto VI Trailer 2 [VQRLujxTm3c]\\clip_00115-00151.mp4",
+      "start_s": 115,
+      "end_s": 151,
+      "duration_s": 36,
+      "size_bytes": 33861231,
+      "rendered_at": "2026-11-19T19:42:21"
+    }
+  ],
+  "posting": {
+    "dry_run": true,
+    "platforms_unlocked": {
+      "youtube_shorts": false
+    },
+    "platforms_still_gated": [
+      "youtube_shorts"
+    ],
+    "would_post_at": "2026-11-19T21:48:57.807960",
+    "window_minutes": 120
+  },
+  "artifact_note": "Reconstructed 2026-11-19T22:53:24 by the cron monitor run. The original JSON saved 19:48 by summerhouse task 1999 was lost when the vault Clips folder was emptied (~21:36); the engine DB reset (~20:47) also erased the clip metadata records. Clip files below were verified on disk; scores/hooks/titles are unrecoverable and deliberately omitted, not invented."
+}

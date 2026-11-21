@@ -1,0 +1,12 @@
+{
+  "notion": false,
+  "canva_mcp": true,
+  "higgsfield_mcp": true,
+  "slack": false,
+  "linear": false,
+  "discordbot": false,
+  "jira": false,
+  "airtable": false,
+  "confluence": false,
+  "todoist_mcp": false
+}

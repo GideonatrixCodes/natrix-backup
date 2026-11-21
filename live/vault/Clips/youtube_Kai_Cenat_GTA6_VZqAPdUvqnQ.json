@@ -1,0 +1,107 @@
+{
+  "video": {
+    "video_id": "VZqAPdUvqnQ",
+    "title": "PLAYING GTA 6 FOR THE FIRST TIME (PART 1)",
+    "channel": "Kai Cenat Live",
+    "source_url": "https://www.youtube.com/watch?v=VZqAPdUvqnQ",
+    "platform": "youtube"
+  },
+  "engine": {
+    "job_id": 1,
+    "clip_count": 10,
+    "note": "Original 11.6-hr stream job. These clips rendered 12:48-12:56 on 2026-11-19; the job and video DB records were wiped by the engine restart ~20:47 (monitor saw not_found)."
+  },
+  "clips": [
+    {
+      "file": "clip_02738-02758.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_02738-02758.mp4",
+      "start_s": 2738,
+      "end_s": 2758,
+      "duration_s": 20,
+      "size_bytes": 50013570,
+      "rendered_at": "2026-11-19T12:56:13"
+    },
+    {
+      "file": "clip_07382-07406.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_07382-07406.mp4",
+      "start_s": 7382,
+      "end_s": 7406,
+      "duration_s": 24,
+      "size_bytes": 49085080,
+      "rendered_at": "2026-11-19T12:53:22"
+    },
+    {
+      "file": "clip_13023-13041.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_13023-13041.mp4",
+      "start_s": 13023,
+      "end_s": 13041,
+      "duration_s": 18,
+      "size_bytes": 24568436,
+      "rendered_at": "2026-11-19T12:51:27"
+    },
+    {
+      "file": "clip_15688-15708.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_15688-15708.mp4",
+      "start_s": 15688,
+      "end_s": 15708,
+      "duration_s": 20,
+      "size_bytes": 17187309,
+      "rendered_at": "2026-11-19T12:53:05"
+    },
+    {
+      "file": "clip_17126-17147.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_17126-17147.mp4",
+      "start_s": 17126,
+      "end_s": 17147,
+      "duration_s": 21,
+      "size_bytes": 33875447,
+      "rendered_at": "2026-11-19T12:52:29"
+    },
+    {
+      "file": "clip_29099-29117.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_29099-29117.mp4",
+      "start_s": 29099,
+      "end_s": 29117,
+      "duration_s": 18,
+      "size_bytes": 43779513,
+      "rendered_at": "2026-11-19T12:48:26"
+    },
+    {
+      "file": "clip_29747-29765.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_29747-29765.mp4",
+      "start_s": 29747,
+      "end_s": 29765,
+      "duration_s": 18,
+      "size_bytes": 24043642,
+      "rendered_at": "2026-11-19T12:49:35"
+    },
+    {
+      "file": "clip_36239-36256.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_36239-36256.mp4",
+      "start_s": 36239,
+      "end_s": 36256,
+      "duration_s": 17,
+      "size_bytes": 14592188,
+      "rendered_at": "2026-11-19T12:49:12"
+    },
+    {
+      "file": "clip_37535-37558.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_37535-37558.mp4",
+      "start_s": 37535,
+      "end_s": 37558,
+      "duration_s": 23,
+      "size_bytes": 26342565,
+      "rendered_at": "2026-11-19T12:53:35"
+    },
+    {
+      "file": "clip_39318-39337.mp4",
+      "path": "C:\\Users\\GideoNatrix\\AppData\\Local\\Clips Studio\\data\\clips\\Kai Cenat Live\\PLAYING GTA 6 FOR THE FIRST TIME (PART 1) [VZqAPdUvqnQ]\\clip_39318-39337.mp4",
+      "start_s": 39318,
+      "end_s": 39337,
+      "duration_s": 19,
+      "size_bytes": 27563196,
+      "rendered_at": "2026-11-19T12:51:53"
+    }
+  ],
+  "artifact_note": "Recorded 2026-11-19T22:53:24 by the cron monitor run from verified on-disk renders. No summerhouse task ever existed for this job; scores/hooks were lost with the engine DB reset and are deliberately omitted, not invented."
+}

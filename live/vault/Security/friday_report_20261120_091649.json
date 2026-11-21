@@ -1,0 +1,17 @@
+{
+  "ts": "2026-11-20T09:16:45",
+  "kind": "full",
+  "guard_audit": {
+    "installed": true,
+    "returncode": 0,
+    "tail": "{\n  \"ok\": true,\n  \"records\": 1150,\n  \"unchained\": 0,\n  \"head\": \"2f754e39bbb206eebda62b4cff378806b2ca1bbfea8f4b9e252415cac1229dca\",\n  \"problem\": \"\"\n}\n"
+  },
+  "system_posture": {
+    "raw": "{\"AntivirusEnabled\":true,\"RealTimeProtectionEnabled\":true,\"AntispywareEnabled\":true}\n[{\"Name\":\"Domain\",\"Enabled\":1},{\"Name\":\"Private\",\"Enabled\":1},{\"Name\":\"Public\",\"Enabled\":1}]",
+    "error": ""
+  },
+  "secrets_scan": {
+    "possible_hardcoded_secrets": [],
+    "clean": true
+  }
+}

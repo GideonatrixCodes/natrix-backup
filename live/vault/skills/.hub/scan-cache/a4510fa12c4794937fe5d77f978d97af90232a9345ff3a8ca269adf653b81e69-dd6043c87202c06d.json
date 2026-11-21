@@ -1,0 +1,13 @@
+{
+  "bundle_hash": "sha256:a4510fa12c4794937fe5d77f978d97af90232a9345ff3a8ca269adf653b81e69",
+  "scanner_version": "skills-guard-v16",
+  "source": "@xmannixx/agent-security-guard",
+  "source_url": "@xmannixx/agent-security-guard",
+  "trust_level": "community",
+  "verdict": "safe",
+  "findings": [],
+  "rules": [],
+  "scanned_at": "2026-11-19T22:58:37.792646+00:00",
+  "summary": "agent-security-guard: clean scan, no threats detected",
+  "fresh": true
+}

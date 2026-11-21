@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#07070d"/>
+<title>GideoNatrix OS · Mobile</title>
+<style>
+@font-face{font-family:'Orbitron';src:url('fonts/orbitron-400.woff2') format('woff2');font-weight:400 900;font-display:swap}
+:root{--pink:#f06292;--pink2:#ff7ae0;--cyan:#7dd3fc;--bg:#07070d;--card:rgba(16,16,24,.82);--line:rgba(240,98,146,.32);--txt:#e8e8f0;--dim:#8fb8cc}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;background:
+ radial-gradient(900px 500px at 15% -10%,rgba(240,98,146,.14),transparent 60%),
+ radial-gradient(700px 400px at 110% 0%,rgba(125,211,252,.10),transparent 55%),var(--bg);
+ color:var(--txt);padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(240,98,146,.02) 0 1px,transparent 1px 3px)}
+.mhead{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+ background:rgba(7,7,13,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.mbrand{display:flex;align-items:center;gap:10px;min-width:0}
+.mbrand img{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);box-shadow:0 0 12px rgba(240,98,146,.35)}
+.mbrand b{font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:1px;color:#fff;display:block;white-space:nowrap}
+.mbrand span{font-size:10px;letter-spacing:1.5px;color:var(--pink2);text-shadow:0 0 8px rgba(240,98,146,.6)}
+.mclock{margin-left:auto;text-align:right}
+.mclock b{font-family:'Orbitron',sans-serif;font-size:16px;color:var(--pink2);text-shadow:0 0 10px rgba(240,98,146,.6)}
+.mclock span{display:block;font-size:9px;color:var(--dim);letter-spacing:.5px}
+main{padding:14px 14px 0;display:flex;flex-direction:column;gap:12px}
+.mtab{display:none;flex-direction:column;gap:12px;animation:mIn .3s ease}
+.mtab.on{display:flex}
+@keyframes mIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.mcard{position:relative;background:linear-gradient(160deg,rgba(240,98,146,.07),rgba(12,12,18,.9));
+ border:1px solid var(--line);border-radius:16px;padding:14px;overflow:hidden}
+.mcard::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(240,98,146,.035) 0 1px,transparent 1px 3px)}
+.mcard h3{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--pink2);text-shadow:0 0 8px rgba(240,98,146,.5);margin-bottom:10px}
+.mwx{font-size:13px;line-height:1.6;color:#ffd6e8}
+.mwx b{font-size:22px;color:#fff;font-family:'Orbitron',sans-serif}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(125,211,252,.1);font-size:13px}
+.mrow:last-child{border-bottom:none}
+.mrow .k{color:var(--dim);font-size:11px;letter-spacing:1px;text-transform:uppercase;min-width:52px}
+.mrow .v{margin-left:auto;font-weight:600;color:#fff}
+.bar{flex:1;height:6px;background:#1c1c24;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--pink2));border-radius:4px;transition:width .5s}
+.pill{display:inline-block;font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 9px;border-radius:12px}
+.pill.on{background:rgba(52,211,153,.14);color:#34d399;border:1px solid rgba(52,211,153,.45)}
+.pill.off{background:rgba(125,211,252,.08);color:#9fb3c8;border:1px solid rgba(125,211,252,.3)}
+.pill.busy{background:rgba(52,211,153,.14);color:#34d399;border:1px solid rgba(52,211,153,.5)}
+.mbot{background:linear-gradient(160deg,rgba(240,98,146,.07),rgba(12,12,18,.9));border:1px solid var(--line);border-radius:16px;padding:12px;position:relative;overflow:hidden}
+.mbot::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(240,98,146,.035) 0 1px,transparent 1px 3px)}
+.mbot .top{display:flex;align-items:center;gap:10px}
+.mbot img.av{width:40px;height:40px;border-radius:11px;object-fit:cover;object-position:top center;background:#0b0b12;border:1px solid rgba(240,98,146,.5);box-shadow:0 0 12px rgba(240,98,146,.3)}
+.mbot .nm{font-family:'Orbitron',sans-serif;font-size:13px;color:var(--pink2);text-shadow:0 0 8px rgba(240,98,146,.5)}
+.mbot .rl{font-size:10px;color:var(--dim);margin-top:2px}
+.mbot .rst{margin-left:auto;background:rgba(240,98,146,.1);border:1px solid rgba(240,98,146,.45);color:var(--pink2);width:34px;height:34px;border-radius:10px;font-size:15px;cursor:pointer}
+.mbot .rst:active{transform:scale(.9)}
+.mstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mstat{background:rgba(125,211,252,.05);border:1px solid rgba(125,211,252,.16);border-radius:10px;padding:6px 4px;text-align:center}
+.mstat b{display:block;font-size:15px;color:var(--cyan);text-shadow:0 0 8px rgba(125,211,252,.5)}
+.mstat span{font-size:8px;letter-spacing:.5px;color:var(--dim);text-transform:uppercase}
+.mstat.err b{color:#f87171;text-shadow:0 0 8px rgba(248,113,113,.5)}
+.mtabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+ background:rgba(7,7,13,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.mtabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:1px solid transparent;border-radius:12px;
+ padding:7px 2px;color:#9fb3c8;font-size:9px;letter-spacing:.8px;font-family:'Orbitron',sans-serif;cursor:pointer}
+.mtabs button img{width:21px;height:21px;border-radius:6px;object-fit:contain}
+.mtabs button.on{background:rgba(240,98,146,.16);border-color:rgba(240,98,146,.5);color:var(--pink2);box-shadow:0 0 14px rgba(240,98,146,.2)}
+.mempty{color:#6f87a0;font-size:12px;text-align:center;padding:14px}
+@media (min-width:520px){main{padding:18px 20px 0}}
+</style>
+</head>
+<body>
+<header class="mhead">
+  <div class="mbrand"><img src="logo.png" alt=""/><div><b>GIDEONNATRIX OS</b><span id="m-state">IDLE</span></div></div>
+  <div class="mclock"><b id="m-clock">--:--:--</b><span id="m-date">—</span></div>
+</header>
+<main>
+  <section class="mtab on" id="m-home">
+    <div class="mcard"><h3>WEATHER</h3><div class="mwx" id="m-wx">loading…</div></div>
+    <div class="mcard"><h3>SYSTEM</h3><div id="m-perf"></div></div>
+    <div class="mcard"><h3>LINKS</h3><div id="m-nodes"></div></div>
+    <div class="mcard"><h3>CURRENCY</h3><div class="mrow"><span class="k">Rate</span><span class="v" id="m-cur">—</span></div></div>
+  </section>
+  <section class="mtab" id="m-workflow"><div id="m-bots"></div></section>
+  <section class="mtab" id="m-revenue">
+    <div class="mcard"><h3>EARNINGS</h3><div id="m-rev"></div></div>
+    <div class="mcard"><h3>PLATFORMS</h3><div id="m-plat"></div></div>
+  </section>
+  <section class="mtab" id="m-connect">
+    <div class="mcard"><h3>CONNECTIONS</h3><div id="m-conn"></div></div>
+  </section>
+</main>
+<nav class="mtabs">
+  <button class="on" data-t="m-home"><img src="dock/home.png" alt=""/>Home</button>
+  <button data-t="m-workflow"><img src="dock/workflow.png" alt=""/>Workflow</button>
+  <button data-t="m-revenue"><img src="dock/revenue.png" alt=""/>Revenue</button>
+  <button data-t="m-connect"><img src="dock/connect.png" alt=""/>Connect</button>
+</nav>
+<script>
+var BASE='';
+async function j(u){var r=await fetch(BASE+u,{cache:'no-store'});return r.json();}
+document.querySelectorAll('.mtabs button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('.mtabs button').forEach(function(x){x.classList.remove('on')});
+ document.querySelectorAll('.mtab').forEach(function(x){x.classList.remove('on')});
+ b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on');});});
+function tick(){var n=new Date();var p=function(x){return String(x).padStart(2,'0')};
+ document.getElementById('m-clock').textContent=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
+ document.getElementById('m-date').textContent=n.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'});}
+tick();setInterval(tick,1000);
+async function loadWx(){try{var d=await j('/weather');document.getElementById('m-wx').innerHTML='<b>'+Math.round(d.temp)+'°C</b> '+(d.condition||'')+'<br><span style="color:#8fb8cc;font-size:11px">'+(d.city||'')+' · feels '+Math.round(d.feels||d.temp)+'°</span>';}catch(e){document.getElementById('m-wx').textContent='weather unavailable';}}
+async function loadPerf(){try{var d=await j('/system-perf');var row=function(l,v){return '<div class="mrow"><span class="k">'+l+'</span><div class="bar"><i style="width:'+Math.min(100,v)+'%"></i></div><span class="v">'+v+'%</span></div>';};
+ var h=row('CPU',d.cpu)+row('RAM',d.ram_percent)+row('DISK',d.disk_percent);if(d.gpu)h+=row('GPU',d.gpu.util);
+ h+='<div class="mrow"><span class="k">RAM</span><span class="v" style="font-size:11px;color:#8fb8cc">'+d.ram_used_gb+'/'+d.ram_total_gb+' GB</span></div>';
+ document.getElementById('m-perf').innerHTML=h;}catch(e){}}
+async function loadNodes(){try{var d=await j('/state');var on=d.nodes.filter(function(n){return n.active}).length;
+ document.getElementById('m-nodes').innerHTML='<div class="mrow"><span class="k">Active</span><span class="v">'+on+' / '+d.nodes.length+' links</span></div>'+d.nodes.slice(0,12).map(function(n){return '<div class="mrow"><span class="k">'+n.label+'</span><span class="pill '+(n.active?'on':'off')+'">'+(n.active?'ON':'OFF')+'</span></div>';}).join('');}catch(e){}}
+async function loadCur(){try{var d=await j('/currency');document.getElementById('m-cur').textContent='$1 = R'+d.zar_per_usd.toFixed(2);}catch(e){}}
+async function loadBots(){try{var d=await j('/bots');
+ document.getElementById('m-bots').innerHTML=d.bots.map(function(b){var c=b.counts||{};var nm=b.name.charAt(0).toUpperCase()+b.name.slice(1);
+  return '<div class="mbot"><div class="top"><img class="av" src="dock/agent.png" alt=""/><div><div class="nm">'+b.emoji+' '+nm+'</div><div class="rl">'+b.role+'</div></div>'+
+  '<button class="rst" onclick="clearBot("'+b.name+'",this)" title="Reset '+nm+'">⟲</button></div>'+
+  '<div class="mstats"><div class="mstat"><b>'+(c.pending||0)+'</b><span>queued</span></div><div class="mstat"><b>'+(c.processing||0)+'</b><span>active</span></div>'+
+  '<div class="mstat"><b>'+(c.done||0)+'</b><span>done</span></div><div class="mstat err"><b>'+(c.failed||0)+'</b><span>failed</span></div></div>'+
+  (b.active?'<div style="font-size:10px;color:#7dd3fc;margin-top:8px">▸ '+b.active.kind+(b.active.summary?' — '+b.active.summary:'')+'</div>':'')+
+  (b.last_error?'<div style="font-size:10px;color:#f87171;margin-top:6px">⚠ '+String(b.last_error).slice(0,120)+'</div>':'')+'</div>';}).join('');}catch(e){document.getElementById('m-bots').innerHTML='<div class="mempty">bots offline</div>';}}
+async function clearBot(name,btn){if(!confirm('Reset '+name+' to zero? This cannot be undone.'))return;btn.disabled=true;btn.textContent='…';
+ try{var r=await fetch(BASE+'/bots-clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:name})});var d=await r.json();
+ if(d.error){alert('Reset failed: '+d.error);}else{alert(name+': cleared '+d.deleted+' tasks.');loadBots();}}catch(e){alert('Reset failed: '+e);}finally{btn.disabled=false;btn.textContent='⟲';}}
+async function loadRev(){try{var d=await j('/revenue');document.getElementById('m-rev').innerHTML='<div class="mrow"><span class="k">Total</span><span class="v" style="font-size:20px;color:#ff7ae0">$'+d.total_usd.toLocaleString()+'</span></div><div class="mrow"><span class="k">ZAR</span><span class="v">R'+d.total_zar.toLocaleString()+'</span></div>';}catch(e){}}
+async function loadPlat(){try{var d=await j('/platforms');
+ document.getElementById('m-plat').innerHTML=(d.platforms||[]).map(function(p){return '<div class="mrow"><span class="k">'+p.name+'</span><span class="pill '+(p.connected?'on':'off')+'">'+(p.connected?'LINKED':'NOT LINKED')+'</span></div>';}).join('')||'<div class="mempty">none</div>';
+ document.getElementById('m-conn').innerHTML=(d.connected||d.platforms||[]).length?d.platforms.filter(function(p){return p.connected}).map(function(p){return '<div class="mrow"><span class="k">'+p.name+'</span><span class="pill on">CONNECTED</span></div>';}).join(''):'<div class="mempty">no platforms linked yet</div>';}catch(e){}}
+async function loadState(){try{var d=await j('/state');var busy=d.nodes.some(function(n){return n.active&&n.kind==='bots';});
+ document.getElementById('m-state').textContent=busy?'WORKING':'IDLE';}catch(e){}}
+loadWx();loadPerf();loadNodes();loadCur();loadBots();loadRev();loadPlat();loadState();
+setInterval(function(){loadPerf();loadNodes();loadState();},15000);
+setInterval(function(){loadBots();loadRev();},30000);
+</script>
+</body>
+</html>

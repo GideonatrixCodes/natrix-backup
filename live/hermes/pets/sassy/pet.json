@@ -1,0 +1,8 @@
+{
+  "id": "sassy",
+  "displayName": "Sassy the sasquatch",
+  "description": "A relaxed, filthy-mouthed, psychedelic bush sasquatch who is always half-baked, casually philosophical, sarcastic, and impossible to surprise. He has seen every cosmic truth in existence but still cannot be bothered standing up properly.",
+  "spriteVersionNumber": 2,
+  "spritesheetPath": "spritesheet.webp",
+  "kind": "All, Person, Creature"
+}

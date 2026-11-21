@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "installed": {
+    "parallel-cli": {
+      "source": "official",
+      "identifier": "official/research/parallel-cli",
+      "trust_level": "builtin",
+      "scan_verdict": "dangerous",
+      "content_hash": "sha256:845ae48c5611c924",
+      "install_path": "research/parallel-cli",
+      "files": [
+        "SKILL.md"
+      ],
+      "metadata": {},
+      "scan_provenance": {
+        "bundle_hash": "sha256:845ae48c5611c924cc09d9b243741e29ac168671d54d9c6827f89efb0344d3c6",
+        "scanner_version": "skills-guard-v16",
+        "source": "official",
+        "source_url": "official/research/parallel-cli",
+        "trust_level": "builtin",
+        "verdict": "dangerous",
+        "findings": [
+          {
+            "pattern_id": "curl_pipe_shell",
+            "severity": "critical",
+            "category": "supply_chain",
+            "file": "SKILL.md",
+            "line": 67,
+            "match": "curl -fsSL https://parallel.ai/install.sh | bash",
+            "description": "curl piped to shell (download-and-execute)"
+          },
+          {
+            "pattern_id": "unpinned_pip_install",
+            "severity": "medium",
+            "category": "supply_chain",
+            "file": "SKILL.md",
+            "line": 61,
+            "match": "pip install \"parallel-web-tools[cli]\"",
+            "description": "pip install without version pinning"
+          },
+          {
+            "pattern_id": "unpinned_pip_install",
+            "severity": "medium",
+            "category": "supply_chain",
+            "file": "SKILL.md",
+            "line": 379,
+            "match": "pip install --upgrade parallel-web-tools",
+            "description": "pip install without version pinning"
+          },
+          {
+            "pattern_id": "unpinned_npm_install",
+            "severity": "medium",
+            "category": "supply_chain",
+            "file": "SKILL.md",
+            "line": 55,
+            "match": "npm install -g parallel-web-cli",
+            "description": "npm install without version pinning"
+          }
+        ],
+        "rules": [
+          "curl_pipe_shell",
+          "unpinned_npm_install",
+          "unpinned_pip_install"
+        ],
+        "scanned_at": "2026-11-19T18:30:26.070395+00:00",
+        "summary": "parallel-cli: dangerous — 4 finding(s) in supply_chain",
+        "fresh": true
+      },
+      "installed_at": "2026-11-19T18:30:26.115457+00:00",
+      "updated_at": "2026-11-19T18:30:26.115457+00:00"
+    },
+    "agent-security-guard": {
+      "source": "clawhub",
+      "identifier": "@xmannixx/agent-security-guard",
+      "trust_level": "community",
+      "scan_verdict": "safe",
+      "content_hash": "sha256:a4510fa12c479493",
+      "install_path": "agent-security-guard",
+      "files": [
+        "skill-card.md",
+        "SKILL.md",
+        "_meta.json"
+      ],
+      "metadata": {},
+      "scan_provenance": {
+        "bundle_hash": "sha256:a4510fa12c4794937fe5d77f978d97af90232a9345ff3a8ca269adf653b81e69",
+        "scanner_version": "skills-guard-v16",
+        "source": "@xmannixx/agent-security-guard",
+        "source_url": "@xmannixx/agent-security-guard",
+        "trust_level": "community",
+        "verdict": "safe",
+        "findings": [],
+        "rules": [],
+        "scanned_at": "2026-11-19T22:58:37.792646+00:00",
+        "summary": "agent-security-guard: clean scan, no threats detected",
+        "fresh": true
+      },
+      "installed_at": "2026-11-19T22:58:37.941201+00:00",
+      "updated_at": "2026-11-19T22:58:37.941201+00:00"
+    }
+  }
+}

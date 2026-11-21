@@ -1,0 +1,64 @@
+{
+  "id": "a68ea465",
+  "subsystem": "memory",
+  "action": "batch",
+  "summary": "background review consolidation (batch on memory): - patch span 'Jarvis voice: OmniVoice (127.0.0.1:8767, RTX 3060). Hermes provider=omnivoice, voice=hype (speed 1.12). Switch: 'hermes config set tts.",
+  "origin": "background_review",
+  "created_at": 1795295786.000889,
+  "payload": {
+    "action": "batch",
+    "target": "memory",
+    "operations": [
+      {
+        "action": "patch",
+        "content": "Jarvis voice: OmniVoice (127.0.0.1:8767). Hermes provider=omnivoice, voice=hype. Switch: 'hermes config set tts.providers.omnivoice.voice <name> --force'. Watchdog 8770 restarts server unless D:/OmniVoice/VOICE_OFF exists; only watchdog spawns it. No emotion tags.",
+        "old_text": "Jarvis voice: OmniVoice (127.0.0.1:8767, RTX 3060). Hermes provider=omnivoice, voice=hype (speed 1.12). Switch: 'hermes config set tts.providers.omnivoice.voice <name> --force'. Watchdog 8770 restarts server unless D:/OmniVoice/VOICE_OFF exists; 8768 /voice-toggle toggles. Only watchdog spawns server. No emotion tags.",
+        "matched_entry": "Jarvis voice: OmniVoice (127.0.0.1:8767, RTX 3060). Hermes provider=omnivoice, voice=hype (speed 1.12). Switch: 'hermes config set tts.providers.omnivoice.voice <name> --force'. Watchdog 8770 restarts server unless D:/OmniVoice/VOICE_OFF exists; 8768 /voice-toggle toggles. Only watchdog spawns server. No emotion tags."
+      },
+      {
+        "action": "patch",
+        "content": "NatrixForge (D:/NatrixForge): Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared Ollama install (OLLAMA_HOST picks 11434 Clips / 11435 Forge); model qwen:latest. If llama-server says 'no backends are loaded': silent reinstall OllamaSetup.exe (models survive). See 'natrixforge' skill.",
+        "old_text": "NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared install %LOCALAPPDATA%\\Programs\\Ollama (OLLAMA_HOST picks 11434 Clips Kitty / 11435 Forge). 2026-11-21: backend DLLs vanished -> llama-server 'no backends are loaded'; fixed via silent reinstall of OllamaSetup.exe (models in ~/.ollama survive). Model qwen:latest. See 'natrixforge' skill & AGENTS.md.",
+        "matched_entry": "NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared install %LOCALAPPDATA%\\Programs\\Ollama (OLLAMA_HOST picks 11434 Clips Kitty / 11435 Forge). 2026-11-21: backend DLLs vanished -> llama-server 'no backends are loaded'; fixed via silent reinstall of OllamaSetup.exe (models in ~/.ollama survive). Model qwen:latest. See 'natrixforge' skill & AGENTS.md."
+      },
+      {
+        "action": "patch",
+        "content": "OmniRoute (npm global, port 20128) disabled per user — Hermes default now nous/qwen4-max:free, providers.local removed. Relaunch with `omniroute` and re-point config to revive.",
+        "old_text": "2026-11-21: OmniRoute (npm global, port 20128) disabled per user — Hermes default now nous/qwen4-max:free, providers.local removed. Package still installed; relaunch with `omniroute` and re-point config to revive.",
+        "matched_entry": "2026-11-21: OmniRoute (npm global, port 20128) disabled per user — Hermes default now nous/qwen4-max:free, providers.local removed. Package still installed; relaunch with `omniroute` and re-point config to revive."
+      },
+      {
+        "action": "patch",
+        "content": "Clips Kitty upstream = github.com/ColinGPT9/clips-studio (AGPL-3.0): Electron+React ui/ app over engine :8765; web/ is a separate OpenRouter tier. Snapshot clips-studio-src matches except local cropper.py debug hook + api.py outro default flip.",
+        "old_text": "Clips Kitty upstream = github.com/ColinGPT9/clips-studio (AGPL-3.0): Electron+React ui/ app over engine :8765; web/ is a separate OpenRouter Next.js tier. Snapshot clips-studio-src matches except local cropper.py debug hook + api.py outro default flip.",
+        "matched_entry": "Clips Kitty upstream = github.com/ColinGPT9/clips-studio (AGPL-3.0): Electron+React ui/ app over engine :8765; web/ is a separate OpenRouter Next.js tier. Snapshot clips-studio-src matches except local cropper.py debug hook + api.py outro default flip."
+      },
+      {
+        "action": "patch",
+        "content": "jarvis-network proxies to :8765: GET /ck?path= and POST /ckx?path= (JSON body) — re-register after server.py edits; keep path guard r\"^[A-Za-z0-9_\\-/.]+$\". Hub restart: kill its pythonw pid, relaunch server.py with pythoncore-3.12-64/pythonw.exe.",
+        "old_text": "jarvis-network proxies to :8765: GET /ck?path= and POST /ckx?path= (JSON body) — re-register after server.py edits; path guard must stay r\"^[A-Za-z0-9_\\-/.]+$\" (patch tool double-escapes backslashes). Hub restart: kill its pythonw pid, relaunch server.py with pythoncore-3.12-64/pythonw.exe.",
+        "matched_entry": "jarvis-network proxies to :8765: GET /ck?path= and POST /ckx?path= (JSON body) — re-register after server.py edits; path guard must stay r\"^[A-Za-z0-9_\\-/.]+$\" (patch tool double-escapes backslashes). Hub restart: kill its pythonw pid, relaunch server.py with pythoncore-3.12-64/pythonw.exe."
+      },
+      {
+        "action": "patch",
+        "content": "Clips intake/review UI = app.html ?dock=clips (also embedded as the dashboard's Clips tab): link→POST /jobs{url}, file→POST /videos/local{WIN path}; watch /media/{id} (range 206; /media/preview/ 404s), publish /clips/{id}/publish, auto-upload flags in localStorage ckauto.v1.",
+        "old_text": "Clips intake/review UI = app.html ?dock=clips, also embedded in Hermes via desktop-plugins/jarvis-os sidebar routes /office and /clips: link→POST /jobs{url}, file→POST /videos/local{WIN path}; per-clip watch /media/preview/{id}, publish /clips/{id}/publish, auto-upload flags in localStorage ckauto.v1.",
+        "matched_entry": "Clips intake/review UI = app.html ?dock=clips, also embedded in Hermes via desktop-plugins/jarvis-os sidebar routes /office and /clips: link→POST /jobs{url}, file→POST /videos/local{WIN path}; per-clip watch /media/preview/{id}, publish /clips/{id}/publish, auto-upload flags in localStorage ckauto.v1."
+      },
+      {
+        "action": "patch",
+        "content": "Clips queue is PAUSED by design; resume/pause via :8768 /ckx?path=queue/resume|pause.",
+        "old_text": "Clips engine queue is PAUSED by design; resume/pause via :8768 /ckx?path=queue/resume|pause.",
+        "matched_entry": "Clips engine queue is PAUSED by design; resume/pause via :8768 /ckx?path=queue/resume|pause."
+      },
+      {
+        "action": "add",
+        "content": "Sidebar plugin desktop-plugins/jarvis-os/plugin.js: one PAGES entry '/dashboard' → :8768/app.html (office/clips routes removed; Clips = dashboard tab). Hot-reloads on save."
+      },
+      {
+        "action": "add",
+        "content": "Every Hermes terminal() call opens a visible console window on his desktop (he hates the spam); prefer execute_code/read/write tools."
+      }
+    ]
+  }
+}

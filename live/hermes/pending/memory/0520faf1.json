@@ -1,0 +1,33 @@
+{
+  "id": "0520faf1",
+  "subsystem": "memory",
+  "action": "batch",
+  "summary": "background review consolidation (batch on memory): - remove: NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared install %LOCALAPPDATA%\\Programs\\Ol",
+  "origin": "background_review",
+  "created_at": 1795299705.8705692,
+  "payload": {
+    "action": "batch",
+    "target": "memory",
+    "operations": [
+      {
+        "action": "remove",
+        "old_text": "NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared install %LOCALAPPDATA%\\Programs\\Ollama (OLLAMA_HOST picks 11434 Clips Kitty / 11435 Forge). 2026-11-21: backend DLLs vanished -> llama-server 'no backends are loaded'; fixed via silent reinstall of OllamaSetup.exe (models in ~/.ollama survive). Model qwen:latest. See 'natrixforge' skill & AGENTS.md.",
+        "matched_entry": "NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared install %LOCALAPPDATA%\\Programs\\Ollama (OLLAMA_HOST picks 11434 Clips Kitty / 11435 Forge). 2026-11-21: backend DLLs vanished -> llama-server 'no backends are loaded'; fixed via silent reinstall of OllamaSetup.exe (models in ~/.ollama survive). Model qwen:latest. See 'natrixforge' skill & AGENTS.md."
+      },
+      {
+        "action": "remove",
+        "old_text": "2026-11-21: OmniRoute (npm global, port 20128) disabled per user — Hermes default now nous/qwen4-max:free, providers.local removed. Package still installed; relaunch with `omniroute` and re-point config to revive.",
+        "matched_entry": "2026-11-21: OmniRoute (npm global, port 20128) disabled per user — Hermes default now nous/qwen4-max:free, providers.local removed. Package still installed; relaunch with `omniroute` and re-point config to revive."
+      },
+      {
+        "action": "remove",
+        "old_text": "Clips Kitty upstream = github.com/ColinGPT9/clips-studio (AGPL-3.0): Electron+React ui/ app over engine :8765; web/ is a separate OpenRouter Next.js tier. Snapshot clips-studio-src matches except local cropper.py debug hook + api.py outro default flip.",
+        "matched_entry": "Clips Kitty upstream = github.com/ColinGPT9/clips-studio (AGPL-3.0): Electron+React ui/ app over engine :8765; web/ is a separate OpenRouter Next.js tier. Snapshot clips-studio-src matches except local cropper.py debug hook + api.py outro default flip."
+      },
+      {
+        "action": "add",
+        "content": "Vision analysis 429 rate-limit persists across sessions (observed ~30 calls before rate-limit); always use programmatic DOM measurements (Runtime.evaluate + getComputedStyle) instead of vision_analyze for layout verification."
+      }
+    ]
+  }
+}

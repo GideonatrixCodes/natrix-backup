@@ -1,0 +1,50 @@
+{
+  "agent-security-guard-plugin": {
+    "catalog": {
+      "name": "agent-security-guard",
+      "pin": "c024e2447e492254cf8b4ed27c51a8a7a552de7a",
+      "repo": "https://github.com/xMannixx/Agent-Security-Guard",
+      "sha": "c024e2447e492254cf8b4ed27c51a8a7a552de7a",
+      "tier": "community"
+    },
+    "pinned": true,
+    "revision": "c024e2447e492254cf8b4ed27c51a8a7a552de7a",
+    "source": "https://github.com/xMannixx/Agent-Security-Guard#plugin"
+  },
+  "blender": {
+    "catalog": {
+      "name": "blender",
+      "pin": "9b11ffeda84b077bea9de52d22733c7a41ca581a",
+      "repo": "https://github.com/NousResearch/hermes-official-plugins",
+      "sha": "9b11ffeda84b077bea9de52d22733c7a41ca581a",
+      "tier": "official"
+    },
+    "pinned": true,
+    "revision": "9b11ffeda84b077bea9de52d22733c7a41ca581a",
+    "source": "https://github.com/NousResearch/hermes-official-plugins#blender"
+  },
+  "meshy": {
+    "catalog": {
+      "name": "meshy",
+      "pin": "2937702cb55bf4c56cbaf71f6467479e3eb4f2ba",
+      "repo": "https://github.com/NousResearch/hermes-official-plugins",
+      "sha": "2937702cb55bf4c56cbaf71f6467479e3eb4f2ba",
+      "tier": "official"
+    },
+    "pinned": true,
+    "revision": "2937702cb55bf4c56cbaf71f6467479e3eb4f2ba",
+    "source": "https://github.com/NousResearch/hermes-official-plugins#meshy"
+  },
+  "rea": {
+    "catalog": {
+      "name": "rea",
+      "pin": "1690b63a4790cb821fb6a319ba524815d4e09411",
+      "repo": "https://github.com/NousResearch/hermes-official-plugins",
+      "sha": "1690b63a4790cb821fb6a319ba524815d4e09411",
+      "tier": "official"
+    },
+    "pinned": true,
+    "revision": "1690b63a4790cb821fb6a319ba524815d4e09411",
+    "source": "https://github.com/NousResearch/hermes-official-plugins#rea"
+  }
+}

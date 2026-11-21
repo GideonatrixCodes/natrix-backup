@@ -1,0 +1,59 @@
+{
+  "packages": {
+    "node": {
+      "artifacts": [
+        "b3efd5c70cba3308ed46e7e699a9b8aac075bbc6b027fcb39c84c31acc25e2b4"
+      ],
+      "digest": "ab2688d6271bd7ab86f5a8e040e9a826231158dfb694d3e6aa18b57bcf04dd40",
+      "entry": "node-26.12.1-win32-x64",
+      "env": {
+        "PATH": [
+          "{{store}}\\node-26.12.1-win32-x64"
+        ]
+      },
+      "owners": [
+        "ce9d8f55a078207e",
+        "9b4ccc6c163a6f88"
+      ],
+      "target": "win32-x64",
+      "version": "26.12.1"
+    },
+    "npm": {
+      "artifacts": [
+        "07fecbf753e2c3bc10ebeb3e9ed8738f6a0cc1292998b79e2e9f1dd2a5525e0c"
+      ],
+      "digest": "634f4e64f4e42a540ce4855841d6055344002d178bd8e4e76182ccff437eb76b",
+      "entry": "npm-12.2.2-win32-x64",
+      "env": {
+        "PATH": [
+          "{{store}}\\npm-12.2.2-win32-x64"
+        ]
+      },
+      "owners": [
+        "ce9d8f55a078207e",
+        "9b4ccc6c163a6f88"
+      ],
+      "target": "win32-x64",
+      "version": "12.2.2"
+    },
+    "python": {
+      "artifacts": [
+        "60739023ce2d9dee1dfde665c73bc61735cd8ecc5e0277345f1dc0ba6c0fc9ba"
+      ],
+      "digest": "6a29a50580729f86faf8c36e7c8760dd638da5e1498eaf638bedde186089f31f",
+      "entry": "python-3.14.9+20261021-win32-x64",
+      "env": {
+        "PATH": [
+          "{{store}}\\python-3.14.9+20261021-win32-x64"
+        ]
+      },
+      "owners": [
+        "ce9d8f55a078207e",
+        "9b4ccc6c163a6f88"
+      ],
+      "target": "win32-x64",
+      "version": "3.14.9+20261021"
+    }
+  },
+  "schema": 1
+}

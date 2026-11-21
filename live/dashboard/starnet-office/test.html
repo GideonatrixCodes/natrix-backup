@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StarNet Office — renderer test</title>
+<style>
+  html,body{margin:0;background:#0b0a08;color:#cfd6dd;font-family:"Courier New",monospace;}
+  header{padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+  h1{font-size:14px;margin:0;color:#7c7258;letter-spacing:2px;}
+  #wrap{padding:0 16px 16px;}
+  canvas{width:1120px;height:620px;display:block;background:#070605;border:1px solid #2b2820;}
+  select,button{background:#171512;color:#cfd6dd;border:1px solid #4a463a;font-family:inherit;font-size:12px;padding:3px 6px;}
+  #status{font-size:11px;color:#8a8870;padding:6px 16px;white-space:pre-wrap;}
+  label{font-size:11px;color:#8a8870;}
+</style>
+</head>
+<body>
+<header>
+  <h1>CUL-DE-SAC OFFICE // STARNET RENDERER TEST</h1>
+  <label>agent <select id="agentSel"></select></label>
+  <label>character <select id="charSel"></select></label>
+  <button id="apply">assign</button>
+  <span id="loadstate">loading…</span>
+</header>
+<div id="wrap"><canvas id="office"></canvas></div>
+<div id="status"></div>
+<script src="starnet-office.js"></script>
+<script>
+const AGENTS = [
+  {id:'natrix', name:'Natrix', accent:'#5ad0ff'},
+  {id:'ed',     name:'Ed',     accent:'#ffb347'},
+  {id:'edd',    name:'Edd',    accent:'#7cfc00'},
+  {id:'eddy',   name:'Eddy',   accent:'#ff5ad0'},
+  {id:'didi',   name:'Didi',   accent:'#b48cff'},
+  {id:'dexter', name:'Dexter', accent:'#ff6b57'},
+  {id:'friday', name:'Friday', accent:'#4de3c1'}
+];
+const ASSIGN = {
+  natrix:'anim_ultron', ed:'approved_voidwizard', edd:'approved_android',
+  eddy:'approved_capybara', didi:'approved_animegirl', dexter:'approved_crthead',
+  friday:'anim_secretagent'
+};
+let office=null;
+initOffice(document.getElementById('office'), {
+  base:'.', agents:AGENTS, assignments:ASSIGN,
+  gesturePeriod:15000,   // demo: stretches every ~15s instead of 90min
+  seed:20261120
+}).then(o=>{
+  office=o;
+  document.getElementById('loadstate').textContent='READY — '+o.roster.characters.length+' characters in roster';
+  const aSel=document.getElementById('agentSel'), cSel=document.getElementById('charSel');
+  AGENTS.forEach(a=>{const op=document.createElement('option');op.value=a.id;op.textContent=a.name;aSel.appendChild(op);});
+  o.roster.characters.forEach(c=>{const op=document.createElement('option');op.value=c.id;op.textContent=c.label+' ['+c.id+']';cSel.appendChild(op);});
+  aSel.value='dexter'; cSel.value=ASSIGN.dexter;
+  aSel.onchange=()=>{cSel.value=(office.debug().find(b=>b.id===aSel.value)||{}).char||cSel.value;};
+  document.getElementById('apply').onclick=()=>{
+    const m={}; office.debug().forEach(b=>m[b.id]=b.char); m[aSel.value]=cSel.value;
+    office.setAssignments(m);
+  };
+  setInterval(()=>{
+    const d=office.debug();
+    document.getElementById('status').textContent =
+      d.map(b=>`${b.id.padEnd(7)} ${b.char.padEnd(22)} ${b.state.padEnd(5)} pose=${String(b.pose).padEnd(18)} frame=${b.frame} dir=${b.dir8} odo=${b.odo}`).join('\n');
+  },500);
+}).catch(e=>{
+  document.getElementById('loadstate').textContent='FAILED: '+e.message;
+  console.error(e);
+});
+</script>
+</body>
+</html>

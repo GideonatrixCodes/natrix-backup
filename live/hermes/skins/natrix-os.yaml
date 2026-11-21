@@ -1,0 +1,74 @@
+# Natrix OS skin v2 — matched to the GideoNatrix OS dashboard home screen
+# (dark blue-black dot-matrix canvas, light-blue primary, gold highlights,
+# green status, magenta accents). Derived from skins/natrix.yaml.
+
+name: natrix-os
+description: GideoNatrix OS home — light blue + gold on deep blue-black
+
+colors:
+  # Base surface — dashboard home canvas (#0a0f16-ish deep blue-black)
+  background: "#0a0f16"
+
+  # Light-blue primary (--blue), vivid pink kept for tool markers
+  ui_accent: "#7dd3fc"
+  banner_accent: "#7dd3fc"
+  ui_tool: "#f06292"
+
+  # Text hierarchy
+  banner_title: "#eef6ff"
+  ui_primary: "#eef6ff"
+  banner_text: "#d7e6f5"
+  ui_text: "#d7e6f5"
+  ui_label: "#b9c9da"
+  banner_dim: "#7c8ea3"
+
+  # Borders / rings
+  banner_border: "#22303f"
+  ui_border: "#22303f"
+
+  # Thinking = amber/gold highlight from the info rail
+  ui_thinking: "#f5c451"
+
+  # Semantic status — dashboard green / amber / red
+  ui_ok: "#34d399"
+  ui_warn: "#f5c451"
+  ui_error: "#ef4444"
+
+  # CLI / TUI chrome
+  prompt: "#7dd3fc"
+  input_rule: "#7dd3fc"
+  response_border: "#7dd3fc"
+  status_bar_bg: "#0d1420"
+  status_bar_text: "#d7e6f5"
+  status_bar_good: "#34d399"
+  status_bar_warn: "#f5c451"
+  status_bar_bad: "#ef4444"
+  status_bar_critical: "#ef4444"
+  session_label: "#7dd3fc"
+  session_border: "#22303f"
+
+  # Diffs
+  diff_added: "#34d399"
+  diff_removed: "#ef4444"
+  diff_added_word: "#7dffce"
+  diff_removed_word: "#ff8fa3"
+
+  # Code syntax — blue keywords, gold strings, pink numbers
+  syntax_string: "#f5c451"
+  syntax_number: "#f06292"
+  syntax_keyword: "#7dd3fc"
+  syntax_comment: "#5c6f84"
+
+  # Completion menu
+  completion_menu_bg: "#101826"
+  completion_menu_current_bg: "#123040"
+  completion_menu_meta_bg: "#0d1420"
+
+branding:
+  agent_name: Natrix
+  prompt_symbol: "❯"
+  welcome: "NATRIX ONLINE — GIDEONATRIX OS"
+  goodbye: "Natrix out. See you in the dashboard."
+  help_header: "❯ NATRIX COMMANDS"
+
+tool_prefix: "┊"
