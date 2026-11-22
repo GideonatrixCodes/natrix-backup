@@ -624,9 +624,12 @@
        hint:'click a prop or room to delete it · drag across props to clear several (UNDO restores)', cursor:'not-allowed'},
       {id:'prop',    key:'6', label:'PROPS',    verb:'click the deck to place it',
        hint:'pick equipment below, then click the deck to place your selection', cursor:'crosshair'},
+      {id:'belt',  key:'7', label:'BELT',       verb:'click a machine, then another to connect with a belt',
+       hint:'click a machine, then another machine to connect them with a belt · shift+drag to lay belt along a path', cursor:'crosshair',}
       {id:'dupe',    key:'8', label:'COPY',     verb:'click a prop or room to copy it',
-       hint:'click a prop or room to pick up a copy · every later click stamps one', cursor:'copy'}
-    ];
+       hint:'click a prop or room to pick up a copy · every later click stamps one', cursor:'copy',}
+      {id:'conveyorLine', key:'9', label:'CONVEYOR LINE', verb:'place a conveyor line segment',
+       hint:'click to place a conveyor line segment · shift+click to extend the line', cursor:'crosshair'}
     var toolById={}; TOOLS.forEach(function(t){ toolById[t.id]=t; });
     var STAMP={ room:{w:7,h:5}, hall:{len:8,width:2,vert:true} };
     var PAINT_STYLES=Object.keys(FLOOR_STYLES), PAINT_KEYS={
