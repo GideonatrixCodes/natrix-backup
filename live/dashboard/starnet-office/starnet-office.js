@@ -1724,7 +1724,7 @@
       if(rng()>Math.min(0.92,socialChance))return;
       var firstTime=members.some(function(a,i){return members.some(function(b,j){return j>i&&affinity(a,b)<8;});});
       var pairAffinity=members.length===2?affinity(members[0],members[1]):0;
-      var kind=firstTime?'greeting':(members.length>2?'huddle':(pairAffinity>=48&&rng()<0.18?'mimic':'chat'));
+      var kind=firstTime?'greeting':(members.length>2?'huddle':(pairAffinity>=48&&rng()<0.25?'mimic':'chat'));
       socialBeat={members:members.map(function(b){return b.id;}),until:now+(kind==='greeting'?2200:kind==='mimic'?5600:members.length>2?6500:4800)+rng()*2200,kind:kind,mimicLeader:kind==='mimic'?members[0].id:null};
       members.forEach(function(a,i){a.greetingCount=(a.greetingCount||0)+(kind==='greeting'?1:0);members.forEach(function(b,j){if(i!==j)addAffinity(a,b,kind==='greeting'?5:3);});});
       for(var x=0;x<members.length;x++)for(var y=x+1;y<members.length;y++)socialPairCooldown[socialPairKey(members[x],members[y])]=now+55000+rng()*35000;
@@ -2274,6 +2274,8 @@
             var followOffsets=[[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]],followPath=null;
             if(friendOld&&followTarget&&friendAgent&&!friendAgent.busy&&friendAgent.task!=='pending'){
               followOffsets.forEach(function(o){var tx=followTarget[0]+o[0],ty=followTarget[1]+o[1];if(!isWalk(tx,ty))return;var fp=bfs(nb.tx,nb.ty,tx,ty);if(fp&&fp.length&&(!followPath||fp.length<followPath.length))followPath=fp;});
+              /* If the companion moved during this poll, keep the already-valid chase route rather than dropping the social intent. */
+              if(!followPath&&old.path.every(function(pt){return isWalk(pt[0],pt[1]);}))followPath=old.path.slice();
             }
             nb.followingId=followPath?old.followingId:null;nb.followKind=followPath?old.followKind:null;nb.goalDesk=null;nb.path=followPath;nb.state=followPath?'walk':'idle';
             if(!followPath)nb.idleUntil=performance.now()+900;
