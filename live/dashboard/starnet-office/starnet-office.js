@@ -1519,7 +1519,9 @@
       var dw=im.width/4, dh=im.height/4;
       var cx=(p.x+p.w/2)*TILE+geo.ox, by=(p.y+p.h)*TILE+geo.oy;
       g.imageSmoothingEnabled=true;
-      g.drawImage(im,cx-dw/2,by-dh,dw,dh);
+      /* the builder's M flip: mirror about the prop's own centre line */
+      if(p.m){ g.save(); g.translate(cx,0); g.scale(-1,1); g.drawImage(im,-dw/2,by-dh,dw,dh); g.restore(); }
+      else g.drawImage(im,cx-dw/2,by-dh,dw,dh);
     }
     /* ---------- WORKFLOW PREVIEW (StarNet routing diagram made live) ----------
        The station's belts (level.belts: kind feed/build/verify/retry/ship) are the
@@ -2027,6 +2029,12 @@
       canvas.addEventListener('pointerdown', function(ev){
         if(!build.active || ev.button===2) return;
         var t=evTile(ev);
+        /* an armed preset stamps a whole kit where you click */
+        if(build.preset){
+          var pr=presetStamp(build.preset, t.tx, t.ty);
+          if(!pr.ok) flashTip(pr.reason||'blocked spot');
+          lastT=0; return;
+        }
         if(build.tool==='select'){
           var hp=hoverPropAt(ev);
           if(hp){
@@ -2226,6 +2234,9 @@
               rotateProp:rotateProp, mirrorProp:mirrorProp, canTurn:canTurn, propAtTile:propAtTile,
               setWorkflowPreview:setWorkflowPreview, workflowPlan:workflowPlan,
               get wfDebug(){ return {on:wfOn, pos:wfLast, caption:wfLastCap}; },
+              presets:PRESETS, setPresetStamp:setPresetStamp, presetStamp:presetStamp,
+              orientSelection:orientSelection, mirrorSelection:mirrorSelection,
+              zoomBy:zoomBy, zoomReset:function(){ fitCamera(); return cam.scale; },
                resetLayout:resetLayout,
                undo:undo, redo:redo, historyState:historyState,
                selectionState:selectionState, clearSelection:clearSelection, deleteSelection:deleteSelection,

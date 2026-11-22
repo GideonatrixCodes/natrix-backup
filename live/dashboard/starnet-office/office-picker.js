@@ -18,12 +18,11 @@
     didi: '#b48cff', dexter: '#ff6b57', friday: '#4de3c1', hermes: '#f5d76e'
   };
   var DEFAULT_ASSIGN = {
-    /* industrial_* variants seed the "office look" (hermes/ed phase-2 ask):
-     * characters that ship an industrial skin default to it; the rest keep
-     * their classic pick. Existing localStorage picks are never overwritten. */
-    natrix: 'industrial_ultron', ed: 'industrial_voidwizard', edd: 'approved_android',
-    eddy: 'approved_capybara', didi: 'approved_animegirl', dexter: 'approved_crthead',
-    friday: 'industrial_secretagent', hermes: 'approved_station_minion'
+    /* animated skins only — a static sheet has no walk/sit frames and the body
+       slides in a T-pose (that was ed/friday/natrix on the industrial_* set). */
+    natrix: 'approved_endoskeleton', ed: 'approved_crthead', edd: 'approved_android',
+    eddy: 'approved_capybara', didi: 'approved_animegirl', dexter: 'approved_drevil',
+    friday: 'approved_baddie', hermes: 'approved_station_minion'
   };
   var S = { office: null, container: null, bots: [], roster: null, catalog: {},
             assignments: {}, active: {}, selected: 'dexter',
@@ -40,6 +39,16 @@
       if (!S.assignments[id]) S.assignments[id] = DEFAULT_ASSIGN[id];
       if (S.active[id] == null) S.active[id] = true;
     });
+    /* self-heal: a saved pick on a static skin becomes an animated one (same bot,
+     * deterministic pick) so nobody keeps sliding in a T-pose after an update */
+    var repaired = false;
+    Object.keys(S.assignments).forEach(function (id) {
+      var c = charsById[S.assignments[id]];
+      if (c && !isAnimatedChar(c)) { S.assignments[id] = animatedDefault(id) || S.assignments[id]; repaired = true; }
+    });
+    if (repaired) try { global.localStorage.setItem(LS_KEY, JSON.stringify({
+      assignments: S.assignments, active: S.active, selected: S.selected, collapsed: S.collapsed })); } catch (e) {}
+    Object.keys(DEFAULT_ASSIGN).forEach(function (id) {
   }
   function save() {
     try { global.localStorage.setItem(LS_KEY, JSON.stringify({
@@ -391,9 +400,32 @@
     setHint('BUILD · ' + (cur ? cur.label + ' — ' + cur.hint : ''));
   }
 
+  function isAnimatedChar(c){
+    if (!c || !c.tracks) return false;
+    var w = (c.tracks.walk || {}).length ? Object.keys(c.tracks.walk).length : 0;
+    var s = c.tracks.sit ? Object.keys(c.tracks.sit).length : 0;
+    var t = c.tracks.type ? Object.keys(c.tracks.type).length : 0;
+    return w > 1 && (s > 0 || t > 0);
+  }
+  function animatedChars(){ return (S.roster || []).filter(isAnimatedChar); }
+  function animatedDefault(name){
+    var list = animatedChars(); if (!list.length) return null;
+    var h = 0; String(name).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+    return list[h % list.length].id;
+  }
   function assign(cid) {
     var aid = S.selected;
     if (!aid) { setHint('Select a crew member first.'); return; }
+    /* a static skin has no walk/sit/type art: the body would slide in a T-pose and
+       stand on its chair. Refuse it here rather than letting the floor look broken. */
+    var cc = charsById[cid];
+    if (cc && !isAnimatedChar(cc)) {
+      var alt = animatedDefault(aid);
+      setHint((cc.label || cid) + ' ships no walk/sit frames — that is the floating T-pose. ' +
+              (alt ? 'Pick an animated character instead (try ' + ((charsById[alt] || {}).label || alt) + ').' : ''));
+      buildGrid();
+      return;
+    }
     if (S.active[aid] === false) { S.active[aid] = true; }
     S.assignments[aid] = cid; save();
     syncScene(); buildCrew(); refreshBadges();
