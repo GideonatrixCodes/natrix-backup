@@ -104,10 +104,13 @@
       '.sn-search{flex:1;min-width:160px;background:#0c1014;border:1px solid #2a323d;border-radius:6px;color:#cfd6dd;font-size:12px;padding:6px 10px}',
       '.sn-sel{background:#0c1014;border:1px solid #2a323d;border-radius:6px;color:#cfd6dd;font-size:12px;padding:5px 8px}',
       '.sn-count{font-size:11px;color:#8a94a0}',
+      '.sn-gh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;font-size:9px;letter-spacing:.12em;color:#6b7683;padding-top:8px;border-bottom:1px solid #1d242c;margin-bottom:2px}',
+      '.sn-ghc{color:#5ad0ff;letter-spacing:.04em}',
       '.sn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:0 14px 14px;max-height:340px;overflow-y:auto}',
       '.sn-card{background:#141920;border:1px solid #262e39;border-radius:10px;padding:8px 6px 7px;text-align:center;cursor:pointer;position:relative;transition:transform .12s,border-color .12s,box-shadow .12s}',
       '.sn-card:hover{transform:translateY(-3px);border-color:#4a5563;box-shadow:0 6px 16px rgba(0,0,0,.45)}',
       '.sn-card.duty{border-color:var(--ac,#34d399)}',
+      '.sn-card.static{opacity:.72;border-style:dashed}',
       '.sn-card img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 4px}',
       '.sn-card .nm{font-size:11px;color:#e6e8ea;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.sn-card .rl{font-size:9px;color:#7d8794;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -185,13 +188,32 @@
     grid.innerHTML = '';
     var io = ensureGridIO(grid);
     var q = S.query.toLowerCase();
+    /* characters ORGANISED like the original picker: shelves per source, each
+       shelf's cards sorted A→Z, with a live count on the shelf header. */
+    var SHELF_LABEL = {
+      sprites: 'APPROVED · SPRITES', 'agent-animation-0914': 'FULL ANIMATION SETS',
+      demo: 'DEMO SETS', other: 'OTHER'
+    };
+    var matches = S.roster.filter(function (c) {
+      if (q && c.label.toLowerCase().indexOf(q) < 0 && c.id.toLowerCase().indexOf(q) < 0) return false;
+      if (S.filter === 'animated' && !isAnimatedChar(c)) return false;
+      if (S.filter === 'duty' && !assignedAgent(c.id)) return false;
+      return true;
+    });
+    var groups = {};
+    matches.forEach(function (c) { var k = c.source || 'other'; (groups[k] = groups[k] || []).push(c); });
     var shown = 0;
-    S.roster.forEach(function (c) {
-      if (q && c.label.toLowerCase().indexOf(q) < 0 && c.id.toLowerCase().indexOf(q) < 0) return;
-      if (S.filter === 'animated' && !c.animated) return;
-      if (S.filter === 'duty' && !assignedAgent(c.id)) return;
+    Object.keys(groups).sort().forEach(function (k) {
+      var list = groups[k].slice().sort(function (a, b) { return a.label.localeCompare(b.label); });
+      if (!list.length) return;
+      var h = document.createElement('div'); h.className = 'sn-gh';
+      h.textContent = SHELF_LABEL[k] || String(k).toUpperCase();
+      var hc = document.createElement('span'); hc.className = 'sn-ghc';
+      hc.textContent = list.length + (list.length === 1 ? ' character' : ' characters');
+      h.appendChild(hc); grid.appendChild(h);
+      list.forEach(function (c) {
       shown++;
-      var card = document.createElement('div'); card.className = 'sn-card'; card.dataset.cid = c.id;
+      var card = document.createElement('div'); card.className = 'sn-card' + (isAnimatedChar(c) ? '' : ' static'); card.dataset.cid = c.id;
       var img = document.createElement('img');
       img.loading = 'lazy'; img.alt = c.label; img.width = 64; img.height = 64;
       /* card height keyed off the roster's `scale` (101/101 coverage, hermes's
@@ -223,6 +245,7 @@
       card.addEventListener('click', function () { assign(c.id); });
       grid.appendChild(card);
       if (card.dataset.art) badgeFor(card, c);
+      });
     });
     var cnt = S.container.querySelector('.sn-count');
     if (cnt) cnt.textContent = shown + ' / ' + S.roster.length + ' characters';
