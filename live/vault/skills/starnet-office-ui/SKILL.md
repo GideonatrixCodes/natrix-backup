@@ -18,7 +18,7 @@ Version note: This skill targets StarNet 0.15.0 conventions; the downloaded sour
 - **Props** — search box over tier/category shelves (⚙ SYSTEMS / ✦ DECOR → WORKSTATIONS, WORKFLOW, CAPABILITY…)
 - **Rooms** — ROOM ▸ TYPE chips (HAB/BRIDGE/LAB/FOUNDRY/QUARTERS/STORAGE) + HALLWAY ▸ WIDTH (1/2/3 tiles), note that SURFACE re-lays any room later
 - **Surfaces** — target tiers ▧ DECK / ▤ WALLS / ▥ SHELL, then hue swatches and material chips
-- **Conveyors** — 1–8 hotbar: BAY INBOX OUTBOX SPLITTER MERGER JOINER FILTER LOOP
+- **Conveyors** — 1–8 hotbar: BAY INBOX OUTBOX SPLITTER MERGER JOINER FILTER LOOP (Note: the original StarNet 0.15.4 includes BELT(7)/CONVEYOR LINES(9) as build-mode tools per build.js, but the office UI omits these placement tools and treats belts as data-only; see the reverse-engineer-and-port skill's belt/conveyor data-only rule.)
 - **Edit** — presets + tool verbs (TURN FLIP DUPLICATE COPY DELETE POSITION X/Y WHO SITS HERE)
 
 ## Character organisation
