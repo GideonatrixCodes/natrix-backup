@@ -293,15 +293,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T08:24:52.338642+00:00",
-    "last_reused_patch_generation": 0,
-    "last_used_at": "2026-11-22T08:24:03.170768+00:00",
-    "last_viewed_at": "2026-11-22T08:24:03.097384+00:00",
+    "last_reused_patch_generation": 1,
+    "last_used_at": "2026-11-22T08:25:23.585265+00:00",
+    "last_viewed_at": "2026-11-22T08:25:23.526257+00:00",
     "patch_count": 1,
     "patch_generation": 1,
     "pinned": false,
     "state": "active",
-    "use_count": 2,
-    "view_count": 2
+    "use_count": 3,
+    "view_count": 3
   },
   "open-source-reuse": {
     "archived_at": null,
@@ -389,15 +389,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T08:25:16.764074+00:00",
-    "last_reused_patch_generation": 5,
-    "last_used_at": "2026-11-22T08:24:55.298601+00:00",
-    "last_viewed_at": "2026-11-22T08:24:55.261582+00:00",
+    "last_reused_patch_generation": 6,
+    "last_used_at": "2026-11-22T08:25:20.142079+00:00",
+    "last_viewed_at": "2026-11-22T08:25:20.077084+00:00",
     "patch_count": 6,
     "patch_generation": 6,
     "pinned": false,
     "state": "active",
-    "use_count": 7,
-    "view_count": 7
+    "use_count": 8,
+    "view_count": 8
   },
   "test-driven-development": {
     "archived_at": null,
