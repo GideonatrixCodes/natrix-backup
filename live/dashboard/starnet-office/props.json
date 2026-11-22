@@ -151,7 +151,12 @@
    "seat": false,
    "cat": "decor",
    "tier": "cosmetic",
-   "stack": true
+   "stack": true,
+   "use": {
+    "kind": "coffee",
+    "sit": false,
+    "approach": "auto"
+   }
   },
   "plant": {
    "id": "plant",
@@ -292,7 +297,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "dj",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "speaker": {
    "id": "speaker",
@@ -438,7 +448,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "bar",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "stool": {
    "id": "stool",
@@ -454,7 +469,12 @@
     "face": "north"
    },
    "cat": "decor",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "seat",
+    "sit": true,
+    "approach": "auto"
+   }
   },
   "tv": {
    "id": "tv",
@@ -465,7 +485,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "tv",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "couch": {
    "id": "couch",
@@ -476,7 +501,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "couch",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "arcade": {
    "id": "arcade",
@@ -487,7 +517,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "arcade",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "arcade2": {
    "id": "arcade2",
@@ -498,7 +533,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "arcade",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "jukebox": {
    "id": "jukebox",
@@ -509,7 +549,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "juke",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "bunk": {
    "id": "bunk",
@@ -520,7 +565,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "bed",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "rug": {
    "id": "rug",
@@ -547,7 +597,12 @@
     "face": "north"
    },
    "cat": "decor",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "seat",
+    "sit": true,
+    "approach": "auto"
+   }
   },
   "chairbig": {
    "id": "chairbig",
@@ -793,7 +848,12 @@
    "flat": false,
    "seat": false,
    "cat": "lounge",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "bookshelf",
+    "sit": false,
+    "approach": "south"
+   }
   },
   "industrial_drawerbank": {
    "id": "industrial_drawerbank",
@@ -831,7 +891,12 @@
     "face": "north"
    },
    "cat": "decor",
-   "tier": "cosmetic"
+   "tier": "cosmetic",
+   "use": {
+    "kind": "seat",
+    "sit": true,
+    "approach": "auto"
+   }
   },
   "research_samplecart": {
    "id": "research_samplecart",
