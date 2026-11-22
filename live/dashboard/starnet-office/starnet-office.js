@@ -2396,10 +2396,12 @@
       setAgents(opts.agents||[]);
       setAssignments(opts.assignments||{});
       fitCamera(); makeStars();
-      // wait for assigned characters' frames before first honest paint
+      /* Paint NOW: drawBody draws an honest placeholder per crew member until that
+         character's frames arrive, so the station shows in ~1s instead of waiting
+         out every sprite (measured ~20s on the python dev server). */
+      raf=requestAnimationFrame(frame);
       return Promise.all(bodies.map(function(b){ return loadSet(b.charId); }));
     }).then(function(){
-      raf=requestAnimationFrame(frame);
       return { setAgents:setAgents, setAssignments:setAssignments, setAccent:setAccent,
                debug:debug, destroy:destroy, previewFrame:previewFrame, roster:roster, level:level,
                deskFor:deskFor, openPropApp:openPropApp,
