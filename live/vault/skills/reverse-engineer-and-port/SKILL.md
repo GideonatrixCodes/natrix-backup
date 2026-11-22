@@ -67,7 +67,10 @@ server before the team accepts any claim of done.
    system, make it behave like the ORIGINAL first and leave deliberate room for
    improvement - the user asks for "works the same way as the original, with
    room for improvements", not a redesign. Match the source's constants,
-   conventions and draw order before proposing any change to them.
+   conventions and draw order before proposing any change to them. Enumerate
+   the source's interactive VERBS (place / remove / paint / drag / click-to-open
+   / presets ...) and confirm each has a counterpart in the port before calling
+   it done: a whole verb can be missing while every visible asset looks right.
 8. **Syntax-check the extracted inline scripts after EVERY dashboard JS edit.**
    `node --check` each `<script>...</script>` block pulled out of the HTML (the
    patch tool can embed a literal `\n` or split a block, and one bad token kills
@@ -140,7 +143,19 @@ server before the team accepts any claim of done.
   callbacks, which looks exactly like a heavy frame loop or a broken lazy
   loader. Call `Page.bringToFront` before measuring frame rate or IO-driven
   loading, and re-measure with the tab in front before reporting a perf bug.
-
+- A canvas that PAUSES DRAWING while offscreen (IntersectionObserver gating)
+  keeps its last painted frame, so a screenshot taken after you dispatch events
+  shows the PRE-event scene and reads as "the overlay never rendered". Force a
+  repaint before shooting - call the renderer's exposed deterministic
+  `step()`/`advance()`, or re-dispatch with the tab in front - then sample a
+  pixel inside the expected rect to confirm the draw happened.
+- On an ANIMATING canvas, a whole-frame pixel diff is worthless: moving sprites
+  dominate it. Compare the average RGB of the exact target region with the
+  feature OFF vs ON - a shift inside the region while the surrounding pixels
+  stay put is the proof. Crop and upscale that region for the eyeball pass.
+- `capture_screenshot()` reuses ONE tmp path, so consecutive captures silently
+  overwrite the file you meant to keep. Copy each capture to a scratch dir as
+  soon as you take it when you need more than one, and vision-check the copy.
 - Lazy-loading a long grid: set `data-src` (not `src`) and let an
   IntersectionObserver (`root` = the scroll container, `rootMargin` ~240px) set
   `src` when a card nears the viewport, with a no-IO fallback. Verify by
@@ -187,11 +202,13 @@ server before the team accepts any claim of done.
   resolve before the scene object exists, so `if (scene) scene.setAgents(...)`
   silently drops the first update and the crew mounts with empty state. Apply
   the crew once the scene reports ready, not only from the poll.
-- Preserve a re-applied body's position ONLY when its state is unchanged.
-  Carrying `px/py` over on every poll snaps a bot back to its old floor tile the
-  instant its state changes (idle->sit), so it sits on air. Keep
-  `dir`/`dir8`/`faceA` unconditional; gate `px/py/tx/ty` on
-  `old.state === new.state`.
+- A rebuilt entity must NOT inherit the old position when its WORLD changed.
+  Two triggers: the state changed (`idle->sit`), and the layout changed (a prop
+  was placed/removed). Carrying `px/py` across either leaves the body standing or
+  sitting where the furniture USED to be. Keep `dir`/`dir8`/`faceA`
+  unconditional; gate `px/py/tx/ty` on `old.state === new.state`, and have a
+  layout mutation set a dirty flag that the rebuild consumes exactly once, so
+  the following status poll returns to normal carry-forward.
 - ONE writer for a persisted layout, and never two overlapping stores. If build
   mode saves the whole layout under key B while drag-move still writes index
   overrides under key A, then after any build action key A is silently ignored
@@ -248,5 +265,5 @@ server before the team accepts any claim of done.
 - `references/dashboard-embed-electron.md` — embedding a real Electron app's
   renderer inside the dashboard: engine CORS allowlist, serving the built
   `out/renderer`, iframe wiring, and the `/launch` desktop-app spawn endpoint.
-- `references/starnet-office-port.md` — concrete integration map: files, routes, roster.json shape, seat/`sit` anchoring + draw order, live verify commands.
+- `references/starnet-office-port.md` — concrete integration map: files, routes, roster.json shape, seat/`sit` anchoring + draw order, build mode (place/remove) + layout persistence, live verify commands.
 - `references/service-engine-re.md` — mapping/corroborating an HTTP service or engine (openapi contract, read-only state DB, per-job logs, state-machine trace, editing-surface pass) and extracting a competitor's render contract (crop/caption/layout constants) as data.
