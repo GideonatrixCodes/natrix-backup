@@ -860,9 +860,58 @@
    "x": 5,
    "y": 11,
    "room": null
+  },
+  {
+   "t": "intake",
+   "label": "INBOX",
+   "x": 22,
+   "y": 18,
+   "w": 2,
+   "h": 2,
+   "room": "r4",
+   "_id": "wf_intake"
+  },
+  {
+   "t": "bay",
+   "label": "ENGINEER",
+   "x": 25,
+   "y": 18,
+   "w": 2,
+   "h": 2,
+   "room": "r4",
+   "_id": "wf_bay"
+  },
+  {
+   "t": "bay",
+   "label": "TESTER",
+   "x": 28,
+   "y": 18,
+   "w": 2,
+   "h": 2,
+   "room": "r4",
+   "_id": "wf_bay"
+  },
+  {
+   "t": "loop",
+   "label": "LOOP",
+   "x": 31,
+   "y": 18,
+   "w": 1,
+   "h": 1,
+   "room": "r4",
+   "_id": "wf_loop"
+  },
+  {
+   "t": "outbox",
+   "label": "OUTBOX",
+   "x": 25,
+   "y": 16,
+   "w": 2,
+   "h": 2,
+   "room": "r4",
+   "_id": "wf_outbox"
   }
  ],
- "belts": {},
  "edges": [],
  "spawns": [
   {
