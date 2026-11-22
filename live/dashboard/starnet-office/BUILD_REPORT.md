@@ -111,3 +111,48 @@ by MIT — extraction approved by GideoNatrix for PERSONAL, NON-COMMERCIAL use o
 1. server.py scoped static branch (diff above) + restart dashboard server.
 2. app.html Agents Office wiring + character picker UI + persisted assignments.
 3. Verify in browser at :8768/#office with screenshot (visual proof required).
+
+## Phase 3 — Build mode (2026-11-22, hermes)
+The port had drag-to-move only; the original StarNet ships a station editor
+(`frontend/app/build.js`, "BUILD MODE"). Added that verb.
+
+- **Renderer** (`starnet-office.js`): `setBuildMode/on/off`, `armTool('place'|'remove', type)`,
+  `buildState()`, `placeProp(type,tx,ty)`, `removePropAtTile(tx,ty)`,
+  `resetLayout()`, getter `catalog`; `opts.onBuildChange` / `opts.onLayoutChange`.
+  Ghost preview drawn after the y-sorted items: footprint fill+stroke
+  `#34d399` valid / `#f87171` invalid, prop art at alpha .6 bottom-centre
+  anchored like `drawProp`, ~450 ms red pulse on a rejected click. Right-click
+  disarms then exits; Esc exits. While build is on, drag/pan/app-open handlers
+  early-return.
+- **Picker** (`office-picker.js`): `build` toggle in `.sn-head`, `.sn-palette`
+  inside `.sn-tools` (all 48 catalog types as real PNG thumbnails + place/remove
+  toggles + live prop count + reset-layout). No `app.html` edit needed.
+- **Validation tightened** (`propValid`): only FLAT props (rugs) may share a
+  footprint. The old `qd.blocks && !qd.flat` check let two plants (or a plant on
+  a desk) stack legally.
+- **Persistence**: single writer — `localStorage['starnetOffice.layout.v1']`
+  = `{sig, items:[{t,x,y,w,h}]}`, `sig` snapshotted from the shipped level.json
+  props so an edited level invalidates the override. Legacy
+  `starnetOffice.props.v1` index overrides are read once as a migration path.
+  Drag moves now call the same `saveLayout()` (previously they wrote the legacy
+  key, which a saved layout silently overrode on reload).
+- **Crew re-seat**: a layout mutation sets `layoutDirty`, and `setAgents`
+  rebuilds bodies WITHOUT carrying `px/py` that once, so nobody stays perched on
+  a tile whose chair was just removed; polls keep the usual carry-forward.
+
+### Build-mode verification (real, in-browser)
+- Dock view mounts `READY — 101 characters · 7 crew on shift`, 75 props, build
+  button present, palette 48 chips + place/remove/reset, `0` page errors.
+- Green ghost confirmed VISUALLY on a zoomed crop, and numerically: same view
+  with ghost off/on, avg RGB inside the footprint went `(75,68,66)` ->
+  `(49,91,74)` (green shift), region just outside unchanged.
+- Rules: plant on free tile ok (75->76); same-tile stack REJECTED; solid crate
+  over a desk REJECTED; crate off-floor REJECTED; rug under a desk ALLOWED;
+  remove tool deletes topmost (77->76).
+- Persistence: placed plant survived reload (`level.props` 76, plant list gained
+  `1,0`); drag coffee `(13,2)->(15,3)` also survived a reload made AFTER a build
+  layout existed (count 76, coffee `[15,3]`).
+- Regression: drag move + invalid-drop snap-back still work; rAF counter 122
+  frames/2 s; desk-click app open path untouched.
+- Restored to the shipped layout afterwards (75 props, no stored layout).
+

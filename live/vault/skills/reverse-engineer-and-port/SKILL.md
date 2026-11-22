@@ -192,6 +192,14 @@ server before the team accepts any claim of done.
   instant its state changes (idle->sit), so it sits on air. Keep
   `dir`/`dir8`/`faceA` unconditional; gate `px/py/tx/ty` on
   `old.state === new.state`.
+- ONE writer for a persisted layout, and never two overlapping stores. If build
+  mode saves the whole layout under key B while drag-move still writes index
+  overrides under key A, then after any build action key A is silently ignored
+  on load - drags look fine live and revert on reload. Give moves, additions and
+  removals the same save function, and read the older key only as a migration
+  path. Guard the stored layout with a signature of the shipped source data so
+  an edit to that source invalidates the override instead of replaying stale
+  coordinates.
 - When the vision backend is rate-limited, do not stall and do not fall back to
   prose: verify placement NUMERICALLY. Composite the exact draw rules offline
   (prop bottom-aligned at `(p.y+p.h)*TILE`, body feet at the anchor, furniture

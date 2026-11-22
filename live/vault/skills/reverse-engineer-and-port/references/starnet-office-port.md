@@ -255,3 +255,42 @@ class-level rules, not a substitute for a live probe.
   states (`sit`/`walk`/`idle`), poses (`type.*` working, `walk.*`, `rot.*`
   idle) and the frame/odo counters must advance - that proves the animation
   cycles actually fire, not just that a pose exists.
+
+## Build mode (the missing verb: place / remove furniture)
+- UI: `office-picker.js` adds a `build` button in `.sn-head` and a `.sn-palette`
+  inside `.sn-tools` (NOT a new grid child — `#dockholder .sn-panel` has fixed
+  grid rows, so an extra element would break dock layout). Palette = place /
+  remove toggles + a scrollable strip of all 48 catalog types (real prop PNGs,
+  `BASE + '/' + def.png`) + `N props placed` + reset-layout.
+- Renderer API (`starnet-office.js`): `setBuildMode(on)`, `armTool(tool,type)`,
+  `buildState()`, `placeProp(type,tx,ty)`, `removePropAtTile(tx,ty)`,
+  `resetLayout()`, getter `catalog`. `opts.onBuildChange` / `opts.onLayoutChange`
+  keep the palette in sync; `onBuildChange` fires on every arm/toggle, so the
+  palette re-renders rather than tracking state itself.
+- Ghost preview: `drawBuildOverlay` paints the candidate footprint after the
+  y-sorted items (before nameplates) at alpha .30, fill+stroke `#34d399` when
+  `propValid` passes and `#f87171` when it fails, plus the prop art at alpha .6
+  bottom-centre anchored like `drawProp`. A rejected click sets `build.flash`
+  for a ~450 ms red pulse. While build is on, the drag/pan/app-open handlers
+  early-return; right-click disarms the prop (or exits build), Esc exits.
+- Overlap rule tightened in `propValid`: only FLAT props (rugs) may share a
+  footprint. Before, the check was `qd.blocks && !qd.flat`, so two plants (or a
+  plant on a desk) stacked legally — `candFlat||qd.flat -> skip` is the fix.
+- Persistence: ONE writer for all layout mutations. `starnetOffice.layout.v1`
+  stores `{sig, items:[{t,x,y,w,h}]}` where `sig` is captured from the SHIPPED
+  level.json props at load (`snapshotBase()`), so editing level.json invalidates
+  the override instead of replaying stale coords. Legacy
+  `starnetOffice.props.v1` index overrides are still READ as a migration path.
+  Drag moves must call `saveLayout()` too — writing the legacy key while a
+  layout.v1 exists is silently ignored on reload (drag appeared to work, then
+  reverted after refresh).
+- Placement re-seats the crew: set `layoutDirty=true`, then `setAgents(agents)`
+  rebuilds bodies WITHOUT carrying px/py (a carried position leaves a bot seated
+  on a tile whose chair was just removed). `setAgents` consumes the flag, so
+  status polls keep the usual carry-forward behaviour.
+- Verify: green ghost on a free tile vs red over an occupied one (numeric:
+  crop the canvas region and compare avg RGB off/on — animated sprites make a
+  whole-frame diff useless); then place/reject/remove
+  (`plant` ok, same-tile stack rejected, solid crate over a desk rejected,
+  crate off-floor rejected, rug under a desk allowed); reload and read
+  `level.props` to prove persistence.
