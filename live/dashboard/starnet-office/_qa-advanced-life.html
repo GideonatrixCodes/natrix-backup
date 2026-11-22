@@ -43,11 +43,13 @@ window.onerror=(m)=>{document.getElementById('out').textContent='ERROR '+m};
  }
  const chaseTarget=a.followingId;
  const followAffinity=a.socialAffinity.ed;
+ const chasePathBefore=(a.path||[]).map(pt=>({pt:pt,walk:!!o.geo.walk[pt[0]+','+pt[1]]}));
+ const friendStateBefore={state:f.state,tx:f.tx,ty:f.ty,path:f.path};
  o.setAgents(agents.slice(0,2));
  const chaseRefresh=o.debug()[0],chaseSurvivesRefresh=chaseRefresh.followKind==='chase'&&chaseRefresh.followingId==='ed'&&chaseRefresh.state==='walk';
  o.setAgents([{id:'natrix',name:'Natrix',busy:true},agents[1]]);
  const busy=o.debug()[0];
- document.getElementById('out').textContent=JSON.stringify({ready:true,favouriteHangoutRecorded:!!favourite,hangoutVisits:visits,hangoutPersistsRosterRefresh:hangoutPersisted,companionDetected:companionBefore==='ed',companionPersistsRosterRefresh:companionPersisted,mimicBeatObserved:mimicSeen,chaseStarted:chaseStarted,chaseTarget:chaseTarget,chaseSurvivesRefresh,chaseRefreshState:chaseRefresh.state,chaseRefreshFollowing:chaseRefresh.followingId,chaseRefreshKind:chaseRefresh.followKind,friendAffinity:followAffinity,busyPreemptsAmbient:busy.mustWork&&!busy.followingId,debugFields:Object.keys(busy)},null,2);
+ document.getElementById('out').textContent=JSON.stringify({ready:true,favouriteHangoutRecorded:!!favourite,hangoutVisits:visits,hangoutPersistsRosterRefresh:hangoutPersisted,companionDetected:companionBefore==='ed',companionPersistsRosterRefresh:companionPersisted,mimicBeatObserved:mimicSeen,chaseStarted:chaseStarted,chaseTarget:chaseTarget,chaseSurvivesRefresh,chaseRefreshState:chaseRefresh.state,chaseRefreshFollowing:chaseRefresh.followingId,chaseRefreshKind:chaseRefresh.followKind,chasePathBefore,friendStateBefore,friendAffinity:followAffinity,busyPreemptsAmbient:busy.mustWork&&!busy.followingId,debugFields:Object.keys(busy)},null,2);
  o.destroy();
 })().catch(e=>{document.getElementById('out').textContent='ERROR '+e.stack});
 </script></body></html>

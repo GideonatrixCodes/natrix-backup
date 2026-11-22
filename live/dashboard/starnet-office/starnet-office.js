@@ -1988,6 +1988,9 @@
       /* the builder's M flip: mirror about the prop's own centre line */
       if(p.m){ g.save(); g.translate(cx,0); g.scale(-1,1); g.drawImage(im,-dw/2,by-dh,dw,dh); g.restore(); }
       else g.drawImage(im,cx-dw/2,by-dh,dw,dh);
+      var hangoutKey=p._id||p.t+'@'+p.x+','+p.y;
+      var favouriteCount=bodies.filter(function(b){return b.favoriteHangoutId===hangoutKey;}).length;
+      if(favouriteCount){g.save();g.font='bold 9px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(8,10,12,0.82)';g.fillRect(cx+dw/2-8,by-dh+1,15,11);g.fillStyle='#ffd36a';g.fillText('★'+(favouriteCount>1?favouriteCount:''),cx+dw/2-0.5,by-dh+6.5);g.restore();}
     }
     /* ---------- WORKFLOW PREVIEW (StarNet routing diagram made live) ----------
        The station's belts (level.belts: kind feed/build/verify/retry/ship) are the
@@ -2295,6 +2298,16 @@
             nb.idleUntil=Number.MAX_SAFE_INTEGER; nb.goalDesk=null;
             nb.workSince=old.workSince||null;
           }
+        }
+        /* A layout rebuild normally respawns idle crew. Preserve a live companion chase when its current tile still belongs to the rebuilt walk grid. */
+        if(old&&dirty&&old.followingId&&old.path&&old.path.length&&!nb.mustWork){
+          if(isWalk(old.tx,old.ty)){nb.tx=old.tx;nb.ty=old.ty;nb.px=old.px;nb.py=old.py;}
+          var dirtyFriend=bodies.filter(function(q){return q.id===old.followingId;})[0];
+          var dirtyTarget=(old.followKind==='chase'&&dirtyFriend&&dirtyFriend.path&&dirtyFriend.path.length)?dirtyFriend.path[dirtyFriend.path.length-1]:dirtyFriend?[dirtyFriend.tx,dirtyFriend.ty]:null;
+          var dirtyPath=null,dirtyOffsets=[[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+          if(dirtyFriend&&dirtyTarget){dirtyOffsets.forEach(function(o){var tx=dirtyTarget[0]+o[0],ty=dirtyTarget[1]+o[1];if(!isWalk(tx,ty))return;var fp=bfs(nb.tx,nb.ty,tx,ty);if(fp&&fp.length&&(!dirtyPath||fp.length<dirtyPath.length))dirtyPath=fp;});}
+          if(!dirtyPath&&old.path.every(function(pt){return isWalk(pt[0],pt[1]);}))dirtyPath=old.path.slice();
+          nb.followingId=dirtyPath?old.followingId:null;nb.followKind=dirtyPath?old.followKind:null;nb.path=dirtyPath;nb.state=dirtyPath?'walk':'idle';
         }
         return nb;
       });
