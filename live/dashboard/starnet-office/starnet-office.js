@@ -39,7 +39,7 @@
   'use strict';
   /* ---- constants grounded in the source ---- */
   var TILE = 12;            // worldmodel.js:93  const TILE = 12
-  var PAD = 7;              // stationbake.js:32 const pad = 7
+  var PAD = 46;             // was 7; raised to fit WALL_UP+crown so tall north faces are not clipped
   var NFACE = 9;            // stationbake.js:33 NFACE = 9 (north wall face height)
   var FACEW = 4;            // stationbake.js:33 FACEW = 4 (side cap width)
   var WALL_TOP = '#4a463a'; // stationbake.js:36
@@ -901,39 +901,79 @@
           }
         });
       });
-      // walls: an edge tile gets a wall unless the neighbour tile is also floor (doorway)
+      /* ---- WALLS: ported from stationbake.js (bakeTallNorthFace / bakeSideFace /
+         faceGrade / crownPlate / bakeWallCastShadow). A wall is a STANDING face
+         crowned by a lit cap — that crown is how a top-down view reads height. ---- */
+      var WALL_UP=30, WALL_CORUP=30, WALL_CAPH=4;
+      function wallPal(rm){
+        var base=FLOOR_STYLES[rm.wallStyle || (rm.kind==='corridor'?'hull':rm.floorStyle)] || WALL_FACE;
+        return { base:base, face:shade(base,-0.32), top:shade(base,-0.10), cap:shade(base,0.30) };
+      }
+      function faceGradeRect(g,X,topY,w,h,tone){
+        var steps=[[0,0.14],[0.26,0.05],[0.55,-0.03],[0.78,-0.10]], i, y0, y1;
+        for(i=0;i<steps.length;i++){
+          y0=topY+Math.round(h*steps[i][0]);
+          y1=topY+(i+1<steps.length?Math.round(h*steps[i+1][0]):h);
+          if(y1<=y0) continue;
+          g.fillStyle=shade(tone,steps[i][1]); g.fillRect(X,y0,w,y1-y0);
+        }
+      }
+      function crownRect(g,x,y,w,h,color){
+        g.fillStyle=color; g.fillRect(x,y,w,h);
+        g.fillStyle=shade(color,0.30); g.fillRect(x,y,w,1);
+        g.fillStyle=shade(color,-0.45); g.fillRect(x,y+h-1,w,1);
+      }
+      function wallShadow(g,x,y,w,down){
+        var i, a=0.20;
+        for(i=0;i<6;i++){ g.fillStyle='rgba(0,0,0,'+a.toFixed(3)+')'; g.fillRect(x,y+i,w,1); a*=0.62; }
+      }
       geo.rooms.forEach(function(rm){
-        var wallCol = FLOOR_STYLES[rm.wallStyle || (rm.kind==='corridor'?'hull':rm.floorStyle)] || WALL_FACE;
-        var face = shade(wallCol,-0.42), cap = WALL_CAP;
+        var pal=wallPal(rm), up=(rm.kind==='corridor'?WALL_CORUP:WALL_UP), tx, ty;
         rm.rects.forEach(function(rc){
-          for(var tx=rc.x1;tx<=rc.x2;tx++){
-            var x=tx*TILE+geo.ox;
-            // north edge: tall face + lit cap
-            if(!geo.floor[tx+','+(rc.y1-1)]){
-              var y=rc.y1*TILE+geo.oy;
-              g.fillStyle=face; g.fillRect(x,y-NFACE,TILE,NFACE);
-              g.fillStyle=shade(wallCol,-0.2); g.fillRect(x,y-NFACE,TILE,2);
-              g.fillStyle=cap; g.fillRect(x,y-NFACE,TILE,1);
-              g.fillStyle=shade(face,-0.3); g.fillRect(x,y-2,TILE,2); // floor-contact seam
-            }
-            // south edge: low curb
-            if(!geo.floor[tx+','+(rc.y2+1)]){
-              var y2=(rc.y2+1)*TILE+geo.oy;
-              g.fillStyle=shade(face,-0.15); g.fillRect(x,y2-3,TILE,3);
-              g.fillStyle=shade(wallCol,0.05); g.fillRect(x,y2-3,TILE,1);
-            }
+          /* NORTH — tall standing face rising above the deck, crowned */
+          for(tx=rc.x1;tx<=rc.x2;tx++){
+            if(geo.floor[tx+','+(rc.y1-1)]) continue;
+            var x=tx*TILE+geo.ox, y=rc.y1*TILE+geo.oy, topY=y-up, h=up+NFACE;
+            wallShadow(g,x,y+NFACE,TILE,true);
+            faceGradeRect(g,x,topY,TILE,h,pal.face);
+            /* panel frame: a lit rail + a dark west seam every second tile */
+            g.fillStyle=shade(pal.face,0.22); g.fillRect(x,topY+2,TILE,1);
+            if(((tx-rc.x1)%2)===0){ g.fillStyle=shade(pal.face,-0.62); g.fillRect(x,topY+2,1,h-2);
+                                    g.fillStyle=shade(pal.face,0.22); g.fillRect(x+1,topY+3,1,h-4); }
+            else { g.fillStyle=shade(pal.face,-0.45); g.fillRect(x+TILE-2,topY+3,1,h-4);
+                   g.fillStyle=shade(pal.face,-0.62); g.fillRect(x+TILE-1,topY+2,1,h-2); }
+            /* dark hull lip above the crown, then the lit crown itself */
+            g.fillStyle=shade(HULL_C,0.10); g.fillRect(x,topY-WALL_CAPH-2,TILE,2);
+            crownRect(g,x,topY-WALL_CAPH,TILE,WALL_CAPH,pal.cap);
+            /* floor-contact seam: darkest line in the room */
+            g.fillStyle=shade(pal.base,-0.62); g.fillRect(x,y+NFACE,TILE,1);
           }
-          for(var ty=rc.y1;ty<=rc.y2;ty++){
-            var y=ty*TILE+geo.oy;
+          /* SOUTH — the viewer-side wall reads as a low curb with a lit top */
+          for(tx=rc.x1;tx<=rc.x2;tx++){
+            if(geo.floor[tx+','+(rc.y2+1)]) continue;
+            var xs=tx*TILE+geo.ox, ys=(rc.y2+1)*TILE+geo.oy;
+            g.fillStyle=shade(pal.face,-0.10); g.fillRect(xs,ys-5,TILE,5);
+            g.fillStyle=pal.cap; g.fillRect(xs,ys-5,TILE,1);
+            g.fillStyle=shade(pal.base,-0.62); g.fillRect(xs,ys-1,TILE,1);
+          }
+          /* EAST / WEST — narrow standing side faces with a vertical crown */
+          for(ty=rc.y1;ty<=rc.y2;ty++){
+            var yv=ty*TILE+geo.oy;
             if(!geo.floor[(rc.x1-1)+','+ty]){
-              var x1=rc.x1*TILE+geo.ox;
-              g.fillStyle=shade(face,-0.1); g.fillRect(x1-FACEW,y,FACEW,TILE);
-              g.fillStyle=shade(wallCol,0.04); g.fillRect(x1-FACEW,y,1,TILE);
+              var xw=rc.x1*TILE+geo.ox, tw=xw-FACEW, hw=up+NFACE, twy=yv-up;
+              wallShadow(g,tw,yv+NFACE,FACEW,false);
+              faceGradeRect(g,tw,twy,FACEW,hw,pal.face);
+              g.fillStyle=shade(HULL_C,0.10); g.fillRect(tw,twy-WALL_CAPH-2,FACEW,2);
+              crownRect(g,tw,twy-WALL_CAPH,FACEW,WALL_CAPH,pal.cap);
+              g.fillStyle=shade(pal.base,-0.62); g.fillRect(tw,yv+NFACE,FACEW,1);
             }
             if(!geo.floor[(rc.x2+1)+','+ty]){
-              var x2=(rc.x2+1)*TILE+geo.ox;
-              g.fillStyle=shade(face,-0.18); g.fillRect(x2,y,FACEW,TILE);
-              g.fillStyle=shade(wallCol,-0.05); g.fillRect(x2+FACEW-1,y,1,TILE);
+              var xe=(rc.x2+1)*TILE+geo.ox, txy=yv-up;
+              wallShadow(g,xe,yv+NFACE,FACEW,false);
+              faceGradeRect(g,xe,txy,FACEW,hw,pal.face);
+              g.fillStyle=shade(HULL_C,0.10); g.fillRect(xe,txy-WALL_CAPH-2,FACEW,2);
+              crownRect(g,xe,txy-WALL_CAPH,FACEW,WALL_CAPH,pal.cap);
+              g.fillStyle=shade(pal.base,-0.62); g.fillRect(xe,yv+NFACE,FACEW,1);
             }
           }
         });
@@ -1335,6 +1375,38 @@
       if(opts.onLayoutChange) opts.onLayoutChange(buildState());
       return {ok:true, rooms:Object.keys(level.rooms).length, props:level.props.length, belts:(level.belts||[]).length};
     }
+    /* Mini-map preview of a template, drawn from its document (rooms + props +
+       belt path) so each preset card can show what it actually builds. */
+    function templateThumb(id, W, H){
+      var doc=templateDoc(id); if(!doc) return null;
+      W=W||200; H=H||132;
+      var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+      Object.keys(doc.rooms).forEach(function(k){ var rc=doc.rooms[k].rects[0];
+        minX=Math.min(minX,rc.x1); minY=Math.min(minY,rc.y1);
+        maxX=Math.max(maxX,rc.x2+1); maxY=Math.max(maxY,rc.y2+1); });
+      if(maxX<=minX||maxY<=minY) return null;
+      var gw=maxX-minX, gh=maxY-minY, s=Math.min((W-10)/gw,(H-10)/gh);
+      var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+      var g=cv.getContext('2d'); g.imageSmoothingEnabled=false;
+      g.fillStyle='#07070d'; g.fillRect(0,0,W,H);
+      function PX(tx){ return (tx-minX)*s+5; } function PY(ty){ return (ty-minY)*s+5; }
+      Object.keys(doc.rooms).forEach(function(k){ var rm=doc.rooms[k], rc=rm.rects[0];
+        g.fillStyle=FLOOR_STYLES[rm.floorStyle]||'#3a3b41';
+        g.fillRect(PX(rc.x1),PY(rc.y1),(rc.x2-rc.x1+1)*s,(rc.y2-rc.y1+1)*s);
+        g.strokeStyle='rgba(124,114,88,0.9)'; g.lineWidth=1;
+        g.strokeRect(PX(rc.x1)+0.5,PY(rc.y1)+0.5,(rc.x2-rc.x1+1)*s-1,(rc.y2-rc.y1+1)*s-1);
+      });
+      (doc.props||[]).forEach(function(p){ var d=propsById[p.t]; if(!d) return;
+        g.fillStyle='rgba(8,9,12,0.88)';
+        g.fillRect(PX(p.x),PY(p.y),Math.max(1,p.w*s-1),Math.max(1,p.h*s-1));
+      });
+      (doc.belts||[]).forEach(function(b){ if(!b.pts||b.pts.length<2) return;
+        g.strokeStyle='#9adcb0'; g.lineWidth=1.6; g.beginPath();
+        b.pts.forEach(function(p,i){ var x=PX(p[0]), y=PY(p[1]); if(i) g.lineTo(x,y); else g.moveTo(x,y); });
+        g.stroke();
+      });
+      return cv.toDataURL('image/png');
+    }
     function presetStamp(name, tx, ty){
       var pr=PRESETS[name]; if(!pr) return {ok:false, reason:'no preset'};
       var items=pr.items, i, trial=[];
@@ -1442,10 +1514,39 @@
       if(!seat && !work) return null;
       return {seat:seat||work, work:work, app:e.app||null};
     }
+    /* A spawn must be INSIDE the station. The old fallback (min corner + 2) sat
+       outside the hull whenever a template moved the rooms, which is why crew
+       ended up standing in space after switching presets. */
+    function spawnTile(i){
+      var sp=(level.spawns && level.spawns[i % level.spawns.length])||null;
+      if(sp && isWalk(sp.x,sp.y)) return {x:sp.x,y:sp.y};
+      var home=null, ri;
+      for(ri=0;ri<geo.rooms.length;ri++){ if(geo.rooms[ri].kind!=='corridor'){ home=geo.rooms[ri]; break; } }
+      if(home){ var rc=home.rects[0];
+        var cands=[[Math.floor((rc.x1+rc.x2)/2),Math.floor((rc.y1+rc.y2)/2)],
+                   [rc.x1+2,rc.y1+2],[rc.x2-2,rc.y1+2],[rc.x1+2,rc.y2-2],[rc.x2-2,rc.y2-2]], ci;
+        for(ci=0;ci<cands.length;ci++){ if(isWalk(cands[ci][0],cands[ci][1])) return {x:cands[ci][0],y:cands[ci][1]}; }
+      }
+      var cx=0, cy=0, n=0;
+      geo.rooms.forEach(function(r){ var q=r.rects[0]; cx+=(q.x1+q.x2)/2; cy+=(q.y1+q.y2)/2; n++; });
+      if(n){ cx/=n; cy/=n; }
+      var best=null, bd=1e9;
+      Object.keys(geo.walk).forEach(function(kk){ var p=kk.split(','), dx=+p[0]-cx, dy=+p[1]-cy, d=dx*dx+dy*dy;
+        if(d<bd){ bd=d; best={x:+p[0],y:+p[1]}; } });
+      return best||{x:0,y:0};
+    }
+    function snapInside(b){
+      if(isWalk(b.tx,b.ty)) return false;
+      var w=nearestWalkableNear({x:b.tx,y:b.ty,w:1,h:1},10);
+      if(!w) w=spawnTile(0);
+      b.tx=w.tx; b.ty=w.ty; b.px=(w.tx+0.5)*TILE+geo.ox; b.py=(w.ty+0.5)*TILE+geo.oy;
+      b.path=null; if(b.state==='walk') b.state='idle';
+      return true;
+    }
     function makeBody(a, i){
       var charId = assignments[a.id] || opts.defaultCharacter || 'approved_android';
       if(!charsById[charId]) charId = Object.keys(charsById)[0];
-      var sp = (level.spawns && level.spawns[i % level.spawns.length]) || {x:geo.minX+2,y:geo.minY+2};
+      var st = spawnTile(i), sp = {x:st.x, y:st.y};
       var b = {
         id:a.id, name:a.name||a.id, accent:a.accent||a.color||'#5ad0ff',
         charId:charId, px:(sp.x+0.5)*TILE+geo.ox, py:(sp.y+0.5)*TILE+geo.oy,
@@ -1970,6 +2071,7 @@
         }
         return nb;
       });
+      if(dirty) bodies.forEach(snapInside);   // never leave crew in the void
     }
     function setAssignments(map){
       assignments=map||{};
@@ -2412,7 +2514,7 @@
               setWorkflowPreview:setWorkflowPreview, workflowPlan:workflowPlan,
               get wfDebug(){ return {on:wfOn, pos:wfLast, caption:wfLastCap}; },
               presets:PRESETS, setPresetStamp:setPresetStamp, presetStamp:presetStamp,
-              stationTemplates:STATION_TEMPLATES, applyLayoutPreset:applyLayoutPreset,
+              stationTemplates:STATION_TEMPLATES, applyLayoutPreset:applyLayoutPreset, templateThumb:templateThumb,
               setRoomKind:setRoomKind, setHallWidth:setHallWidth,
               orientSelection:orientSelection, mirrorSelection:mirrorSelection,
               selectionDetails:selectionDetails, duplicateSelection:duplicateSelection,
