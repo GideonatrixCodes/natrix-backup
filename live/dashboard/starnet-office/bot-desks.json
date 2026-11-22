@@ -1,38 +1,38 @@
 {
-  "_comment": "bot -> {seat, work, app}. seat/work are 'type@x,y' in level.json; app is an openWin() kind. Proposed by ed; eddy's clips mapping is the user's own example.",
-  "eddy": {
-    "seat": "chair@3,2",
-    "work": "desk@2,1",
-    "app": "clips"
-  },
-  "dexter": {
-    "seat": "chair@7,2",
-    "work": "desk2@6,1",
-    "app": "brain"
-  },
-  "ed": {
-    "seat": "chair@11,2",
-    "work": "pixelrig@10,1",
-    "app": "ed"
-  },
-  "natrix": {
-    "seat": "chair@22,3",
-    "work": "consoleL@21,2",
-    "app": "ed"
-  },
-  "friday": {
-    "seat": "chair@27,3",
-    "work": "console@26,2",
-    "app": "analytics"
-  },
-  "edd": {
-    "seat": "chair@27,17",
-    "work": "desk2@27,16",
-    "app": "analytics"
-  },
-  "didi": {
-    "seat": "stool@2,15",
-    "work": null,
-    "app": "barehands"
-  }
+ "_comment": "bot -> {seat, work, app}. seat/work are 'type@x,y' in level.json; app is an openWin() kind. Proposed by ed; eddy's clips mapping is the user's own example.",
+ "eddy": {
+  "seat": "desk@2,1",
+  "work": "desk@2,1",
+  "app": "clips"
+ },
+ "dexter": {
+  "seat": "desk2@6,1",
+  "work": "desk2@6,1",
+  "app": "brain"
+ },
+ "ed": {
+  "seat": "pixelrig@10,1",
+  "work": "pixelrig@10,1",
+  "app": "ed"
+ },
+ "natrix": {
+  "seat": "consoleL@21,2",
+  "work": "consoleL@21,2",
+  "app": "ed"
+ },
+ "friday": {
+  "seat": "console@26,2",
+  "work": "console@26,2",
+  "app": "analytics"
+ },
+ "edd": {
+  "seat": "desk2@27,16",
+  "work": "desk2@27,16",
+  "app": "analytics"
+ },
+ "didi": {
+  "seat": "stool@2,15",
+  "work": null,
+  "app": "barehands"
+ }
 }
