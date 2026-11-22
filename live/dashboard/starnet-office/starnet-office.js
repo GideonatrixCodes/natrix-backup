@@ -246,14 +246,6 @@
         });
       }catch(e){}
     }
-    function savePropOverride(p){
-      try{
-        var map={}, raw=global.localStorage.getItem(PROP_LS);
-        if(raw) map=JSON.parse(raw)||{};
-        map[p._id]={x:p.x,y:p.y};
-        global.localStorage.setItem(PROP_LS, JSON.stringify(map));
-      }catch(e){}
-    }
 
     /* ---------- BUILD MODE: place / remove furniture ----------
      * The original StarNet ships a station editor (frontend/app/build.js,
@@ -1132,7 +1124,7 @@
       var endDrag=function(){
         dragging=false;
         if(dragProp){
-          if(propValid(dragProp)){ savePropOverride(dragProp); }
+          if(propValid(dragProp)){ saveLayout(); }
           else { dragProp.x=dragOrig.x; dragProp.y=dragOrig.y; rebuildWalk(); }
           rebuildPropItems();
           dragProp=null; canvas.style.cursor='default';
