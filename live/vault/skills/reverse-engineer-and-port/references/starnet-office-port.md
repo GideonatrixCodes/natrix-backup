@@ -305,6 +305,17 @@ class-level rules, not a substitute for a live probe.
   source's lenient fallback (a rotations-only sheet sits/stands on its rot
   pose) - that is correct for the renderer and must not be used to justify
   assigning such a skin to a crew body.
+- Picker ORGANISATION (user asked for "organise everything" like the original):
+  the character grid is shelved per `source` - header + live count, cards sorted
+  A->Z inside each shelf (`FULL ANIMATION SETS 5 characters`, `APPROVED ·
+  SPRITES 96 characters` on this roster), search + filter run WITHIN shelves and
+  empty shelves collapse. Static sheets are visually separated (dashed, dimmed
+  cards) rather than mixed into the animated shelf, so the T-pose skins cannot be
+  picked by accident. There is ONE `isAnimatedChar(c)` predicate
+  (`Object.keys(tracks.walk).length > 1 && (sit || type)`) shared by the card
+  class, the `animated` filter and the assign gate; verify its split against the
+  raw roster before trusting any of them (see the `.length`-on-object trap in
+  SKILL.md).
 
 ## Level / prop expansion (level.json)
 - Schema: `level.props[] = {t, x, y, w, h, room}` in TILES (`TILE = 12`);

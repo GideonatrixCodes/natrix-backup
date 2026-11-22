@@ -442,6 +442,48 @@
       targets.forEach(function(p){ mirrorProp(p); });
       return targets.length;
     }
+    /* ---- selection inspector data + verbs (StarNet #refit-selection) ---- */
+    function selectionDetails(){
+      return (selProps||[]).map(function(p){
+        var d=propsById[p.t]||{};
+        return {t:p.t, x:p.x, y:p.y, w:p.w, h:p.h, r:p.r||0, m:p.m||0,
+                label:p.label||d.label||p.t, agentId:p.agentId||null,
+                workstation:!!(d.seat&&d.cat==='workstation'&&!d.sit)};
+      });
+    }
+    function duplicateSelection(){
+      if(!selProps||!selProps.length) return {ok:false, reason:'nothing selected'};
+      pushUndo('duplicate selection');
+      var placed=0;
+      selProps.forEach(function(p){
+        var c=null, tries=[[1,1],[0,p.h],[-1,0],[0,-p.h],[2,0],[0,2]];
+        for(var i=0;i<tries.length;i++){ var cand={t:p.t,x:p.x+tries[i][0],y:p.y+tries[i][1],w:p.w,h:p.h}; if(propValid(cand)){ c=cand; break; } }
+        if(!c) return;
+        c._id='p'+level.props.length; level.props.push(c); placed++;
+        var def=propsById[c.t]; if(def&&!propImgs[c.t]) loadImage(url(def.png)).then(function(im){ if(im) propImgs[c.t]=im; });
+      });
+      rebuildWalk(); rebuildPropItems(); saveLayout(); setAgents(agents);
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+      return {ok:placed>0, placed:placed};
+    }
+    function moveSelectionTo(x,y){
+      if(!selProps||!selProps.length) return {ok:false, reason:'nothing selected'};
+      x=+x; y=+y; if(!isFinite(x)||!isFinite(y)) return {ok:false, reason:'bad position'};
+      var p=selProps[0], dx=x-p.x, dy=y-p.y, ok=true;
+      selProps.forEach(function(q){ if(!propValid({t:q.t,x:q.x+dx,y:q.y+dy,w:q.w,h:q.h})) ok=false; });
+      if(!ok) return {ok:false, reason:'blocked spot'};
+      pushUndo('move selection');
+      selProps.forEach(function(q){ q.x+=dx; q.y+=dy; });
+      layoutDirty=true; rebuildWalk(); rebuildPropItems(); saveLayout(); setAgents(agents);
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+      return {ok:true};
+    }
+    function setPropAgent(t,x,y,agentId){
+      var p=propAtTile(x,y); if(!p) return {ok:false, reason:'no prop there'};
+      if(agentId) p.agentId=agentId; else delete p.agentId;
+      saveLayout();
+      return {ok:true, agentId:p.agentId||null};
+    }
     function removePropAtTile(tx,ty){
       var hit=null, hy=-1e9;
       (level.props||[]).forEach(function(p){

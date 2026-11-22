@@ -304,6 +304,15 @@ server before the team accepts any claim of done.
   fails it, and never promise "full animations" from a single-frame sheet.
   Mirroring the source's own lenient pose fallback is correct for the RENDERER
   and still wrong for a roster - keep the two decisions separate.
+- A classification predicate that reads `.length` on an OBJECT
+  (`(c.tracks.walk || {}).length`) evaluates to `undefined` -> falsy -> EVERY
+  record falls into the fallback bucket. The page then reports 101/101 static
+  skins (or 0 matches for a filter) and it reads as corrupt roster data, not as
+  a broken counter. Count map entries with `Object.keys(m).length`, and before
+  shipping any badge/filter/gate that depends on the split, ASSERT the numbers
+  against the raw data file (a one-line python over the JSON). One helper feeds
+  the card badge, the `animated` filter and the assign gate - a silent zero
+  breaks all three at once.
 - A replacement viewport does not survive a new tab:
   `Emulation.setDeviceMetricsOverride` applies to the CURRENT tab and is reset
   by `new_tab`. Set it AFTER opening the tab, then navigate, and re-apply it in
@@ -421,11 +430,12 @@ server before the team accepts any claim of done.
   renderer inside the dashboard: engine CORS allowlist, serving the built
   `out/renderer`, iframe wiring, and the `/launch` desktop-app spawn endpoint.
 - `references/starnet-office-port.md` — concrete integration map: files, routes,
-  roster.json shape, seat anchoring (authored `sit` offsets vs DERIVED workstation
-  chair) + draw order, the LIVE remaster workstation/chair texture set and its
-  fit geometry, the faithful BUILD MODE toolset (rooms/hallways/surfaces/
-  select/copy/undo) + layout persistence, the equipment catalog shelves
-  (`cat`/`tier`/`surface`/`stack`/`mount`), scraping a JS catalog with a
-  tolerant regex, and the two honestly-unported pieces (capability gating,
-  stacking z-layer).
+  roster.json shape, picker shelf organisation + animated-skin gate, desk
+  self-heal/auto-enrol, seat anchoring (authored `sit` offsets vs DERIVED
+  workstation chair) + draw order, the LIVE remaster workstation/chair texture
+  set and its fit geometry, the faithful BUILD MODE toolset (rooms/hallways/
+  surfaces/select/copy/presets/view/undo) + layout persistence, the equipment
+  catalog shelves (`cat`/`tier`/`surface`/`stack`/`mount`), scraping a JS
+  catalog with a tolerant regex, and the two honestly-unported pieces
+  (capability gating, stacking z-layer).
 - `references/service-engine-re.md` — mapping/corroborating an HTTP service or engine (openapi contract, read-only state DB, per-job logs, state-machine trace, editing-surface pass) and extracting a competitor's render contract (crop/caption/layout constants) as data.
