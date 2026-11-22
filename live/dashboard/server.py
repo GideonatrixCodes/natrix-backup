@@ -411,19 +411,19 @@ def ensure_desks(bots):
         return f'{w["t"]}@{w["x"]},{w["y"]}'
 
     taken = set()
-    refs = {ref(w) for w in ws}
+    refs = {f'{p.get("t")}@{p.get("x")},{p.get("y")}' for p in lv.get("props", [])}
     for name, e in desks.items():
         if name.startswith("_") or not isinstance(e, dict):
             continue
         r = e.get("seat") or e.get("work")
-        if r and r in refs:                 # only a desk that still EXISTS is taken
+        if r and r in refs:                 # only a seat that still EXISTS is taken
             taken.add(r)
     for b in bots:
         name = b["name"]
         e = desks.get(name)
         if isinstance(e, dict):
             r = e.get("seat") or e.get("work")
-            if r and r in refs:             # dangling ref (desk removed/renamed) -> re-seat
+            if r and r in refs:             # dangling ref (prop removed/renamed) -> re-seat
                 continue
         free = [w for w in ws if ref(w) not in taken]
         app = e.get("app") if isinstance(e, dict) else None
@@ -437,7 +437,8 @@ def ensure_desks(bots):
         if not spot:
             continue
         nid = "p%d" % len(lv.get("props", []))
-        lv.setdefault("props", []).append({"_id": nid, "t": "desk", "x": spot[0], "y": spot[1], "room": None})
+        lv.setdefault("props", []).append({"_id": nid, "t": "desk", "x": spot[0], "y": spot[1],
+                                           "w": 2, "h": 1, "room": None})
         (STARNET_OFFICE / "level.json").write_text(json.dumps(lv, indent=1), encoding="utf-8")
         ws.append({"t": "desk", "x": spot[0], "y": spot[1], "w": 2, "h": 1})
         desks[name] = {"seat": f"desk@{spot[0]},{spot[1]}", "work": f"desk@{spot[0]},{spot[1]}", "app": app}
