@@ -376,35 +376,102 @@
       try{ global.localStorage.removeItem(LAYOUT_LS); }catch(e){}
       if(global.location && global.location.reload) global.location.reload();
     }
+    function nowMs(){ return (global.performance?global.performance.now():Date.now()); }
+    function relabelProps(){ (level.props||[]).forEach(function(p,i){ p._id='p'+i; }); }
+    /* StarNet drawGhost tints: green legal, red refused, amber = it will disturb
+     * live machinery (here: a seat/work desk a bot is assigned to). */
+    function ghostRectTint(g, rc, ok, warn, k){
+      k=(k==null)?1:k;
+      var fill = !ok ? 'rgba(255,90,80,'+(0.18*k)+')'
+               : warn ? 'rgba(255,190,60,'+(0.16*k)+')'
+                      : 'rgba(80,255,140,'+(0.16*k)+')';
+      var line = !ok ? 'rgba(255,120,110,'+(0.95*k)+')'
+               : warn ? 'rgba(255,200,90,'+(0.95*k)+')'
+                      : 'rgba(120,255,170,'+(0.95*k)+')';
+      var x=rc.x1*TILE+geo.ox, y=rc.y1*TILE+geo.oy,
+          w=(rc.x2-rc.x1+1)*TILE, h=(rc.y2-rc.y1+1)*TILE;
+      g.globalAlpha=1; g.fillStyle=fill; g.fillRect(x,y,w,h);
+      g.strokeStyle=line; g.lineWidth=1.5; g.strokeRect(x+0.5,y+0.5,w-1,h-1);
+      return {x:x,y:y,w:w,h:h};
+    }
     function drawBuildOverlay(g){
       if(!build.active) return;
-      if(build.tool==='remove' && build.hover){
-        var hp=build.hover;
-        g.strokeStyle='#f87171'; g.lineWidth=1.5; g.setLineDash([4,3]);
-        g.strokeRect(hp.x*TILE+geo.ox+1, hp.y*TILE+geo.oy+1, hp.w*TILE-2, hp.h*TILE-2);
-        g.setLineDash([]);
+      var nw=nowMs(), i;
+      /* SELECT hover / DELETE hover on an existing prop */
+      if(build.hover){
+        if(build.tool==='select'){
+          g.strokeStyle='rgba(220,240,255,0.9)'; g.lineWidth=1.5; g.setLineDash([4,3]);
+          g.strokeRect(build.hover.x*TILE+geo.ox+0.5, build.hover.y*TILE+geo.oy+0.5,
+                       build.hover.w*TILE-1, build.hover.h*TILE-1);
+          g.setLineDash([]);
+        } else if(build.tool==='reclaim'){
+          ghostRectTint(g, propFootprint(build.hover), false, false, 0.6);
+        }
       }
-      var gh=build.ghost; if(!gh) return;
-      var def=propsById[gh.t]; if(!def) return;
-      var ok=false;
-      try{ ok=propValid({t:gh.t, x:gh.tx, y:gh.ty, w:def.w, h:def.h}); }catch(e){}
-      var x1=gh.tx*TILE+geo.ox, y1=gh.ty*TILE+geo.oy, w=def.w*TILE, h=def.h*TILE;
-      g.globalAlpha=0.30; g.fillStyle=ok?'#34d399':'#f87171';
-      g.fillRect(x1,y1,w,h); g.globalAlpha=1;
-      g.strokeStyle=ok?'#34d399':'#f87171'; g.lineWidth=1.5;
-      g.strokeRect(x1+0.5,y1+0.5,w-1,h-1);
-      var im=propImgs[gh.t];
-      if(im){ g.globalAlpha=0.6; var dw=im.width/4, dh=im.height/4;
-             g.drawImage(im, x1+w/2-dw/2, y1+h-dh, dw, dh); g.globalAlpha=1; }
-      /* brief red pulse when a placement was rejected (feedback even before the
-       * pointer moves again and the ghost re-tints). */
-      var nw=(global.performance?global.performance.now():Date.now());
-      if(build.flash && !build.flash.ok && (nw-build.flash.at)<450){
-        var a=1-(nw-build.flash.at)/450;
+      /* room / hallway stamp or drag */
+      var rg = build.drag ? roomGhost() : build.stampRect;
+      if(rg){
+        var v=canPlaceRoom(rg);
+        var box=ghostRectTint(g, rg, v.ok, refsUnder(rg).length>0, 0.8);
+        g.globalAlpha=0.95; g.fillStyle=v.ok?'#dff3ff':'#ffd9d4';
+        g.font='10px monospace';
+        var label=((rg.x2-rg.x1+1)+'×'+(rg.y2-rg.y1+1))+(v.ok?'':(' · '+v.reason));
+        var ly=(box.y-4 < geo.minY*TILE+geo.oy) ? box.y+box.h+11 : box.y-4;
+        g.fillText(label, box.x+3, ly);
+      }
+      /* armed equipment ghost */
+      var gh=build.ghost;
+      if(gh && gh.t){
+        var def=propsById[gh.t];
+        if(def){
+          var ok=false;
+          try{ ok=propValid({t:gh.t, x:gh.tx, y:gh.ty, w:def.w, h:def.h}); }catch(e){}
+          var warn=refsUnder({x1:gh.tx,y1:gh.ty,x2:gh.tx+def.w-1,y2:gh.ty+def.h-1}).length>0;
+          var pb=ghostRectTint(g,{x1:gh.tx,y1:gh.ty,x2:gh.tx+def.w-1,y2:gh.ty+def.h-1},ok,warn,1);
+          var im=propImgs[gh.t];
+          if(im){ g.globalAlpha=0.6; var dw=im.width/4, dh=im.height/4;
+                 g.drawImage(im, pb.x+pb.w/2-dw/2, pb.y+pb.h-dh, dw, dh); g.globalAlpha=1; }
+          if(warn){ g.globalAlpha=0.9; g.fillStyle='#ffd27a'; g.font='9px monospace';
+                    g.fillText('re-seats the crew', pb.x+3, pb.y-4<geo.minY*TILE+geo.oy?pb.y+pb.h+10:pb.y-4); }
+        }
+      }
+      /* SURFACE: highlight the room under the cursor */
+      if(build.tool==='paint' && build.hoverTile){
+        var rm=roomAt(build.hoverTile.tx, build.hoverTile.ty);
+        if(rm) rm.rects.forEach(function(r2){ ghostRectTint(g, r2, true, false, 0.30); });
+      }
+      /* COPY hand preview */
+      if(build.tool==='dupe' && dupeHand && build.hoverTile && !dupeHand.picked){
+        if(dupeHand.kind==='prop' && propsById[dupeHand.t]){
+          var d2=propsById[dupeHand.t], t=build.hoverTile;
+          var candOk=false;
+          try{ candOk=propValid({t:dupeHand.t,x:t.tx,y:t.ty,w:d2.w,h:d2.h}); }catch(e){}
+          ghostRectTint(g,{x1:t.tx,y1:t.ty,x2:t.tx+d2.w-1,y2:t.ty+d2.h-1},candOk,false,0.7);
+        }
+      }
+      /* selection outlines + rubber band */
+      selProps.forEach(function(p){
+        g.strokeStyle='rgba(220,240,255,0.85)'; g.lineWidth=1.2; g.setLineDash([3,3]);
+        g.strokeRect(p.x*TILE+geo.ox+0.5, p.y*TILE+geo.oy+0.5, p.w*TILE-1, p.h*TILE-1);
+        g.setLineDash([]);
+      });
+      if(selBox) ghostRectTint(g, selBox, true, false, 0.5);
+      /* rejected-edit pulse */
+      if(build.flash && !build.flash.ok && (nw-build.flash.at)<450 && build.flash.rect){
+        var fr=build.flash.rect, a=1-(nw-build.flash.at)/450;
         g.globalAlpha=0.4*a; g.strokeStyle='#f87171'; g.lineWidth=2;
-        g.strokeRect(x1-2,y1-2,w+4,h+4); g.globalAlpha=1;
+        g.strokeRect(fr.x*TILE+geo.ox-2, fr.y*TILE+geo.oy-2, fr.w*TILE+4, fr.h*TILE+4);
+        g.globalAlpha=1;
+      }
+      /* floating tip (why an edit was refused) */
+      if(build.tip && (nw-build.tip.at)<1600){
+        g.globalAlpha=Math.min(1, (1600-(nw-build.tip.at))/400);
+        g.fillStyle='#ffb4b0'; g.font='10px monospace';
+        g.fillText(build.tip.text, geo.minX*TILE+geo.ox+6, geo.minY*TILE+geo.oy-6);
+        g.globalAlpha=1;
       }
     }
+    function flashTip(text){ build.tip={text:text, at:nowMs()}; lastT=0; }
 
     /* =====================================================================
        STATION EDITOR — ported from StarNet frontend/app/build.js.
@@ -1226,6 +1293,7 @@
       else { ctx.fillStyle='#070605'; ctx.fillRect(0,0,cw,chh); }
       ctx.setTransform(cam.scale*dpr,0,0,cam.scale*dpr,cam.panX*dpr,cam.panY*dpr);
       if(baseCv) ctx.drawImage(baseCv,0,0);
+      if(build.active) drawGrid(ctx);
       // y-sorted props + bodies (world.js:7337). Prop items are pre-built and
       // pre-sorted once; per frame only the few moving bodies merge in — no
       // per-frame allocation for 71 static props (perf).
@@ -1235,6 +1303,7 @@
       items.sort(itemCmp);
       ctx.imageSmoothingEnabled=true;
       for(var ii=0;ii<items.length;ii++){ var it=items[ii]; if(it.kind==='prop') drawProp(ctx,it.p); else drawBody(ctx,it.b,now); }
+      if(build.active) drawCrosshair(ctx);
       drawBuildOverlay(ctx);
       bodies.forEach(function(b){ drawNameplate(ctx,b); });
       drawRunClocks(ctx, now);   // G0.2 run clocks over the scene, world-space
@@ -1415,17 +1484,11 @@
         if(p) openPropApp(p);
       });
 
-      /* ---- build mode pointer handling: place / remove, separate from the
-       * drag-pan path above (those handlers early-return while build is on). */
-      function ghostTile(ev){
-        var t=tileFromWorld.apply(null, [toWorld(ev).x, toWorld(ev).y]);
-        var def=build.type?propsById[build.type]:null;
-        t.tx=Math.max(geo.minX, Math.min(geo.maxX-(def?def.w:1)+1, t.tx));
-        t.ty=Math.max(geo.minY, Math.min(geo.maxY-(def?def.h:1)+1, t.ty));
-        return {t:build.type, tx:t.tx, ty:t.ty};
-      }
+      /* ---- build mode: one dispatcher for every editor tool (StarNet onDown/
+       * onMove/onUp/upCommit reshaped onto this canvas). */
+      function evTile(ev){ return tileFromWorld(toWorld(ev).x, toWorld(ev).y); }
       function hoverPropAt(ev){
-        var t=tileFromWorld(toWorld(ev).x, toWorld(ev).y), hit=null, hy=-1e9;
+        var t=evTile(ev), hit=null, hy=-1e9;
         (level.props||[]).forEach(function(p){
           if(t.tx>=p.x&&t.tx<p.x+p.w&&t.ty>=p.y&&t.ty<p.y+p.h){
             var ky=(p.y+p.h)*TILE+geo.oy; if(ky>=hy){ hy=ky; hit=p; }
@@ -1433,35 +1496,225 @@
         });
         return hit;
       }
+      function propGhostTile(ev){
+        var def=build.type?propsById[build.type]:null;
+        var t=evTile(ev);
+        t.tx=Math.max(geo.minX-8, Math.min(geo.maxX+8-(def?def.w:1)+1, t.tx));
+        t.ty=Math.max(geo.minY-8, Math.min(geo.maxY+8-(def?def.h:1)+1, t.ty));
+        return {t:build.type, tx:t.tx, ty:t.ty};
+      }
+      function roomStampRect(t){
+        var w=STAMP.room.w, h=STAMP.room.h;
+        return {x1:t.tx-Math.floor(w/2), y1:t.ty-Math.floor(h/2),
+                x2:t.tx-Math.floor(w/2)+w-1, y2:t.ty-Math.floor(h/2)+h-1};
+      }
+      function hallStampRect(t, vertical){
+        var len=STAMP.hall.len, w=STAMP.hall.width;
+        if(vertical) return {x1:t.tx-Math.floor(w/2), y1:t.ty,
+                            x2:t.tx-Math.floor(w/2)+w-1, y2:t.ty+len-1};
+        return {x1:t.tx, y1:t.ty-Math.floor(w/2),
+                x2:t.tx+len-1, y2:t.ty-Math.floor(w/2)+w-1};
+      }
+      function deleteSelection(){
+        if(!selProps.length) return;
+        pushUndo('delete '+selProps.length+' piece(s)');
+        selProps.forEach(function(p){ var i=level.props.indexOf(p); if(i>=0) level.props.splice(i,1); });
+        relabelProps(); clearSelection(); applyLayout(false);
+      }
+      function nudgeSelection(key, step){
+        if(!selProps.length) return false;
+        var dx=key==='ArrowLeft'?-step:key==='ArrowRight'?step:0;
+        var dy=key==='ArrowUp'?-step:key==='ArrowDown'?step:0;
+        var orig=selProps.map(function(p){ return {p:p,x:p.x,y:p.y}; });
+        selProps.forEach(function(p){ p.x+=dx; p.y+=dy; });
+        var bad=selProps.some(function(p){ return !propValid(p); });
+        if(bad){ orig.forEach(function(o){ o.p.x=o.x; o.p.y=o.y; }); rebuildWalk(); return false; }
+        pushUndo('nudge'); saveLayout(); applyLayout(false);
+        return true;
+      }
+      function stampDupe(t){
+        if(!dupeHand) return;
+        if(dupeHand.kind==='prop'){
+          var d=propsById[dupeHand.t]; if(!d) return;
+          pushUndo('copy '+dupeHand.t);
+          var r=placeProp(dupeHand.t, t.tx, t.ty);
+          build.flash={ok:r.ok, at:nowMs(), rect:{x:t.tx,y:t.ty,w:d.w,h:d.h}};
+          if(!r.ok){ if(undoStack.length) undoStack.pop();
+                     if(opts.onHistoryChange) opts.onHistoryChange(historyState()); }
+        } else if(dupeHand.rc){
+          var rc=dupeHand.rc, nr=normRect(t.tx, t.ty, t.tx+(rc.x2-rc.x1), t.ty+(rc.y2-rc.y1));
+          var v=canPlaceRoom(nr);
+          if(v.ok){ pushUndo('copy room'); addRoom(nr,'hab'); applyLayout(true); build.flash={ok:true,at:nowMs()}; }
+          else { build.flash={ok:false, at:nowMs()}; flashTip(v.reason); }
+        }
+        if(opts.onBuildChange) opts.onBuildChange(buildState());
+      }
+
       canvas.addEventListener('pointermove', function(ev){
         if(!build.active) return;
-        if(build.tool==='place' && build.type){ build.ghost=ghostTile(ev); build.hover=null; }
-        else { build.hover=(build.tool==='remove')?hoverPropAt(ev):null; build.ghost=null; }
+        var t=evTile(ev);
+        build.hoverTile=t;
+        build.hover=(build.tool==='reclaim'||build.tool==='select')?hoverPropAt(ev):null;
+        if(build.tool==='prop' && build.type){ build.ghost=propGhostTile(ev); }
+        else build.ghost=null;
+        if(build.tool==='room' && !build.drag) build.stampRect=roomStampRect(t);
+        else if(build.tool==='hall' && !build.drag) build.stampRect=hallStampRect(t, STAMP.hall.vert);
+        else if(build.drag) build.stampRect=null;
+        if(build.move){
+          var dx=t.tx-build.move.a.tx, dy=t.ty-build.move.a.ty;
+          build.move.props.forEach(function(m){ m.p.x=m.ox+dx; m.p.y=m.oy+dy; });
+          rebuildWalk();
+        }
+        if(build.paintRun && build.paintRoom && (ev.buttons&1)){
+          var key=t.tx+','+t.ty;
+          if(build.paintRun.indexOf(key)<0) build.paintRun.push(key);
+        }
+        if(build.reclaimRun && (ev.buttons&1)){
+          var hp=hoverPropAt(ev);
+          if(hp && build.reclaimRun.indexOf(hp)<0) build.reclaimRun.push(hp);
+        }
         lastT=0;
       });
       canvas.addEventListener('pointerdown', function(ev){
         if(!build.active || ev.button===2) return;
-        if(build.tool==='place'){
+        var t=evTile(ev);
+        if(build.tool==='select'){
+          var hp=hoverPropAt(ev);
+          if(hp){
+            if(selProps.indexOf(hp)<0) selectProps([hp], ev.shiftKey);
+            pushUndo('move');                       // snapshot pre-drag state
+            build.move={a:{x:t.tx,y:t.ty},
+                        props:selProps.map(function(p){ return {p:p, ox:p.x, oy:p.y}; })};
+          } else {
+            selBox={x1:t.tx,y1:t.ty,x2:t.tx,y2:t.ty};
+            if(!ev.shiftKey) clearSelection();
+          }
+        } else if(build.tool==='room' || build.tool==='hall'){
+          build.drag={a:{x:t.tx,y:t.ty}, b:{x:t.tx,y:t.ty}}; build.stampRect=null;
+        } else if(build.tool==='prop'){
           if(!build.type) return;
-          var g=build.ghost||ghostTile(ev);
+          var g=build.ghost||propGhostTile(ev);
           var r=placeProp(g.t, g.tx, g.ty);
-          build.flash={ok:r.ok, at:(global.performance?global.performance.now():Date.now())};
-          if(!r.ok) build.ghost=g;
-        } else if(build.tool==='remove'){
-          var t=tileFromWorld(toWorld(ev).x, toWorld(ev).y);
-          build.flash={ok:removePropAtTile(t.tx,t.ty).ok,
-                       at:(global.performance?global.performance.now():Date.now())};
+          build.flash={ok:r.ok, at:nowMs(),
+                       rect:{x:g.tx,y:g.ty,w:propsById[g.t].w,h:propsById[g.t].h}};
+          if(!r.ok) flashTip(r.reason);
+        } else if(build.tool==='reclaim'){
+          var hp2=hoverPropAt(ev);
+          if(hp2){
+            pushUndo('delete '+hp2.t);
+            level.props.splice(level.props.indexOf(hp2),1);
+            relabelProps(); applyLayout(false);
+            build.flash={ok:true, at:nowMs()};
+          } else {
+            var rm=roomAt(t.tx,t.ty);
+            if(rm){
+              var dr=deleteRoom(rm);
+              if(dr.ok){ pushUndo('delete room'); applyLayout(true); build.flash={ok:true,at:nowMs()}; }
+              else { build.flash={ok:false, at:nowMs()}; flashTip(dr.reason); }
+            }
+          }
+          build.reclaimRun=[];
+        } else if(build.tool==='paint'){
+          var rm2=roomAt(t.tx,t.ty);
+          build.paintRoom=rm2; build.paintRun=[];
+          if(rm2){
+            pushUndo('surface '+(rm2.name||rm2.id));
+            if(roomIsRim(rm2,t.tx,t.ty)) setWalls(rm2, paintSel.style, paintSel.mat);
+            else setDeck(rm2, paintSel.style, paintSel.mat);
+            applyLayout(false);
+          }
+        } else if(build.tool==='dupe'){
+          if(!dupeHand){
+            var hp3=hoverPropAt(ev);
+            if(hp3){ dupeHand={kind:'prop', t:hp3.t, picked:true}; }
+            else { var rm3=roomAt(t.tx,t.ty);
+                   if(rm3) dupeHand={kind:'room', rc:JSON.parse(JSON.stringify(rm3.rects[0])), picked:true}; }
+            if(opts.onBuildChange) opts.onBuildChange(buildState());
+          } else stampDupe(t);
+        }
+        lastT=0;
+      });
+      canvas.addEventListener('pointerup', function(ev){
+        if(!build.active) return;
+        var t=evTile(ev);
+        if(build.move){
+          var mv=build.move; build.move=null;
+          var bad=mv.props.some(function(m){ return !propValid(m.p); });
+          if(bad){
+            mv.props.forEach(function(m){ m.p.x=m.ox; m.p.y=m.oy; });
+            rebuildWalk(); if(undoStack.length) undoStack.pop();   // discard no-op
+            if(opts.onHistoryChange) opts.onHistoryChange(historyState());
+            flashTip('blocked — snapped back');
+          } else { saveLayout(); applyLayout(false); }
+          lastT=0; return;
+        }
+        if(selBox){
+          var box=normRect(selBox.x1,selBox.y1,selBox.x2,selBox.y2); selBox=null;
+          var got=[];
+          (level.props||[]).forEach(function(p){
+            if(!(p.x+p.w-1<box.x1||p.x>box.x2||p.y+p.h-1<box.y1||p.y>box.y2)) got.push(p);
+          });
+          selectProps(got, ev.shiftKey);
+          return;
+        }
+        if(build.drag){
+          var rg=roomGhost(); build.drag=null; build.stampRect=null;
+          if(rg){
+            var v=canPlaceRoom(rg);
+            if(v.ok){
+              pushUndo((build.tool==='hall'?'hallway ':'room ')+(rg.x2-rg.x1+1)+'×'+(rg.y2-rg.y1+1));
+              addRoom(rg, build.tool==='hall'?'corridor':'hab');
+              applyLayout(true); build.flash={ok:true,at:nowMs()};
+            } else { build.flash={ok:false, at:nowMs()}; flashTip(v.reason); }
+          }
+          return;
+        }
+        if(build.paintRun && build.paintRun.length && build.paintRoom){
+          /* the click already laid the deck; a drag adds per-tile overrides */
+          var tiles=build.paintRun.map(function(k){ var xy=k.split(','); return {x:+xy[0],y:+xy[1]}; });
+          if(tiles.length){
+            var rm=build.paintRoom;
+            paintTiles(rm, tiles, paintSel.style);
+            if(roomIsRim(rm, tiles[0].x, tiles[0].y)) rm.wallMat=paintSel.mat; else rm.floorMat=paintSel.mat;
+            applyLayout(false);
+          }
+          build.paintRun=null; build.paintRoom=null;
+        }
+        if(build.reclaimRun && build.reclaimRun.length){
+          pushUndo('clear '+build.reclaimRun.length+' prop(s)');
+          build.reclaimRun.forEach(function(p){ var i=level.props.indexOf(p); if(i>=0) level.props.splice(i,1); });
+          relabelProps(); applyLayout(false);
+          build.reclaimRun=null;
         }
         lastT=0;
       });
       canvas.addEventListener('contextmenu', function(ev){
         if(!build.active) return;
         ev.preventDefault();
-        if(build.type) armTool('place', null);   // right-click cancels the armed prop
-        else setBuildMode(false);                // ...or leaves build mode
+        if(build.drag){ build.drag=null; build.stampRect=null; return; }
+        if(dupeHand){ dupeHand=null; if(opts.onBuildChange) opts.onBuildChange(buildState()); return; }
+        if(build.type){ build.type=null; if(opts.onBuildChange) opts.onBuildChange(buildState()); return; }
+        if(build.tool!=='select'){ armTool('select'); return; }
+        setBuildMode(false);
       });
       global.addEventListener('keydown', function(ev){
-        if(ev.key==='Escape' && build.active) setBuildMode(false);
+        if(!build.active) return;
+        var k=ev.key;
+        if((ev.ctrlKey||ev.metaKey)&&(k==='z'||k==='Z')){ ev.preventDefault(); if(ev.shiftKey) redo(); else undo(); return; }
+        if((ev.ctrlKey||ev.metaKey)&&(k==='y'||k==='Y')){ ev.preventDefault(); redo(); return; }
+        if(k==='Escape'){
+          if(build.drag){ build.drag=null; build.stampRect=null; }
+          else if(dupeHand){ dupeHand=null; if(opts.onBuildChange) opts.onBuildChange(buildState()); }
+          else if(build.type){ build.type=null; if(opts.onBuildChange) opts.onBuildChange(buildState()); }
+          else if(build.tool!=='select') armTool('select');
+          else if(selProps.length) clearSelection();
+          else setBuildMode(false);
+          return;
+        }
+        var tool=TOOLS.filter(function(x){ return x.key===k; })[0];
+        if(tool){ armTool(tool.id); return; }
+        if(k==='Delete'||k==='Backspace'){ deleteSelection(); return; }
+        if(k.indexOf('Arrow')===0){ if(nudgeSelection(k, ev.shiftKey?5:1)) ev.preventDefault(); return; }
       });
     }
     /* accent preview for a character picker: returns a PNG data-URL of one
