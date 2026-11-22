@@ -1282,8 +1282,15 @@ def workflows():
         crew = {b["name"]: b for b in _crew_all()}
         conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
         conn.row_factory = sqlite3.Row
-        rows = conn.execute("SELECT id,bot,kind,status,payload,updated_at FROM tasks "
-                            "ORDER BY CASE status WHEN 'processing' THEN 0 WHEN 'pending' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END, id DESC LIMIT 40").fetchall()
+        rows = conn.execute(
+            "SELECT id,bot,kind,"
+            "CASE WHEN status='processing' AND julianday(updated_at) < julianday('now','-60 seconds') "
+            "THEN 'stale' ELSE status END AS status,payload,updated_at FROM tasks "
+            "ORDER BY CASE "
+            "WHEN status='processing' AND julianday(updated_at) >= julianday('now','-60 seconds') THEN 0 "
+            "WHEN status='pending' THEN 1 WHEN status='processing' THEN 2 "
+            "WHEN status='failed' THEN 3 ELSE 4 END, id DESC LIMIT 40"
+        ).fetchall()
         conn.close()
         for row in rows:
             try: payload = json.loads(row["payload"] or "{}")
@@ -1533,7 +1540,10 @@ def route_dashboard_task(text, session_id):
         if result.get("queued"):
             _act("Natrix assigned this to %s and sent them to their desk…" % result["bot"].title())
             # One safe dispatch pass is enough to start the queued task; long work stays in its bot worker.
-            subprocess.Popen([os.sys.executable, str(NATRIX_BOT), "dispatch", "--bot", result["bot"]], cwd=str(COMPANY_ROOT),
+            dispatch_cmd = [os.sys.executable, str(NATRIX_BOT), "dispatch", "--bot", result["bot"]]
+            if result.get("handoff_id") is not None:
+                dispatch_cmd += ["--handoff-id", str(result["handoff_id"])]
+            subprocess.Popen(dispatch_cmd, cwd=str(COMPANY_ROOT),
                              creationflags=flags | getattr(subprocess, "DETACHED_PROCESS", 0),
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return result
