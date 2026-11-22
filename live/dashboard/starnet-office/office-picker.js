@@ -454,9 +454,10 @@
 
   function isAnimatedChar(c){
     if (!c || !c.tracks) return false;
-    var w = (c.tracks.walk || {}).length ? Object.keys(c.tracks.walk).length : 0;
-    var s = c.tracks.sit ? Object.keys(c.tracks.sit).length : 0;
-    var t = c.tracks.type ? Object.keys(c.tracks.type).length : 0;
+    var wk = c.tracks.walk, sk = c.tracks.sit, tk = c.tracks.type;
+    var w = wk ? Object.keys(wk).length : 0;
+    var s = sk ? Object.keys(sk).length : 0;
+    var t = tk ? Object.keys(tk).length : 0;
     return w > 1 && (s > 0 || t > 0);
   }
   function animatedChars(){ return (S.roster || []).filter(isAnimatedChar); }
