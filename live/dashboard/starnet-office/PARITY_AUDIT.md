@@ -18,11 +18,11 @@ Updated: 2026-11-23
 | Sprite animation | Present | Renderer resolves directional pose tracks and frame timing; supports walking and sitting/typing tracks where available. |
 | Room/floor rendering | Present | Rooms, floor materials, standing walls, props, workstation/chair rendering and lighting bake are implemented. |
 | Navigation | Partial | Renderer has walkable-tile map and BFS pathfinding, plus basic movement/facing. It is much simpler than StarNet's full traffic/avoidance/navigation layer. |
-| Idle behaviour | Partial | `updateBody` now includes deterministic personality, object discovery, needs/mood-aware leisure/rest selection and bounded social beats; full StarNet planning and advanced behaviours remain unported. |
+| Idle behaviour | Partial | `updateBody` includes deterministic personality, object discovery, needs/mood-aware leisure/rest selection, favourite hangouts, companion-follow and short chase behaviour; full StarNet planning remains unported. |
 | Work state | Partial | Busy/pending states are polled and can send agents to their assigned workstation. Detailed task-aware behaviour, approvals and rich activity states are not ported into this renderer. |
 | Furniture/build editor | Substantial port | Select, room, hallway, surface, delete, props, copy, selection, transforms, undo/redo, persistence and presets are implemented. Verify every currently exposed tool before claiming full parity. |
 | Workflow preview | Partial | Current flow mode is explicitly a dry-run crate/route visualization. It does not itself execute Hermes jobs. |
-| Social/ambient life | Partial | Personality, curiosity, six local needs/mood, task-preemptible leisure, greetings, affinity, following and up-to-three-agent huddles are implemented. Mimic/chase and deeper companion simulation remain unported. |
+| Social/ambient life | Partial | Personality, curiosity, six local needs/mood, greetings, affinity, companions, three-agent huddles, mirroring/mimic beats, favourite hangouts and short companion chases are implemented. Deep companion simulation and larger social groups remain unported. |
 | Camera/arrival/cinematic states | Partial / not verified | Basic pan/zoom/fit exist. StarNet's follow-lock, idle director, awakening/arrival and camera choreography are not established as ported. |
 
 ## Runtime checks performed 2026-11-23
@@ -34,7 +34,7 @@ Updated: 2026-11-23
 ## Main parity gap
 StarNet's original `world.js` is a 13,034-line live-world simulation. The current renderer is a 2,600-line standalone reimplementation with a deliberately small body state machine (`makeBody`, `pickTarget`, `startWalk`, `updateBody`). It has the visual and basic movement foundation, but not the full agent-life system.
 
-The purposeful-object, personality/curiosity, needs/mood and social-intelligence slices are now implemented and browser-tested. Remaining major gaps are richer companion simulation, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
+The purposeful-object, personality/curiosity, needs/mood, social-intelligence and advanced agent-life slices are now implemented and browser-tested. Remaining major gaps are long-term relationship persistence, richer companion routines, larger social groups and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
 
 ## Change log
 - 2026-11-23: Initial source/target audit. No application source files changed.
@@ -155,3 +155,21 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - All tests used temporary browser-only test agents. No live Hermes roster, task database, persistent layout or real agent record was changed.
 - Follow-path continuity was explicitly verified across a roster refresh: the follower retained its target colleague and continued walking after `setAgents()` rebuilt the bodies.
 - Busy-task pre-emption was re-tested after following: a new busy task removed the follow target and set the agent to its work-priority state.
+
+## Advanced agent life — implemented 2026-11-23
+- Added favourite hangout memory. Each agent increments a local visit score when arriving at a leisure prop; its most-visited prop becomes its favourite and receives a small gold star marker in the scene. Favourite locations receive extra weight in later leisure selection.
+- Favourite hangout scores and the current favourite prop ID survive roster polling and layout rebuilds for the current Office session. They are not written to Hermes or browser storage.
+- Added companion recognition: a colleague with reciprocal affinity of at least 55/100 is recognised as a companion. Companions are prioritised when an agent seeks company and may take a short companion-follow trip even when the social need is not critically low.
+- Added playful mimic beats for established pairs. One agent becomes the lead; the other copies its facing direction while the MIMIC interaction is active. The event is short, proximity-gated and affinity-gated.
+- Added short companion chase behaviour: when a strongly bonded colleague is already walking, an idle agent may follow toward the colleague's next reachable waypoint. CHASE is shown while travelling; the route is preserved across roster refreshes and re-planned on layout rebuilds when possible.
+- Added a follow cooldown to prevent repeated companion-follow/chase attempts from turning into a permanent tail. Real busy/pending Hermes tasks still pre-empt all ambient behaviour.
+- Debug output now includes companion ID, favourite hangout ID, number of visited hangout spots, mimic target and follow kind.
+- Backup before these changes: `starnet-office.js.bak-20261123-before-advanced-agent-life`.
+
+## Advanced agent life QA — 2026-11-23
+- Isolated headless Brave browser test verified a favourite hangout was recorded and remained after a roster refresh.
+- Reciprocal affinity 100/100 was recognised as a companion on both sides and survived a simulated roster refresh.
+- A mimic interaction was observed; the follower's mimic target was exposed in debug output.
+- A strongly bonded agent began a short chase toward a moving colleague's next waypoint; the chase target and `CHASE` follow kind survived a roster refresh.
+- Marking the agent busy interrupted ambient movement and cleared the follow target.
+- `node --check starnet-office.js` passed. Test agents existed only in the temporary QA page; no Hermes task, roster record, saved layout or persistent storage was changed.
