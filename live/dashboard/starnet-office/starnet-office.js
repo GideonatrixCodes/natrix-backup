@@ -2109,7 +2109,8 @@
         }
         return nb;
       });
-      if(dirty){ assignCrewDesks(); bodies.forEach(snapInside); }   // unique desks, never in the void
+      if(dirty) bodies.forEach(snapInside);   // never leave crew in the void
+      assignCrewDesks();   // runs every rebuild: unique desks + work posts survive status polls
     }
     function setAssignments(map){
       assignments=map||{};
