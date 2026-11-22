@@ -535,16 +535,16 @@
     }
     function undo(){
       if(!undoStack.length) return {ok:false};
-      redoStack.push(docSnapshot());
       var s=undoStack.pop();
+      redoStack.push({label:s.label, doc:docSnapshot()});
       docRestore(s.doc); applyLayout(true);
       if(opts.onHistoryChange) opts.onHistoryChange(historyState());
       return {ok:true, label:s.label};
     }
     function redo(){
       if(!redoStack.length) return {ok:false};
-      undoStack.push(docSnapshot());
       var s=redoStack.pop();
+      undoStack.push({label:s.label, doc:docSnapshot()});
       docRestore(s.doc); applyLayout(true);
       if(opts.onHistoryChange) opts.onHistoryChange(historyState());
       return {ok:true, label:s.label};
