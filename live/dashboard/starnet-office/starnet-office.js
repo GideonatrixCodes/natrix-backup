@@ -1625,7 +1625,7 @@
       var here=geo.floor[b.tx+','+b.ty];
       var cand=keys.filter(function(k){
         var rm=geo.floor[k];
-        return here && rm && (rng()<0.65 ? rm.id===here.id : true);
+        return here && rm && (rng()<0.8 ? rm.id===here.id : true);
       });
       if(!cand.length) cand=keys;
       var k=cand[Math.floor(rng()*cand.length)].split(',');
@@ -1642,7 +1642,7 @@
         if(now>=b.idleUntil){
           /* a crew member with a workstation spends most idle time AT it, working
              (type/sit animation), like StarNet's crew at their stations */
-          if(b.desk && rng()<0.85){
+          if(b.desk && rng()<0.92){
             if(gotoSeat(b, b.desk, now)) return;   // stroll over and perch
           }
           var t=pickTarget(b); startWalk(b,t[0],t[1]);
@@ -1650,7 +1650,7 @@
         // standing facing: occasionally glance around
         if(rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
       } else if(b.state==='sit'){
-        if(now>=b.sitUntil && !b.mustWork){ b.state='idle'; b.working=false; b.idleUntil=now+800+rng()*2500;
+        if(now>=b.sitUntil && !b.mustWork){ b.state='idle'; b.working=false; b.idleUntil=now+500+rng()*1200;   // back to the post shortly
           b.sitting=false; b.seated=false; b.seatLift=0;
           // stand up on the WALKABLE approach tile, never inside the chair
           var ap=approachTile(b.desk);
