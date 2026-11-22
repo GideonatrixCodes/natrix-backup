@@ -1,0 +1,355 @@
+/* office-picker.js — Phase 2: Agents Office scene + character picker + persistence.
+ * Mounts the starnet-office canvas renderer into the dashboard's #office view,
+ * adds a crew "shift" row (on/off + select), a searchable 101-character picker
+ * grid built from REAL roster frames (rot_* preview, walk_* cycle on hover),
+ * and persists assignments/shift state to localStorage.
+ *
+ * Card spec per ed's design pass: sprite frame (92x92 source, scaled) + name +
+ * role/source + status badge. Badges are never painted statically: READY only
+ * after the preview image actually loads; ON DUTY only when assigned.
+ * Art (c) Andrew Sims — personal/non-commercial use per user decision 2026-11-20.
+ */
+(function (global) {
+  'use strict';
+  var BASE = '/starnet-office';
+  var LS_KEY = 'starnetOffice.v1';
+  var ACCENTS = {
+    natrix: '#5ad0ff', ed: '#ffb347', edd: '#7cfc00', eddy: '#ff5ad0',
+    didi: '#b48cff', dexter: '#ff6b57', friday: '#4de3c1', hermes: '#f5d76e'
+  };
+  var DEFAULT_ASSIGN = {
+    /* industrial_* variants seed the "office look" (hermes/ed phase-2 ask):
+     * characters that ship an industrial skin default to it; the rest keep
+     * their classic pick. Existing localStorage picks are never overwritten. */
+    natrix: 'industrial_ultron', ed: 'industrial_voidwizard', edd: 'approved_android',
+    eddy: 'approved_capybara', didi: 'approved_animegirl', dexter: 'approved_crthead',
+    friday: 'industrial_secretagent', hermes: 'approved_station_minion'
+  };
+  var S = { office: null, container: null, bots: [], roster: null,
+            assignments: {}, active: {}, selected: 'dexter',
+            query: '', filter: 'all', collapsed: false, built: false };
+
+  function load() {
+    try {
+      var raw = global.localStorage.getItem(LS_KEY);
+      if (raw) { var p = JSON.parse(raw);
+        S.assignments = p.assignments || {}; S.active = p.active || {};
+        S.selected = p.selected || 'dexter'; S.collapsed = !!p.collapsed; }
+    } catch (e) { /* private mode etc. — fall through to defaults */ }
+    Object.keys(DEFAULT_ASSIGN).forEach(function (id) {
+      if (!S.assignments[id]) S.assignments[id] = DEFAULT_ASSIGN[id];
+      if (S.active[id] == null) S.active[id] = true;
+    });
+  }
+  function save() {
+    try { global.localStorage.setItem(LS_KEY, JSON.stringify({
+      assignments: S.assignments, active: S.active,
+      selected: S.selected, collapsed: S.collapsed })); } catch (e) {}
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function agents() {
+    return S.bots.map(function (b) {
+      return { id: b.name, name: cap(b.name), accent: ACCENTS[b.name] || '#9ab0c0',
+               role: b.role || '', busy: !!b.busy, task: b.task || '' };
+    });
+  }
+  function activeAgents() { return agents().filter(function (a) { return S.active[a.id] !== false; }); }
+  function activeAssignments() {
+    var m = {}; activeAgents().forEach(function (a) { if (S.assignments[a.id]) m[a.id] = S.assignments[a.id]; });
+    return m;
+  }
+  function assignedAgent(cid) {
+    var hit = null;
+    Object.keys(S.assignments).forEach(function (aid) {
+      if (S.assignments[aid] === cid && S.active[aid] !== false) hit = aid;
+    });
+    return hit;
+  }
+
+  /* ---------- styles (injected once; keeps app.html edits minimal) ---------- */
+  function css() {
+    if (document.getElementById('sn-office-css')) return;
+    var st = document.createElement('style'); st.id = 'sn-office-css';
+    st.textContent = [
+      '.sn-panel{background:#101418;border:1px solid #232a33;border-radius:12px;overflow:hidden}',
+      '.sn-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0c1014;border-bottom:1px solid #232a33;flex-wrap:wrap}',
+      '.sn-title{font-size:13px;letter-spacing:2px;color:#7dd3fc;font-weight:700;text-shadow:0 0 10px rgba(125,211,252,.5)}',
+      '.sn-logo{height:22px;width:auto;border-radius:5px;background:#000;box-shadow:0 0 12px rgba(90,208,255,.55)}',
+      '.sn-status{font-size:11px;color:#8a8870}',
+      '.sn-head .sp{flex:1}',
+      '.sn-btn{background:#171c22;color:#cfd6dd;border:1px solid #333c47;border-radius:6px;font-size:11px;padding:4px 10px;cursor:pointer}',
+      '.sn-btn:hover{border-color:#5ad0ff;color:#fff}',
+      '.sn-canvaswrap{padding:10px 14px 0}',
+      '.sn-canvas{width:100%;height:430px;display:block;background:#070605;border:1px solid #2b2820;border-radius:8px}',
+      '.sn-crew{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}',
+      '.sn-chip{display:flex;align-items:center;gap:7px;background:#151a20;border:1px solid #2a323d;border-radius:20px;padding:5px 10px;cursor:pointer;font-size:12px;color:#cfd6dd;transition:border-color .15s,transform .15s}',
+      '.sn-chip:hover{transform:translateY(-1px)}',
+      '.sn-chip.sel{border-color:var(--ac,#5ad0ff);box-shadow:0 0 0 1px var(--ac,#5ad0ff)}',
+      '.sn-chip.off{opacity:.45}',
+      '.sn-dot{width:9px;height:9px;border-radius:50%;background:var(--ac,#9ab);box-shadow:0 0 6px var(--ac,#9ab)}',
+      '.sn-chip .who{font-weight:600}',
+      '.sn-chip .as{color:#8a94a0;font-size:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.sn-chip .busy{color:#7dd3fc;font-size:9px}',
+      '.sn-pwr{background:none;border:none;color:#8a94a0;cursor:pointer;font-size:13px;padding:0 2px}',
+      '.sn-pwr:hover{color:#fff}',
+      '.sn-tools{display:flex;gap:8px;padding:0 14px 10px;align-items:center;flex-wrap:wrap}',
+      '.sn-search{flex:1;min-width:160px;background:#0c1014;border:1px solid #2a323d;border-radius:6px;color:#cfd6dd;font-size:12px;padding:6px 10px}',
+      '.sn-sel{background:#0c1014;border:1px solid #2a323d;border-radius:6px;color:#cfd6dd;font-size:12px;padding:5px 8px}',
+      '.sn-count{font-size:11px;color:#8a94a0}',
+      '.sn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:0 14px 14px;max-height:340px;overflow-y:auto}',
+      '.sn-card{background:#141920;border:1px solid #262e39;border-radius:10px;padding:8px 6px 7px;text-align:center;cursor:pointer;position:relative;transition:transform .12s,border-color .12s,box-shadow .12s}',
+      '.sn-card:hover{transform:translateY(-3px);border-color:#4a5563;box-shadow:0 6px 16px rgba(0,0,0,.45)}',
+      '.sn-card.duty{border-color:var(--ac,#34d399)}',
+      '.sn-card img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 4px}',
+      '.sn-card .nm{font-size:11px;color:#e6e8ea;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.sn-card .rl{font-size:9px;color:#7d8794;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.sn-badge{display:inline-block;margin-top:4px;font-size:8px;letter-spacing:1px;border-radius:8px;padding:2px 7px;background:#1c232c;color:#69737f}',
+      '.sn-badge.ready{background:#12241c;color:#34d399}',
+      '.sn-badge.duty{background:#0f2a22;color:#34d399;font-weight:700}',
+      '.sn-badge.noart{background:#2a1414;color:#f87171}',
+      '.sn-hint{font-size:10px;color:#69737f;padding:0 14px 10px}',
+      '.sn-collapsed .sn-canvaswrap,.sn-collapsed .sn-crew,.sn-collapsed .sn-tools,.sn-collapsed .sn-grid,.sn-collapsed .sn-hint{display:none}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ---------- picker grid ---------- */
+  function walkFrames(c) {
+    var w = c.tracks && c.tracks.walk; if (!w) return null;
+    var dirs = Object.keys(w); if (!dirs.length) return null;
+    var fr = w.south || w[dirs[0]];
+    return (fr && fr.length > 1) ? fr : null;
+  }
+  function badgeFor(card, c) {
+    var b = card.querySelector('.sn-badge');
+    var aid = assignedAgent(c.id);
+    card.classList.toggle('duty', !!aid);
+    if (aid) {
+      b.className = 'sn-badge duty';
+      b.textContent = 'ON DUTY · ' + cap(aid);
+      card.style.setProperty('--ac', ACCENTS[aid] || '#34d399');
+    } else if (card.dataset.art === 'ok') {
+      b.className = 'sn-badge ready'; b.textContent = 'READY';
+      card.style.removeProperty('--ac');
+    } else if (card.dataset.art === 'bad') {
+      b.className = 'sn-badge noart'; b.textContent = 'NO ART';
+    } else { b.className = 'sn-badge'; b.textContent = '…'; }
+  }
+  /* Lazy-load picker previews: don't set img.src until the card nears the grid
+   * viewport — cold load fetched all 101 up front and saturated the main thread
+   * (~14s to READY). */
+  var gridIO = null;
+  function ensureGridIO(grid) {
+    if (gridIO || !global.IntersectionObserver) return gridIO;
+    gridIO = new global.IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (en.isIntersecting) { var im = en.target; im.src = im.dataset.src; gridIO.unobserve(im); }
+      });
+    }, { root: grid, rootMargin: '240px 0px' });
+    return gridIO;
+  }
+  function buildGrid() {
+    var grid = S.container.querySelector('.sn-grid'); if (!grid) return;
+    grid.innerHTML = '';
+    var io = ensureGridIO(grid);
+    var q = S.query.toLowerCase();
+    var shown = 0;
+    S.roster.forEach(function (c) {
+      if (q && c.label.toLowerCase().indexOf(q) < 0 && c.id.toLowerCase().indexOf(q) < 0) return;
+      if (S.filter === 'animated' && !c.animated) return;
+      if (S.filter === 'duty' && !assignedAgent(c.id)) return;
+      shown++;
+      var card = document.createElement('div'); card.className = 'sn-card'; card.dataset.cid = c.id;
+      var img = document.createElement('img');
+      img.loading = 'lazy'; img.alt = c.label; img.width = 64; img.height = 64;
+      /* card height keyed off the roster's `scale` (101/101 coverage, hermes's
+       * phase-2 ask) but BOUNDED so the grid stays uniform: 0.25 -> 56px,
+       * mid -> 60px, 0.67 -> 64px. sourceStandingHeight is 63/101 only, so it
+       * is deliberately not used (would silently shrink 38 cards). */
+      var sc = (typeof c.scale === 'number' && c.scale > 0) ? c.scale : 0.25;
+      var ih = sc <= 0.25 ? 56 : (sc <= 0.6 ? 60 : 64);
+      img.style.height = ih + 'px'; img.style.width = 'auto';
+      img.dataset.src = BASE + '/' + c.preview;
+      img.onload = function () { card.dataset.art = 'ok'; badgeFor(card, c); };
+      img.onerror = function () { card.dataset.art = 'bad'; badgeFor(card, c); };
+      if (io) io.observe(img); else img.src = img.dataset.src;
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.label; nm.title = c.id;
+      var rl = document.createElement('div'); rl.className = 'rl';
+      rl.textContent = (c.source === 'agent-animation-0914' ? 'full-anim' : c.source) + (c.animated ? ' · animated' : ' · static');
+      var bd = document.createElement('span'); bd.className = 'sn-badge'; bd.textContent = '…';
+      card.appendChild(img); card.appendChild(nm); card.appendChild(rl); card.appendChild(bd);
+      /* hover: lift (CSS) + walk cycle for animated chars */
+      var wf = c.animated ? walkFrames(c) : null, hv = null, i = 0;
+      if (wf) {
+        card.addEventListener('mouseenter', function () {
+          hv = setInterval(function () { img.src = BASE + '/' + wf[i++ % wf.length]; }, 180);
+        });
+        card.addEventListener('mouseleave', function () {
+          clearInterval(hv); hv = null; img.src = BASE + '/' + c.preview;
+        });
+      }
+      card.addEventListener('click', function () { assign(c.id); });
+      grid.appendChild(card);
+      if (card.dataset.art) badgeFor(card, c);
+    });
+    var cnt = S.container.querySelector('.sn-count');
+    if (cnt) cnt.textContent = shown + ' / ' + S.roster.length + ' characters';
+  }
+  function refreshBadges() {
+    var cards = S.container.querySelectorAll('.sn-card');
+    cards.forEach(function (card) {
+      var c = charsById[card.dataset.cid]; if (c) badgeFor(card, c);
+    });
+  }
+  var charsById = {};
+
+  /* ---------- crew row ---------- */
+  function buildCrew() {
+    var row = S.container.querySelector('.sn-crew'); if (!row) return;
+    row.innerHTML = '';
+    agents().forEach(function (a) {
+      var chip = document.createElement('div');
+      chip.className = 'sn-chip' + (S.selected === a.id ? ' sel' : '') + (S.active[a.id] === false ? ' off' : '');
+      chip.style.setProperty('--ac', a.accent);
+      chip.title = a.name + ' — ' + a.role + ' (click to select, ⏻ toggles shift)';
+      var dot = document.createElement('span'); dot.className = 'sn-dot';
+      var who = document.createElement('span'); who.className = 'who'; who.textContent = a.name;
+      var as = document.createElement('span'); as.className = 'as';
+      var cid = S.assignments[a.id];
+      as.textContent = cid ? ((charsById[cid] || {}).label || cid) : 'unassigned';
+      chip.appendChild(dot); chip.appendChild(who); chip.appendChild(as);
+      if (a.busy) { var bz = document.createElement('span'); bz.className = 'busy'; bz.textContent = '● WORKING'; chip.appendChild(bz); }
+      var pwr = document.createElement('button'); pwr.className = 'sn-pwr'; pwr.textContent = '⏻';
+      pwr.title = 'toggle ' + a.name + ' on/off shift';
+      pwr.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        S.active[a.id] = S.active[a.id] === false;
+        save(); syncScene(); buildCrew(); refreshBadges();
+        if (S.filter === 'duty') buildGrid();
+      });
+      chip.appendChild(pwr);
+      chip.addEventListener('click', function () {
+        S.selected = a.id; save(); buildCrew();
+        setHint('Assigning for ' + a.name + ' — click a character card.');
+      });
+      row.appendChild(chip);
+    });
+  }
+  function setHint(t) { var h = S.container.querySelector('.sn-hint'); if (h) h.textContent = t; }
+
+  function assign(cid) {
+    var aid = S.selected;
+    if (!aid) { setHint('Select a crew member first.'); return; }
+    if (S.active[aid] === false) { S.active[aid] = true; }
+    S.assignments[aid] = cid; save();
+    syncScene(); buildCrew(); refreshBadges();
+    if (S.filter === 'duty') buildGrid();
+    var c = charsById[cid];
+    setHint(cap(aid) + ' is now ' + ((c && c.label) || cid) + '. Saved to this browser.');
+  }
+  function syncScene() {
+    if (!S.office) return;
+    S.office.setAgents(activeAgents());
+    S.office.setAssignments(activeAssignments());
+  }
+
+  /* ---------- mount ---------- */
+  function mount(container, bots) {
+    if (!container) return;
+    css(); load();
+    S.bots = bots || [];
+    /* keep the crew in sync with real bot state (busy -> types, pending -> waits) */
+    function pollStatus(){
+      try{
+        Promise.all([
+          fetch('/bots').then(function(r){return r.json();}).catch(function(){return null;}),
+          fetch('/active-tasks').then(function(r){return r.json();}).catch(function(){return null;})
+        ]).then(function(m){
+          var d=m[0], t=m[1]||{};
+          S.bots=(d&&d.bots)||[];
+          S.bots.forEach(function(b){ b.task=t[b.name]||'idle'; });
+          if(S.office) S.office.setAgents(activeAgents()); buildCrew();
+        }).catch(function(){});
+      }catch(e){}
+    }
+    if (S._poll) clearInterval(S._poll);
+    pollStatus();
+    S._poll = setInterval(pollStatus, 15000);
+    if (S.built && S.container === container && S.office) {
+      /* fast path: scene persists across loadBots() refreshes */
+      syncScene(); buildCrew(); refreshBadges();
+      return;
+    }
+    if (S.office && S.office.destroy) { try { S.office.destroy(); } catch (e) {} }
+    S.container = container; S.built = true;
+    container.innerHTML =
+      '<div class="sn-panel' + (S.collapsed ? ' sn-collapsed' : '') + '">' +
+      '  <div class="sn-head"><img class="sn-logo" src="dock/gideonatrix-office.png" alt=""/><span class="sn-title">GideoNatrix Office</span>' +
+      '    <span class="sn-status">loading station…</span><span class="sp"></span>' +
+      '    <button class="sn-btn sn-reset" title="Restore default crew assignments">reset</button>' +
+      '    <button class="sn-btn sn-fold">collapse</button></div>' +
+      '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
+      '  <div class="sn-crew"></div>' +
+      '  <div class="sn-tools"><input class="sn-search" placeholder="search 101 characters…">' +
+      '    <select class="sn-sel"><option value="all">all</option><option value="animated">animated</option><option value="duty">on duty</option></select>' +
+      '    <span class="sn-count"></span></div>' +
+      '  <div class="sn-grid"></div>' +
+      '  <div class="sn-hint">Select a crew chip, then click a character to assign. ⏻ toggles an agent\'s shift. Picks persist in this browser.</div>' +
+      '</div>';
+    var panel = container.querySelector('.sn-panel');
+    var status = container.querySelector('.sn-status');
+    var canvas = container.querySelector('.sn-canvas');
+    container.querySelector('.sn-fold').addEventListener('click', function () {
+      S.collapsed = !S.collapsed; save();
+      panel.classList.toggle('sn-collapsed', S.collapsed);
+      this.textContent = S.collapsed ? 'expand' : 'collapse';
+    });
+    if (S.collapsed) container.querySelector('.sn-fold').textContent = 'expand';
+    container.querySelector('.sn-reset').addEventListener('click', function () {
+      if (!global.confirm('Restore default character assignments and shifts?')) return;
+      S.assignments = JSON.parse(JSON.stringify(DEFAULT_ASSIGN));
+      S.active = {}; Object.keys(DEFAULT_ASSIGN).forEach(function (k) { S.active[k] = true; });
+      save(); syncScene(); buildCrew(); buildGrid();
+      setHint('Defaults restored.');
+    });
+    var search = container.querySelector('.sn-search');
+    search.value = S.query;
+    search.addEventListener('input', function () { S.query = this.value; buildGrid(); });
+    var sel = container.querySelector('.sn-sel');
+    sel.value = S.filter;
+    sel.addEventListener('change', function () { S.filter = this.value; buildGrid(); });
+
+    if (typeof global.initOffice !== 'function') {
+      status.textContent = 'FAILED: starnet-office.js not loaded';
+      return;
+    }
+    global.initOffice(canvas, {
+      base: BASE, agents: activeAgents(), assignments: activeAssignments(),
+      seed: 20261120, gesturePeriod: 120000,
+      // desk click -> open that bot's app window in THIS dashboard (works the
+      // same as a top document or an iframe: always resolve the real parent).
+      onOpenApp: function(app, prop, body){
+        try{
+          var tgt=(window.parent&&window.parent!==window)?window.parent:window;
+          if(tgt&&typeof tgt.openWin==='function'){ tgt.openWin(app); return; }
+        }catch(e){}
+        try{ if(typeof window.openWin==='function'){ window.openWin(app); return; } }catch(e){}
+      }
+    }).then(function (o) {
+      S.office = o;
+      S.roster = o.roster.characters || [];
+      charsById = {}; S.roster.forEach(function (c) { charsById[c.id] = c; });
+      /* the first pollStatus() can resolve before the scene is ready; re-apply
+       * the crew now so task state (busy/pending/idle) is never lost to the race */
+      o.setAgents(activeAgents());
+      status.textContent = 'READY — ' + S.roster.length + ' characters · ' +
+        activeAgents().length + ' crew on shift';
+      buildCrew(); buildGrid();
+    }).catch(function (e) {
+      status.textContent = 'FAILED: ' + e.message;
+      if (global.console) console.error('[starnet-office]', e);
+    });
+  }
+
+  global.StarnetOffice = { mount: mount, state: S };
+})(typeof window !== 'undefined' ? window : this);

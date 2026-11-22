@@ -1,0 +1,1365 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Natrix · GideoNatrix OS</title>
+<style>
+:root{--pink:#f06292;--pink2:#ff4fd8;--blue:#7dd3fc;--green:#34d399;--canvas:#0c0c0c;--side:#f1f1f1;--ink:#1a1a1a;--node:#161616;--ring:#333;--bar:#1c1c1c;}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+@font-face{font-family:'Orbitron';src:url('fonts/orbitron-400.woff2') format('woff2');font-weight:400 900;font-style:normal;font-display:swap}
+body{font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;background:#e9e9e9;color:var(--ink);display:flex;overflow:hidden}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9998;background:repeating-linear-gradient(0deg,rgba(240,98,146,.012) 0 1px,transparent 1px 3px)}
+.mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.side{width:280px;min-width:280px;background:var(--side);height:100vh;padding:20px 16px;display:flex;flex-direction:column;gap:5px;border-right:1px solid #ddd;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}.logo{width:32px;height:32px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;color:var(--pink);font-size:17px}.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%}.brand b{font-size:16px;color:#0a0a0a;font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:1px}
+.newconv{background:linear-gradient(120deg,#f4a6c0 55%,#bae6fd);color:#2a0d16;border:none;border-radius:22px;padding:11px;font-weight:700;letter-spacing:1.5px;font-size:11px;cursor:pointer;margin-bottom:12px;box-shadow:0 1px 8px rgba(240,98,146,.25);transition:box-shadow .2s,transform .12s}.newconv:hover{box-shadow:0 2px 16px rgba(125,211,252,.55)}.newconv:active{transform:scale(.96)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:18px;color:#111;text-decoration:none;font-size:10px;letter-spacing:1.6px;font-family:'Orbitron',sans-serif;font-weight:500;cursor:pointer;user-select:none;-webkit-user-select:none;outline:none;border:1px solid transparent;transition:background .18s,border-color .18s,box-shadow .18s,transform .12s cubic-bezier(.34,1.56,.64,1)}.nav a:active{transform:scale(.94)}
+.nav a:focus,.nav a:focus-visible,.nav a:focus-within{outline:none;box-shadow:none}.nav a *{cursor:pointer;user-select:none;-webkit-user-select:none}
+.nav a:hover{background:rgba(125,211,252,.2);border-color:#7dd3fc;color:#111;box-shadow:0 1px 12px rgba(125,211,252,.4)}.nav a:hover .ic{color:#38bdf8}.nav a.on{background:linear-gradient(90deg,#fde7ef,#fce7f3);color:#c2185b;border-color:transparent;box-shadow:none;font-weight:700;position:relative}.nav a.on:hover{background:linear-gradient(90deg,#fde7ef,#fce7f3);color:#c2185b;border-color:transparent;box-shadow:none}.nav a.on:hover .ic{color:var(--pink)}.nav a.on .ic{color:var(--pink)}.nav .ic{width:16px;text-align:center;color:#999}
+.hist{margin-top:14px;font-size:9px;letter-spacing:2px;color:#111;font-family:'Orbitron',sans-serif;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid transparent;transition:background .15s,border-color .15s}.hist:hover{background:#f0f9ff;border-color:#7dd3fc;color:#111}.hitem{padding:7px 8px;border-radius:10px;border:1px solid transparent;position:relative;transition:background .15s,border-color .15s,box-shadow .15s}.hitem:hover{background:#f0f9ff;border-color:#7dd3fc;box-shadow:0 1px 10px rgba(125,211,252,.3)}.hitem.on{background:linear-gradient(90deg,#fde7ef,#fff);border-color:var(--pink);box-shadow:0 1px 10px rgba(240,98,146,.3)}.hitem.on::before{content:'';position:absolute;left:-1px;top:7px;bottom:7px;width:3px;border-radius:3px;background:var(--pink);box-shadow:0 0 8px rgba(240,98,146,.8)}.hitem .t{font-size:13px;color:#333;cursor:pointer}.hitem.on .t{color:#c2185b;font-weight:600}.hitem .d{font-size:11px;color:#aaa}
+.user{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;flex-shrink:0;background:#e7e7e7;border:1px solid #ddd}.av{width:30px;height:30px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}.user .n{font-size:13px;font-weight:600}.user .e{font-size:11px;color:#999}
+.main{flex:1;display:flex;flex-direction:column;height:100vh;padding:0 20px 20px;min-width:0}
+.topbar{height:52px;display:flex;align-items:center;font-size:17px;font-weight:700;color:#0a0a0a;font-family:'Orbitron',sans-serif;letter-spacing:1px;border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#f06292,#7dd3fc,transparent) 1}
+.wm{margin-left:auto;font-size:10px;letter-spacing:1.5px;padding:5px 11px;border-radius:14px;border:1px solid #ddd;color:#888;font-family:'Orbitron',sans-serif;font-weight:700}
+.wm.work{background:#123524;color:#34d399;border-color:#1f5c3d;box-shadow:0 0 12px rgba(52,211,153,.25);animation:blink 1.4s infinite}
+.wm.idle{background:#f1f1f1;color:#999}.voicebtn{margin-left:auto;cursor:pointer;background:#f1f1f1;color:#999;transition:all .2s}.voicebtn.on{background:#123524;color:#34d399;border-color:#1f5c3d;box-shadow:0 0 12px rgba(52,211,153,.25)}.voicebtn.off{background:#3a1d24;color:#f87171;border-color:#5c2430}.voicebtn:disabled{opacity:.6;cursor:wait}#workmode{margin-left:8px}
+.view{display:none;flex:1;min-height:0}.view.on{display:flex;flex-direction:column;animation:viewIn .32s cubic-bezier(.22,.9,.3,1)}@keyframes viewIn{from{opacity:0;transform:translateY(12px) scale(.996)}to{opacity:1;transform:none}}.view.on .asec,.view.on .botcard,.view.on .pcard{animation:cardIn .4s cubic-bezier(.22,.9,.3,1) backwards}.view.on .asec:nth-child(2),.view.on .botcard:nth-child(2),.view.on .pcard:nth-child(2){animation-delay:.04s}.view.on .asec:nth-child(3),.view.on .botcard:nth-child(3),.view.on .pcard:nth-child(3){animation-delay:.08s}.view.on .asec:nth-child(4),.view.on .botcard:nth-child(4),.view.on .pcard:nth-child(4){animation-delay:.12s}@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.canvas{flex:1;background:var(--canvas);border-radius:22px;position:relative;overflow:hidden;display:flex;flex-direction:column;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);background-size:22px 22px;min-height:0}
+.meta{position:absolute;top:20px;left:24px;z-index:5}.meta .l{font-size:10px;letter-spacing:2px;color:#777}.meta .c{font-size:14px;color:#bbb;margin-top:3px}
+.ctrl{position:absolute;top:18px;right:22px;z-index:5;display:flex;gap:9px}
+.pill{border:1px solid #333;border-radius:18px;padding:6px 13px;font-size:11px;letter-spacing:1px;color:#ccc;display:flex;align-items:center;gap:7px;background:rgba(20,20,20,.6)}.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--pink);animation:blink 1.4s infinite}.pill.live{color:var(--pink)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}.msg.thoughtlog{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:12px;padding:10px 12px;max-height:180px;overflow-y:auto;text-align:left}.msg.thoughtlog .thead{color:#f59e0b;font-weight:600;font-size:12px;letter-spacing:.5px;margin-bottom:6px}.msg.thoughtlog .thought{color:#d9c9a8;font-size:12px;line-height:1.5;padding:2px 0;animation:cardIn .3s ease backwards}.msg.thoughtlog.done{opacity:.55}.voicebtn.off{opacity:.4}html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){.view.on,.view.on .asec,.view.on .botcard,.view.on .pcard{animation:none}html{scroll-behavior:auto}.nav a{transition:none}}
+#net{flex:1;width:100%;min-height:0}
+.voice{padding:12px 24px 18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.greet{color:#eee;font-size:15px;text-align:center}
+.listen{display:flex;align-items:center;gap:10px;background:#161616;border:1px solid #2a2a2a;border-radius:20px;padding:6px 8px 6px 15px;color:#ccc;font-size:13px}.mic{color:var(--green)}.mute{width:28px;height:28px;border-radius:50%;background:#5a0f3a;color:var(--pink);display:flex;align-items:center;justify-content:center;border:none;cursor:pointer}
+.inputbar{width:100%;max-width:720px;display:flex;align-items:center;gap:11px;background:var(--bar);border:1px solid #2a2a2a;border-radius:26px;padding:11px 13px}.inputbar input{flex:1;background:none;border:none;outline:none;color:#ddd;font-size:14px}.inputbar input::placeholder{color:#666}.send{width:32px;height:32px;border-radius:50%;background:#2a2a2a;color:#ccc;border:none;cursor:pointer}
+.link{fill:none;stroke:var(--green);stroke-width:1.3;opacity:.55;filter:drop-shadow(0 0 3px rgba(52,211,153,.7))}.pulse{fill:#7dffce}
+.node circle.bg{fill:var(--node);stroke:var(--ring);stroke-width:1.5}.node.active circle.bg{stroke:var(--green);filter:drop-shadow(0 0 6px rgba(52,211,153,.55))}.node.inactive{opacity:.6}
+.node text.lab{fill:#d8d8d8;font-size:13px;text-anchor:middle}.node.inactive text.lab{fill:#a5a5a5}.node .icon{stroke:#cfcfcf;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.node.active .icon{stroke:#eafff5}.node text.letter{fill:#cfcfcf;font-size:19px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.badge circle{fill:var(--pink)}.badge text{fill:#fff;font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.hubcore{animation:hubpulse 3.2s ease-in-out infinite}@keyframes hubpulse{0%,100%{opacity:.92}50%{opacity:1}}.orbit{fill:none;stroke:rgba(240,98,146,.35);stroke-width:1}
+#ograph,#tbrain{flex:1;width:100%;min-height:0;cursor:grab}#ograph:active,#tbrain:active{cursor:grabbing}
+.olegend{position:absolute;bottom:16px;left:24px;z-index:5;display:flex;gap:14px;font-size:11px;color:#999;flex-wrap:wrap;max-width:60%}.olegend span{display:flex;align-items:center;gap:6px}.sw{width:9px;height:9px;border-radius:50%}
+.ohint{position:absolute;bottom:16px;right:24px;z-index:5;font-size:11px;color:#666}
+.office{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:16px;background:radial-gradient(1200px 600px at 15% -10%,rgba(240,98,146,.14),transparent 60%),radial-gradient(900px 500px at 110% 0%,rgba(125,211,252,.12),transparent 55%),#07070d}
+.botrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.botcard{position:relative;background:linear-gradient(160deg,rgba(240,98,146,.08),rgba(12,12,18,.88));border:1px solid rgba(240,98,146,.38);border-radius:16px;padding:18px;color:#e8e8f0;overflow:hidden;transition:border-color .25s,box-shadow .25s,transform .2s;min-width:0;word-break:break-word}
+.botcard::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(240,98,146,.045) 0 1px,transparent 1px 3px)}
+.botcard:hover{border-color:rgba(125,211,252,.65);box-shadow:0 0 24px rgba(125,211,252,.22);transform:translateY(-2px)}
+.bhead{display:flex;gap:12px;align-items:center;margin:0 0 10px;min-width:0}
+.bavatar{width:46px;height:46px;border-radius:12px;object-fit:cover;object-position:top center;background:#0b0b12;border:1px solid rgba(240,98,146,.5);box-shadow:0 0 14px rgba(240,98,146,.3);flex-shrink:0}
+.bhead .btxt{min-width:0}
+.botcard h3{font-size:16px;display:flex;align-items:center;gap:9px;color:#ff7ae0;font-family:'Orbitron',sans-serif;letter-spacing:.5px;text-shadow:0 0 12px rgba(240,98,146,.55);margin:0}.botcard .role{color:#8fb8cc;font-size:12px;margin:2px 0 0;letter-spacing:.4px}
+.bstat{display:inline-block;font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 9px;border-radius:14px}.bstat.busy{background:rgba(52,211,153,.12);color:#34d399;border:1px solid rgba(52,211,153,.45);box-shadow:0 0 10px rgba(52,211,153,.25)}.bstat.idle{background:rgba(125,211,252,.08);color:#9fb3c8;border:1px solid rgba(125,211,252,.3)}
+.bcounts{display:flex;flex-wrap:wrap;gap:10px 16px;margin:13px 0}.bcounts b{display:block;font-size:19px;color:#7dd3fc;text-shadow:0 0 10px rgba(125,211,252,.5)}.bcounts span{color:#6f87a0;font-size:10px;text-transform:uppercase}
+.bcaps,.bcaps div{overflow-wrap:anywhere}
+.botreset{margin-left:auto;background:rgba(240,98,146,.1);border:1px solid rgba(240,98,146,.45);color:#ff7ae0;width:30px;height:30px;border-radius:9px;font-size:14px;line-height:1;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s,background .2s;flex-shrink:0}
+.botreset:hover{border-color:rgba(125,211,252,.7);box-shadow:0 0 12px rgba(125,211,252,.35);background:rgba(125,211,252,.12);transform:rotate(-30deg)}
+.botreset:active{transform:scale(.9)}
+.botreset:disabled{opacity:.5;cursor:progress}
+.bcnt{cursor:pointer;padding:4px 8px;border-radius:9px;transition:background .15s,transform .12s,border-color .15s,border-color .15s;border:1px solid rgba(125,211,252,.18);background:rgba(125,211,252,.05)}.bcnt:hover{background:rgba(125,211,252,.16);border-color:rgba(125,211,252,.6);transform:translateY(-2px);box-shadow:0 0 10px rgba(125,211,252,.25)}.bcnt.done:hover{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.5)}.bcnt:active{transform:scale(.93)}
+.lthink{margin-left:auto;cursor:pointer;color:#e91e8c;font-size:10px;border:1px solid rgba(240,98,146,.4);border-radius:8px;padding:2px 7px}.lthink:hover{background:rgba(125,211,252,.18)}.ssmodal{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:99;animation:viewIn .25s ease}.ssbox{background:#0a0a0c;border:1px solid #2a2a33;border-radius:16px;width:min(760px,94vw);height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.7)}.sshead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #222}.sshead h3{font-size:14px;color:#fff;flex:1}.sshead .ld{width:8px;height:8px;border-radius:50%;background:#e91e8c;animation:blink 1.2s infinite}.sshead .x{cursor:pointer;color:#888;font-size:20px;padding:2px 8px;border-radius:8px}.sshead .x:hover{color:#fff;background:#222}.sslist{flex:1;overflow-y:auto;padding:14px 18px;font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace;font-size:12px}.ssitem{padding:6px 9px;border-radius:8px;margin-bottom:5px;line-height:1.5;animation:cardIn .25s ease backwards;border-left:2px solid transparent}.ssitem.thought{color:#c9b8ff;background:rgba(139,92,246,.07);border-left-color:#8b5cf6}.ssitem.tool{color:#ff7ae0;background:rgba(240,98,146,.07);border-left-color:#e91e8c}.ssitem.result{color:#8a8f98;background:rgba(255,255,255,.02);border-left-color:#3a3a42}.ssitem.say{color:#e8e8ea;background:rgba(255,255,255,.04);border-left-color:#e91e8c}.ssitem.user{color:#7dd3fc;background:rgba(240,98,146,.06);border-left-color:#e91e8c}.ssitem .tn{font-weight:700}.ssitem .ar{color:#777;font-size:11px}.ssitem .tm{color:#555;font-size:10px;margin-left:6px}#histlist{flex:1;min-height:0;overflow-y:auto}
+#livesession{margin-top:8px;flex-shrink:0}
+.livesec{margin:6px 0 0;border:1px solid rgba(240,98,146,.4);border-radius:12px;padding:9px 10px;background:linear-gradient(120deg,rgba(240,98,146,.1),rgba(255,255,255,.6))}.livesec .lh{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1.5px;color:#c2185b;font-weight:700}.livesec .ld{width:7px;height:7px;border-radius:50%;background:#7dd3fc;animation:blink 1.2s infinite}.livesec .lt{font-size:12px;color:#333;font-weight:600;margin-top:4px;cursor:pointer}.livesec .lm{font-size:11px;color:#777;margin-top:3px;line-height:1.4;max-height:44px;overflow:hidden}.btmodal{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:99;animation:viewIn .25s ease}.btbox{background:#101014;border:1px solid #2a2a33;border-radius:16px;width:min(680px,92vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}.bthead{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #222}.bthead h3{font-size:16px;color:#fff}.bthead .x{cursor:pointer;color:#888;font-size:20px;padding:2px 8px;border-radius:8px}.bthead .x:hover{color:#fff;background:#222}.btlist{overflow-y:auto;padding:12px 20px}.btitem{border:1px solid #222;border-radius:11px;padding:11px 13px;margin-bottom:9px;background:#0c0c10;animation:cardIn .3s ease backwards}.btitem .k{color:#e91e8c;font-weight:600;font-size:13px}.btitem .st{font-size:10px;padding:2px 7px;border-radius:6px;margin-left:7px}.btitem .st.done{background:rgba(34,197,94,.15);color:#22c55e}.btitem .st.failed{background:rgba(239,68,68,.15);color:#ef4444}.btitem .st.pending{background:rgba(245,158,11,.15);color:#f59e0b}.btitem .st.processing{background:rgba(59,130,246,.15);color:#3b82f6}.btitem .sum{color:#bbb;font-size:12px;margin-top:5px;line-height:1.5;word-break:break-word}.btitem .at{color:#666;font-size:10px;margin-top:4px}.btitem .ttl{color:#9ab;font-size:11px;margin-top:3px}
+.blast{color:#6f87a0;font-size:11px;border-top:1px solid rgba(240,98,146,.2);padding-top:9px}
+.panel{position:relative;background:linear-gradient(160deg,rgba(240,98,146,.07),rgba(12,12,18,.88));border:1px solid rgba(240,98,146,.32);border-radius:16px;padding:16px;color:#cfe3ee;overflow:hidden}
+.panel::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(125,211,252,.04) 0 1px,transparent 1px 3px)}
+.panel h4{color:#ff7ae0;font-size:13px;margin-bottom:10px;font-family:'Orbitron',sans-serif;letter-spacing:1px;text-shadow:0 0 10px rgba(240,98,146,.5)}
+.panel .row{font-size:12px;padding:5px 0;border-bottom:1px solid rgba(125,211,252,.12);color:#9fc0d8}
+.panel .row:last-child{border-bottom:none}
+.listwrap{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:10px}
+.conn{display:flex;align-items:center;gap:12px;background:var(--canvas);border:1px solid #222;border-radius:12px;padding:13px 16px;color:#ddd}.conn .st{margin-left:auto;font-size:10px;font-weight:700;padding:3px 9px;border-radius:12px}.st.on{background:#123524;color:#34d399}.st.off{background:#20242c;color:#8b93a1}
+.soon{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--canvas);border-radius:22px;color:#aaa;text-align:center;padding:30px}.soon .big{font-size:34px}.soon h3{color:#eee;font-size:18px}.soon p{max-width:460px;font-size:13px;line-height:1.6;color:#888}.soon .tag{font-size:10px;letter-spacing:1.5px;color:var(--pink);border:1px solid #5a0f3a;border-radius:14px;padding:5px 12px}
+.fbar{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;background:rgba(18,18,18,.85);border:1px solid #2a2a2a;border-radius:20px;padding:6px 10px}
+.fbar input,.fbar select{background:#161616;border:1px solid #2a2a2a;color:#ccc;border-radius:14px;padding:5px 10px;font-size:12px;outline:none}
+.fbar input{width:140px}
+.tfilters{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;background:linear-gradient(160deg,rgba(240,98,146,.07),rgba(18,18,22,.72));border:1px solid rgba(240,98,146,.35);border-radius:20px;padding:6px 12px;box-shadow:0 0 18px rgba(240,98,146,.25),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(8px);overflow:hidden;transition:border-color .25s,transform .2s,box-shadow .25s;animation:holo-push 3.4s ease-in-out infinite}
+.tfilters:hover{animation:none;border-color:rgba(125,211,252,.55);box-shadow:0 0 22px rgba(125,211,252,.25);transform:translateX(-50%) translateY(-2px)}
+.tfilters .tf-lbl{font-family:'Orbitron',sans-serif;font-weight:700;font-size:10px;letter-spacing:2px;color:#ff7ae0;text-shadow:0 0 12px rgba(240,98,146,.8),0 0 30px rgba(240,98,146,.4);white-space:nowrap;animation:holopulse 3s ease-in-out infinite}
+.tfilters input,.tfilters select{background:rgba(18,18,22,.85);border:1px solid rgba(240,98,146,.35);color:#ffd6e8;border-radius:14px;padding:5px 10px;font-size:11px;font-family:'Orbitron',sans-serif;letter-spacing:.5px;outline:none;width:150px;transition:border-color .2s,box-shadow .2s}
+.tfilters input::placeholder{color:rgba(255,214,232,.5)}
+.tfilters select{max-width:170px;color:#7dd3fc}
+.tfilters select option{background:#12121a;color:#ffd6e8}
+.tfilters input:hover,.tfilters select:hover{border-color:rgba(125,211,252,.5)}
+.tfilters input:focus,.tfilters select:focus{border-color:rgba(125,211,252,.65);box-shadow:0 0 12px rgba(125,211,252,.3)}
+.tfilters .holo-scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(240,98,146,.05) 0 1px,transparent 1px 3px);pointer-events:none;animation:holoflicker 4s infinite}
+@keyframes holo-push{0%,100%{box-shadow:0 0 18px rgba(240,98,146,.25),inset 0 1px 0 rgba(255,255,255,.06)}50%{box-shadow:0 0 28px rgba(240,98,146,.42),inset 0 1px 0 rgba(255,255,255,.08)}}
+@media (max-width:1400px){.tfilters input{width:110px}.tfilters select{max-width:130px;font-size:10px}.tfilters .tf-lbl{font-size:9px;letter-spacing:1px}}
+@media (max-width:760px){.tfilters{gap:5px;padding:5px 8px}.tfilters input{width:80px;font-size:9px}.tfilters select{max-width:104px;font-size:9px}.tfilters .tf-lbl{font-size:8px}}
+/* layout fix: talk-main must occupy the full grid row so the brain canvas paints */
+.talk-main{height:100%}
+.talkbar{padding:14px 24px 20px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.tnote{color:#666;font-size:11px;text-align:center;max-width:640px}
+.awrap{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:16px}
+#view-clips .awrap{overflow:hidden;gap:8px}
+body.focus-clips .side{display:none}
+#ck-overlay{position:fixed;inset:0;z-index:500;display:flex;flex-direction:column;background:#0b0d12}
+#ck-host{flex:1;min-height:0;display:flex;flex-direction:column}
+.rev-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.rev-card{background:var(--canvas);border:1px solid #222;border-radius:16px;padding:16px}
+.rev-card .lbl{font-size:10px;letter-spacing:1.5px;color:#888;text-transform:uppercase}
+.rev-card .val{font-size:26px;font-weight:700;color:#fff;margin-top:6px}
+.rev-card .sub{font-size:11px;color:#9ab;margin-top:3px}
+.rev-card.hero{border-color:rgba(125,211,252,.5);background:var(--canvas);box-shadow:0 0 22px rgba(125,211,252,.12)}
+.rev-card.hero .val{color:#7dd3fc}
+#rev-chart{width:100%;height:120px;display:block}
+.rev-plat-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #1a1a1a;font-size:13px}
+.rev-plat-row .nm{width:130px;color:#ddd}.rev-plat-row .bar{flex:1;height:8px;background:#1c1c22;border-radius:5px;overflow:hidden}.rev-plat-row .bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#7dd3fc)}
+.rev-plat-row .amt{width:90px;text-align:right;color:#7dd3fc;font-weight:600}
+.rev-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rev-form select,.rev-form input{background:#141418;border:1px solid #2a2a30;color:#ddd;border-radius:9px;padding:8px 10px;font-size:12px;outline:none}
+.rev-form input[type=number]{width:110px}.rev-form input[type=date]{width:150px}.rev-form #rev-note{flex:1;min-width:160px}
+.rev-entry{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1a1a1a;font-size:12px}
+.rev-entry .pl{width:120px;color:#7dd3fc;font-weight:600}.rev-entry .amt{width:90px;color:#fff;font-weight:600}.rev-entry .dt{width:90px;color:#888}.rev-entry .nt{flex:1;color:#aaa}.rev-entry .st{font-size:10px;padding:2px 7px;border-radius:6px}.rev-entry .st.paid{background:rgba(34,197,94,.15);color:#22c55e}.rev-entry .st.pending{background:rgba(245,158,11,.15);color:#f59e0b}.rev-entry .del{cursor:pointer;color:#666;padding:2px 6px}.rev-entry .del:hover{color:#ef4444}
+.asec{background:var(--canvas);border:1px solid #222;border-radius:16px;padding:18px;color:#ddd}
+.asec h4{color:var(--pink);font-size:12px;margin-bottom:12px;letter-spacing:1px;font-family:'Orbitron',sans-serif;font-weight:700}
+.svcrow{display:flex;gap:12px;flex-wrap:wrap}
+.svc{flex:1;min-width:150px;background:#141414;border:1px solid #222;border-radius:12px;padding:12px 14px}
+.svc .nm{font-size:12px;color:#aaa}.svc .st{font-size:13px;font-weight:700;margin-top:4px}
+.svc .st.up{color:#34d399}.svc .st.down{color:#f87171}
+.aagent{display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid #1a1a1a}
+.aagent .nm{width:150px;font-size:13px}.aagent .rl{color:#777;font-size:11px}
+.bar{flex:1;height:8px;background:#1a1a1a;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#f06292)}
+.aagent .pct{width:52px;text-align:right;font-size:12px;color:#34d399}
+.aagent .cts{width:200px;font-size:11px;color:#888;text-align:right}
+table.vt{width:100%;border-collapse:collapse;font-size:12px}
+.vt th{color:#777;text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid #222}
+.vt td{padding:7px 8px;border-bottom:1px solid #1a1a1a;color:#ccc}
+.vt .cl{color:#f06292;font-weight:700}
+.perfbox{background:#141414;border:1px dashed #3a3a3a;border-radius:12px;padding:16px;color:#999;font-size:13px;line-height:1.6}
+.perfbox b{color:#f06292}
+.froots{display:flex;gap:8px;margin-bottom:10px}
+.fr{background:#161616;border:1px solid #2a2a2a;color:#aaa;border-radius:14px;padding:5px 12px;font-size:12px;cursor:pointer}
+.fr.on{background:#f06292;color:#2a0d16;font-weight:700}
+.fpath{color:#777;font-size:11px;margin-bottom:8px;font-family:monospace}
+.frow{padding:6px 8px;border-bottom:1px solid #1a1a1a;color:#ccc;font-size:13px;cursor:pointer}
+.frow:hover{background:rgba(125,211,252,.1)}
+.fsz{color:#666;font-size:11px;margin-left:8px}
+.fpreview{background:#0a0a0a;border:1px solid #222;border-radius:8px;padding:12px;color:#9fbf9f;font-size:11px;white-space:pre-wrap;max-height:300px;overflow:auto;margin-top:10px}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1a1a1a;font-size:13px}
+.kv .k{color:#888}.kv .v{color:#eee;font-weight:600}
+.wjob{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #1a1a1a;font-size:13px}
+.wjob .nm{flex:1;color:#ddd}.wjob .sch{color:#777;font-size:11px}
+.wstat{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px}
+.wstat.ok{background:#123524;color:#34d399}.wstat.off{background:#20242c;color:#8b93a1}
+.pstage{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #1a1a1a}
+.pstage .nm{color:#ddd;font-size:13px;width:140px}.pstage .ds{color:#777;font-size:12px;flex:1}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pcard{background:#141414;border:1px solid #222;border-radius:12px;padding:14px}
+.pcard .pn{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;color:#eee}
+.pcard .pd{width:10px;height:10px;border-radius:50%}
+.pcard .ps{font-size:11px;color:#888;margin:6px 0}
+.pbtn{background:#f06292;color:#2a0d16;border:none;border-radius:14px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.pbtn.sync{background:#f06292}
+/* ---- Talk grid layout (orb center, side panels) ---- */
+.talkgrid{display:grid;grid-template-columns:1fr 300px;grid-template-rows:1fr;padding:0}
+.talk-main{grid-column:1;grid-row:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.talk-side{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;padding:16px;overflow-y:auto;border-left:1px solid #1e1e1e;background:rgba(10,10,12,.4)}
+/* ---- draggable Natrix dock (holographic glass) ---- */
+.ed-dock{position:absolute;left:24px;bottom:24px;width:min(430px,calc(100% - 48px));min-width:300px;min-height:180px;resize:both;z-index:20;display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(22,22,26,.9),rgba(10,10,14,.92));backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.55);overflow:hidden;transition:box-shadow .25s;animation:dockIn .4s cubic-bezier(.22,.9,.3,1)}
+@keyframes dockIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+.ed-dock::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px);pointer-events:none;z-index:1}
+.ed-dock.dragging{box-shadow:0 0 0 1px rgba(255,255,255,.25),0 16px 60px rgba(0,0,0,.7);cursor:grabbing}
+.ed-dock.maximized,.ed-dock.fullscreen{resize:none}
+.ed-dock.maximized{left:16px!important;top:16px!important;bottom:16px!important;right:316px!important;width:auto!important;height:auto!important}
+.ed-dock.fullscreen{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;border-radius:0;z-index:200}
+.ed-dock.minimized .ed-dock-body{display:none}
+.ed-dock.minimized{width:auto!important;min-width:200px}
+.ed-dock-bar{display:flex;align-items:center;gap:9px;padding:9px 12px;cursor:grab;user-select:none;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.12);position:relative;z-index:2}
+.ed-dock-bar:active{cursor:grabbing}
+.ed-dock-grip{color:rgba(255,255,255,.45);font-size:12px}
+.ed-dock-title{color:#f0f0f0;font-weight:700;font-size:13px;letter-spacing:1px;text-shadow:0 0 10px rgba(255,255,255,.2)}
+.ed-dock-state{font-size:9px;letter-spacing:1.5px;color:#b8b8b8;opacity:.8}
+.ed-dock-btns{margin-left:auto;display:flex;gap:4px}
+.ed-dock-btns button{width:24px;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#d0d0d0;cursor:pointer;font-size:12px;line-height:1;transition:background .15s,transform .1s}
+.ed-dock-btns button:hover{background:rgba(125,211,252,.28);transform:translateY(-1px)}
+.ed-dock-btns button:active{transform:scale(.9)}
+.ed-dock-body{display:flex;flex-direction:column;min-height:0;position:relative;z-index:2}
+.ed-dock .chatlog{flex:0 1 auto;max-height:200px;padding:10px 12px;overflow-y:auto}
+.ed-dock.maximized .chatlog,.ed-dock.fullscreen .chatlog{max-height:none;flex:1}
+.ed-dock .talkbar{padding:8px 12px 12px}
+.dock-reopen{position:absolute;left:24px;bottom:24px;z-index:20;width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.18),rgba(10,10,14,.9));color:#e8e8e8;font-size:24px;cursor:pointer;box-shadow:0 0 24px rgba(0,0,0,.4);animation:hubpulse 3s infinite;transition:transform .15s}
+.dock-reopen:hover{transform:scale(1.1)}
+/* ---- app dock (taskbar) ---- */
+.dockmode .side,.dockmode .main,.dockmode .appdock,.dockmode #winlayer,.dockmode .dock-reopen{display:none!important}
+.dockmode{background:radial-gradient(ellipse at 50% 18%,#1a0d14,#0c0c0c)!important}
+.dockmode::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2147483647;background:repeating-linear-gradient(0deg,rgba(240,98,146,.03) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(240,98,146,.06))}
+.dockmode .view{border:1px solid rgba(240,98,146,.3);border-radius:16px;box-shadow:0 0 40px rgba(240,98,146,.12),inset 0 0 30px rgba(240,98,146,.03);background:linear-gradient(160deg,rgba(26,16,22,.55),rgba(10,10,14,.8));backdrop-filter:blur(8px)}
+.dockmode #dockholder{background:linear-gradient(160deg,rgba(26,16,22,.5),rgba(10,10,14,.85))!important;border:1px solid rgba(240,98,146,.3);border-radius:14px;box-shadow:0 0 40px rgba(240,98,146,.12)}
+.dockmode{background:#0a0a0c}
+.appdock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:150;display:flex;gap:8px;padding:8px 12px;background:linear-gradient(160deg,rgba(22,22,26,.85),rgba(10,10,14,.88));backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 8px 32px rgba(0,0,0,.5);max-width:96vw;flex-wrap:wrap;justify-content:center}
+.appsep{width:1px;align-self:stretch;margin:4px 2px;background:rgba(255,255,255,.16)}
+.appbtn.on{background:rgba(240,98,146,.22);border-color:rgba(240,98,146,.55)}
+.appbtn.on span{color:#ff7ae0}
+.appbtn{display:flex;flex-direction:column;align-items:center;gap:2px;width:54px;padding:7px 4px;border-radius:12px;border:1px solid transparent;background:transparent;color:#d0d0d0;font-size:20px;cursor:pointer;transition:background .15s,transform .15s,border-color .15s}
+.appbtn span{font-size:9px;letter-spacing:.5px;color:#aaa}
+.appbtn:hover{background:rgba(125,211,252,.18);border-color:rgba(125,211,252,.5);transform:translateY(-4px)}
+.appbtn:active{transform:scale(.92)}
+.appbtn img.dicon{width:22px;height:22px;object-fit:contain;border-radius:6px;display:block;background:rgba(255,255,255,.06);transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s,border-radius .28s}
+.appbtn:hover img.dicon{transform:perspective(320px) scale(1.4) rotateZ(-9deg) rotateY(14deg);box-shadow:0 10px 20px rgba(0,0,0,.6),0 0 16px rgba(240,98,146,.4);border-radius:9px;position:relative;z-index:5}
+/* ---- generic floating windows ---- */
+.fwin{position:fixed;z-index:120;display:flex;flex-direction:column;resize:both;overflow:hidden;min-width:320px;min-height:240px;background:linear-gradient(160deg,rgba(22,22,26,.92),rgba(10,10,14,.94));backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:14px;box-shadow:0 12px 48px rgba(0,0,0,.6);overflow:hidden;animation:dockIn .35s cubic-bezier(.22,.9,.3,1)}
+.fwin-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:grab;user-select:none;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.12)}
+.fwin-bar:active{cursor:grabbing}
+.fwin-title{color:#f0f0f0;font-weight:700;font-size:12px;letter-spacing:1px;flex:1;text-shadow:0 0 8px rgba(255,255,255,.2)}
+.fwin-btns{display:flex;gap:4px}
+.fwin-btns button{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#d0d0d0;cursor:pointer;font-size:11px}
+.fwin-btns button:hover{background:rgba(125,211,252,.28)}
+.fwin-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.fwin iframe{flex:1;width:100%;border:none;background:#0a0a0c}
+.fwin[data-max='1']{resize:none}
+.fwin-url{display:flex;gap:6px;padding:7px 10px;border-bottom:1px solid rgba(240,98,146,.2)}
+.fwin-url input{flex:1;background:#141418;border:1px solid #2a2a30;color:#ddd;border-radius:8px;padding:6px 9px;font-size:12px;outline:none}
+.fwin-url button{background:rgba(240,98,146,.15);border:1px solid rgba(240,98,146,.4);color:#ff7ae0;border-radius:8px;padding:6px 11px;cursor:pointer;font-size:12px}
+.fwin-note{padding:14px;color:#9ab;font-size:12px;line-height:1.6;overflow-y:auto}
+.fwin-files{flex:1;overflow-y:auto;padding:10px 12px;font-size:12px}
+.fwin-files .fdir{color:#ff7ae0;font-weight:600;margin:8px 0 3px;cursor:pointer}
+.fwin-files .fnote{color:#bbb;padding:3px 0 3px 12px;cursor:pointer;border-radius:6px}
+.fwin-files .fnote:hover{background:rgba(125,211,252,.16);color:#fff}
+.fwin-reader{flex:1;overflow-y:auto;padding:14px 16px;color:#ddd;font-size:13px;line-height:1.6;white-space:pre-wrap;font-family:Inter,sans-serif}
+/* holographic polish on side panels */
+.side-box{backdrop-filter:blur(8px);transition:box-shadow .25s,border-color .25s,transform .2s}
+.side-box:hover{border-color:rgba(125,211,252,.55);box-shadow:0 0 22px rgba(125,211,252,.2);transform:translateY(-2px)}
+.orb-wrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.orb-box{height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;position:relative;background:radial-gradient(circle at 50% 40%,rgba(240,98,146,.12),rgba(26,16,22,.72))}
+.orb-box #jarvis-orb{width:100%;height:104px}
+.orb-state{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:2px;color:#ff7ae0}
+.brain-wrap{flex:1;width:100%;min-height:0;position:relative;display:flex;flex-direction:column}
+.brain-wrap #tbrain{flex:1;width:100%;min-height:0}
+
+.orb-toggle{position:absolute;top:18px;right:22px;z-index:7;background:rgba(18,18,22,.85);border:1px solid rgba(240,98,146,.45);color:#ff7ae0;border-radius:16px;padding:6px 13px;font-size:11px;letter-spacing:1px;cursor:pointer;transition:background .15s,transform .12s}
+.orb-toggle:hover{background:rgba(125,211,252,.2);transform:translateY(-1px)}
+.orb-toggle:active{transform:scale(.94)}
+#cur-graph{width:100%;height:70px;display:block;margin-bottom:4px}
+.cur-range{font-size:9px;color:#777;margin-bottom:6px}
+#jarvis-orb{width:100%;height:100%;max-height:360px}
+.side-box{background:rgba(18,18,22,.72);border:1px solid #26262c;border-radius:14px;padding:12px;position:relative;overflow:hidden;flex-shrink:0}
+.sb-l{font-size:9px;letter-spacing:2px;color:#888;margin-bottom:8px}
+.brain-box{height:210px;display:flex;flex-direction:column}
+.perf-box,.cur-box{overflow:visible}
+#view-talk #tbrain{flex:1;width:100%;min-height:0;height:auto}
+/* hologram clock/weather */
+.holo-box{background:linear-gradient(160deg,rgba(240,98,146,.07),rgba(18,18,22,.72));border-color:rgba(240,98,146,.35);text-align:center;padding:16px 12px}
+.holo-scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(240,98,146,.05) 0 1px,transparent 1px 3px);pointer-events:none;animation:holoflicker 4s infinite}
+@keyframes holoflicker{0%,100%{opacity:.9}48%{opacity:.9}50%{opacity:.5}52%{opacity:.9}70%{opacity:.75}}
+.holo-time{font-size:34px;font-weight:700;color:#ff7ae0;text-shadow:0 0 12px rgba(240,98,146,.8),0 0 30px rgba(240,98,146,.4);letter-spacing:2px;animation:holopulse 3s ease-in-out infinite}
+@keyframes holopulse{0%,100%{text-shadow:0 0 12px rgba(240,98,146,.8),0 0 30px rgba(240,98,146,.4)}50%{text-shadow:0 0 18px rgba(240,98,146,1),0 0 44px rgba(240,98,146,.6)}}
+.holo-date{font-size:11px;color:#7dd3fc;letter-spacing:1.5px;margin-top:2px;opacity:.85}
+.holo-wx{font-size:12px;color:#ffd6e8;margin-top:8px;line-height:1.5}
+/* system perf */
+.perf-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:11px;color:#bbb}
+.perf-row .pl{width:38px;color:#888;font-size:10px}
+.perf-bar{flex:1;height:6px;background:#1c1c22;border-radius:4px;overflow:hidden}
+.perf-bar i{display:block;height:100%;background:linear-gradient(90deg,#e91e8c,#ff7ae0);border-radius:4px;transition:width .5s}
+.perf-row .pv{width:42px;text-align:right;color:#f4a6c0;font-size:10px}
+/* currency */
+.cur-rate{font-size:15px;color:#ff7ae0;font-weight:700;margin-bottom:8px}
+.cur-row{display:flex;gap:6px;margin-bottom:8px}
+.cur-row input{flex:1;background:#141418;border:1px solid #2a2a30;color:#ddd;border-radius:8px;padding:6px 8px;font-size:13px;outline:none;min-width:0}
+.cur-row select{background:#141418;border:1px solid #2a2a30;color:#ccc;border-radius:8px;padding:6px;font-size:11px;outline:none}
+.cur-out{font-size:18px;color:#fff;font-weight:700}
+@media (max-width:900px){.talkgrid{grid-template-columns:1fr}.talk-side{grid-column:1;grid-row:2;flex-direction:row;flex-wrap:wrap;border-left:none;border-top:1px solid #1e1e1e}.talk-bottom{grid-row:3}.side-box{flex:1 1 200px}}
+.chatlog{flex:1;overflow-y:auto;padding:12px 24px;display:flex;flex-direction:column;gap:9px;min-height:60px}
+.msg{max-width:78%;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.5;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:#f06292;color:#2a0d16}
+.msg.jarvis{align-self:flex-start;background:#1c1c1c;color:#ddd;border:1px solid #2a2a2a}
+.msg.sys{align-self:center;color:#666;font-size:11px;background:none}
+.voicebtn{background:none;border:none;color:#34d399;font-size:16px;cursor:pointer}
+.voicebtn.off{color:#555}
+.hacts{display:flex;gap:6px;margin-top:3px}
+.hact{background:#e2e2e2;border:none;color:#666;border-radius:8px;font-size:10px;padding:2px 7px;cursor:pointer}
+.hact:hover{color:#38bdf8}
+.hfolder{color:#f06292;font-size:8px;letter-spacing:1.5px;text-transform:uppercase;font-family:'Orbitron',sans-serif;font-weight:700;margin-top:8px;padding:4px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}.hfolder:hover{background:#f0f9ff;border-color:#7dd3fc;color:#111;box-shadow:0 1px 8px rgba(125,211,252,.3)}
+.tcontrols{display:flex;gap:8px;align-items:center;width:100%;max-width:720px;flex-wrap:wrap}
+.tbtn{background:#1c1c1c;border:1px solid #2a2a2a;color:#ccc;border-radius:10px;padding:6px 10px;cursor:pointer;font-size:14px}
+.tbtn.on{background:#f06292;color:#2a0d16}
+.tcontrols select{background:#1c1c1c;border:1px solid #2a2a2a;color:#ccc;border-radius:10px;padding:5px 8px;font-size:11px;max-width:200px}
+.attachmenu{display:flex;gap:8px;flex-wrap:wrap}
+.attachmenu button{background:#1c1c1c;border:1px solid #2a2a2a;color:#ccc;border-radius:10px;padding:6px 10px;font-size:12px;cursor:pointer}
+.attachmenu button:hover{border-color:#7dd3fc}
+#attachchips{display:flex;gap:6px;flex-wrap:wrap}
+.achip{background:#2a1a20;border:1px solid #f06292;color:#f0a0c0;border-radius:12px;padding:3px 9px;font-size:11px}
+.ck-btn{background:#16202c;border:1px solid #2b3442;color:#cfd6e0;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px}.ck-btn:hover{background:#1d2a38}</style></head><body>
+<aside class="side">
+  <div class="brand"><div class="logo"><img src="logo.png" alt="GideoNatrix OS"/></div><b>GideoNatrix OS</b></div>
+  <!-- side slot: menu + live-session panel removed 2026-11-20 (nav lives in the bottom dock); reserved for future content -->
+  <div id="side-slot" style="flex:1"></div>
+</aside>
+<main class="main">
+  <div class="topbar" id="title">Home<button class="wm voicebtn" id="voicetoggle" title="OmniVoice TTS server — click to stop/start (frees GPU + RAM when off)">VOICE</button><span class="wm mono idle" id="workmode" title="">IDLE</span></div>
+  <section class="view" id="view-network"><div class="canvas">
+    <div class="meta"><div class="l mono">NEURAL NETWORK</div><div class="c" id="count">&mdash;</div></div>
+    <div class="ctrl"><div class="pill live mono"><span class="dot"></span>LIVE</div><div class="pill mono">&#9776; Activity</div></div>
+    <svg id="net" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg>
+  </div></section>
+  <section class="view" id="view-obsidian"><div class="canvas">
+    <div class="meta"><div class="l mono">BRAIN</div><div class="c" id="ocount">&mdash;</div></div>
+    <div class="fbar"><input id="oq" placeholder="Filter notes&hellip;"/><select id="ocat"><option value="all">All categories</option></select><select id="otype"><option value="all">Notes + folders</option><option value="note">Notes</option><option value="folder">Folders</option></select></div>
+    <canvas id="ograph"></canvas>
+    <div class="olegend" id="olegend"></div><div class="ohint">drag to pan &middot; scroll to zoom &middot; hover a node</div>
+  </div></section>
+  <section class="view" id="view-bots"><div class="office" id="office"></div></section>
+  <section class="view on" id="view-talk"><div class="canvas talkgrid">
+    <div class="talk-main">
+      <div class="meta"><div class="l mono">NATRIX &middot; LIVE</div><div class="c" id="tstate-label">Idle</div></div>
+      <div class="tfilters" id="tfilters"><div class="holo-scan"></div>
+        <span class="tf-lbl">FILTER BRAIN</span>
+        <input id="tq" placeholder="Filter brain&hellip;"/>
+        <select id="tcat"><option value="all">All categories</option></select>
+        <select id="ttype"><option value="all">Notes + folders</option><option value="note">Notes</option><option value="folder">Folders</option></select>
+      </div>
+      <div class="brain-wrap" id="brain-wrap"><canvas id="tbrain"></canvas></div>
+    </div>
+    <div class="talk-side">
+      <div class="side-box orb-box"><canvas id="jarvis-orb"></canvas><div class="orb-state mono" id="orb-state">IDLE</div></div>
+      <div class="side-box holo-box"><div class="holo-scan"></div>
+        <div class="holo-time mono" id="holo-time">--:--</div>
+        <div class="holo-date mono" id="holo-date"></div>
+        <div class="holo-wx" id="holo-wx">weather&hellip;</div>
+      </div>
+      <div class="side-box perf-box"><div class="sb-l mono">SYSTEM</div><div id="sysperf">loading&hellip;</div></div>
+      <div class="side-box cur-box"><div class="sb-l mono">ZAR &#8646; USD &middot; 30-DAY TRACKER</div>
+        <canvas id="cur-graph" height="70"></canvas>
+        <div class="cur-range mono" id="cur-range"></div>
+        <div class="cur-rate mono" id="cur-rate">&mdash;</div>
+        <div class="cur-row"><input id="cur-amt" type="number" value="1" min="0" step="any"/><select id="cur-dir"><option value="usd2zar">USD &rarr; ZAR</option><option value="zar2usd">ZAR &rarr; USD</option></select></div>
+        <div class="cur-out mono" id="cur-out">&mdash;</div>
+      </div>
+    </div>
+    <div class="ed-dock" id="ed-dock" style="display:none">
+      <div class="ed-dock-bar" id="ed-dock-bar">
+        <span class="ed-dock-grip">&#9776;</span>
+        <span class="ed-dock-title">&#129302; NATRIX</span>
+        <span class="ed-dock-state mono" id="dock-state">IDLE</span>
+        <span class="ed-dock-btns">
+          <button onclick="dockMin()" title="Minimize">&#8211;</button>
+          <button onclick="dockMax()" title="Maximize">&#9633;</button>
+          <button onclick="dockFull()" title="Fullscreen">&#9974;</button>
+          <button onclick="popOut('ed')" title="Pop out to its own window (drag to another screen)">&#8599;</button>
+          <button onclick="dockClose()" title="Close">&#10005;</button>
+        </span>
+      </div>
+      <div class="ed-dock-body" id="ed-dock-body">
+    <div class="chatlog" id="chatlog"><div class="msg sys">Say something to Natrix &mdash; he'll answer and speak. Or say <b>yo Natrix</b> / clap twice.</div></div>
+    <div class="talkbar">
+      <div class="tcontrols">
+        <button class="tbtn" id="attachbtn" onclick="toggleAttach()" title="Attach">&#128206;</button>
+        <button class="tbtn" id="wakebtn" onclick="toggleWake()" title="Wake mode: say yo Natrix or clap twice">&#128066;</button>
+        <button class="tbtn" id="micbtn" onclick="toggleMic()" title="Talk with your microphone">&#127908;</button>
+        <select id="modelsel" onchange="changeModel(this.value)" title="Model"></select>
+        <select id="voicesel" onchange="curVoice=this.value" title="Natrix voice"></select>
+        <button class="voicebtn" id="voicebtn" onclick="toggleVoice()" title="Natrix voice on/off">&#128266;</button>
+        <button class="voicebtn off" id="thoughtvoicebtn" onclick="toggleThoughtVoice()" title="Read Natrix's thoughts aloud while he works">&#128173;</button>
+      </div>
+      <div class="attachmenu" id="attachmenu" style="display:none">
+        <button onclick="attachFile('image')">&#128444; Image</button>
+        <button onclick="attachFile('file')">&#128196; File</button>
+        <button onclick="attachURL()">&#128279; URL</button>
+        <button onclick="attachSnippet()">&#9986; Snippet</button>
+      </div>
+      <div id="attachchips"></div>
+      <div class="inputbar"><input id="talkinput" placeholder="Talk to Natrix&hellip;" onkeydown="if(event.key==='Enter')sendTalk()"/><button class="send" onclick="sendTalk()">&#8593;</button></div>
+    </div>
+      </div>
+    </div>
+    <button class="dock-reopen" id="dock-reopen" onclick="dockOpen()" style="display:none" title="Open Natrix">&#129302;</button>
+  </div></section>
+  <section class="view" id="view-analytics"><div class="awrap">
+    <div class="asec"><h4>&#9889; System health — what's working</h4><div class="svcrow" id="asvc"></div></div>
+    <div class="asec"><h4>&#129302; Agent productivity</h4><div id="aagents"></div></div>
+    <div class="asec"><h4>&#127916; Pipeline — videos being clipped</h4><div id="avideos"></div></div>
+    <div class="asec"><h4>&#128200; Video performance — views &amp; how to improve</h4><div id="aperf"></div></div>
+    <div class="asec"><h4>&#128250; YouTube channels &mdash; link &amp; sync</h4><div id="ychannels"></div></div>
+    <div class="asec"><h4>&#128640; Viral Studio — thumbnails, titles &amp; captions</h4><div id="vstudio"></div></div>
+  </div></section>
+  <section class="view" id="view-workflows"><div class="awrap">
+    <div class="asec"><h4>&#9201; Scheduled jobs &mdash; Hermes cron</h4><div id="wcron"></div></div>
+    <div class="asec"><h4>&#128257; Clips pipeline</h4><div id="wpipe"></div></div>
+  </div></section>
+  <section class="view" id="view-revenue"><div class="awrap">
+    <div class="rev-cards" id="rev-cards"></div>
+    <div class="asec"><h4>&#128200; Earnings over time</h4><canvas id="rev-chart" height="120"></canvas></div>
+    <div class="asec"><h4>&#128176; By platform</h4><div id="rev-platforms"></div></div>
+    <div class="asec"><h4>&#10133; Log earnings</h4>
+      <div class="rev-form">
+        <select id="rev-plat"></select>
+        <input id="rev-amt" type="number" step="0.01" placeholder="Amount"/>
+        <select id="rev-cur"><option value="USD">USD</option><option value="ZAR">ZAR</option></select>
+        <input id="rev-date" type="date"/>
+        <select id="rev-status"><option value="paid">Paid</option><option value="pending">Pending</option></select>
+        <input id="rev-note" placeholder="Source / note (e.g. AdSense, Kai campaign)"/>
+        <button class="pbtn" onclick="addRevenue()">Add</button>
+      </div>
+    </div>
+    <div class="asec"><h4>&#129534; Recent entries</h4><div id="rev-entries"></div></div>
+  </div></section>
+  <section class="view" id="view-files"><div class="awrap">
+    <div class="asec"><h4>&#128193; Files</h4>
+      <div class="froots"><button class="fr on" data-r="workspace" onclick="fRoot('workspace')">Workspace</button><button class="fr" data-r="vault" onclick="fRoot('vault')">Obsidian vault</button><button class="fr" data-r="home" onclick="fRoot('home')">Home</button></div>
+      <div class="fpath" id="fpath"></div><div id="flist"></div><pre id="fpreview" class="fpreview" style="display:none"></pre>
+    </div>
+  </div></section>
+  <section class="view" id="view-assistant"><div class="awrap">
+    <div class="asec"><h4>&#9881; Natrix settings &mdash; live from Hermes config</h4><div id="aset"></div></div>
+  </div></section>
+    <section class="view" id="view-clips"><div class="awrap"><h4>&#128257; Clips Kitty</h4><div id="ck-host"></div></div></section>
+  <section class="view" id="view-account"><div class="awrap">
+    <div class="asec"><h4>&#128100; Profile</h4><div id="acprofile"></div></div>
+    <div class="asec"><h4>&#128268; Connectors</h4><div id="acconn"></div></div>
+  </div></section>
+  <section class="view" id="view-soon"><div class="soon"><div class="big" id="soonicon">&#128679;</div><h3 id="soontitle"></h3><p id="soontext"></p><div class="tag mono">WIRING NEXT</div></div></section>
+<div class="appdock" id="appdock">
+  <button class="appbtn" onclick="openWin('barehands')" title="Hand-tracked board"><img class="dicon" src="dock/hands.png" alt="Hands"/><span>Hands</span></button>
+  <button class="appbtn" onclick="openWin('brain')" title="Second brain files"><img class="dicon" src="dock/brain.png" alt="Brain"/><span>Brain</span></button>
+  <button class="appbtn" onclick="openWin('analytics')" title="Analytics"><img class="dicon" src="dock/stats.png" alt="Stats"/><span>Stats</span></button>
+  <button class="appbtn" onclick="openWin('bots')" title="Office"><img class="dicon" src="dock/office.png" alt="Office"/><span>Office</span></button>
+  <span class="appsep"></span>
+  <button class="appbtn" data-v="talk" onclick="showView('talk')" title="Home"><img class="dicon" src="dock/home.png" alt="Home"/><span>Home</span></button>
+  <button class="appbtn" data-v="bots" onclick="showView('bots')" title="Workflow"><img class="dicon" src="dock/workflow.png" alt="Workflow"/><span>Workflow</span></button>
+  <button class="appbtn" data-v="clips" onclick="showView('clips')" title="Clips"><img class="dicon" src="dock/clips.png" alt="Clips"/><span>Clips</span></button>
+  <button class="appbtn" data-v="revenue" onclick="showView('revenue')" title="Revenue"><img class="dicon" src="dock/revenue.png" alt="Revenue"/><span>Revenue</span></button>
+  <button class="appbtn" data-v="network" onclick="showView('network')" title="Connections"><img class="dicon" src="dock/connect.png" alt="Connect"/><span>Connect</span></button>
+</div>
+<div id="winlayer"></div>
+</main>
+<script>
+const BASE=(location.protocol==='http:'||location.protocol==='https:')?'':'http://127.0.0.1:8768';
+const _fc={};
+async function jfetch(url,ttl=3000){const now=Date.now();const c=_fc[url];if(c&&now-c.t<ttl)return c.d;const d=await(await fetch(url,{cache:'no-store'})).json();_fc[url]={t:now,d};return d;}
+const TITLES={network:'Connections',analytics:'Analytics',revenue:'Revenue',bots:'Workflow',talk:'Home',workflows:'Workflows',files:'Files',clips:'Clips'};
+const SOON={
+ talk:['\u{1F399}','Talk to Natrix','Live voice + chat with Natrix. Type, speak, or say yo Natrix / clap twice to get his attention.'],
+ workflows:['⌥','Workflows','Your automations (the clips-company pipeline, cron jobs, and multi-bot routines) will be listed and triggerable here. Being wired to the Hermes cron + delegation system.'],
+ files:['\u{1F4C1}','Files','A browser for your workspace and Obsidian vault, with preview. Being wired to the Hermes file tools.'],
+ assistant:['⚙','Assistant','Natrix settings: voice, persona, model, and the honesty charter.'],
+ account:['\u{1F464}','Account','Your profile, connectors, and credentials. Being wired to Hermes account + Nous Portal.']};
+function showView(v){document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ document.querySelectorAll('.appbtn[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ document.querySelectorAll('.view').forEach(s=>s.classList.remove('on'));
+ document.body.classList.toggle('focus-clips', v==='clips');
+ const _t=document.getElementById('title');const _txt=TITLES[v]||v;if(_t.firstChild&&_t.firstChild.nodeType===3)_t.firstChild.textContent=_txt;else _t.insertBefore(document.createTextNode(_txt),_t.firstChild);
+ if(v==='network')document.getElementById('view-network').classList.add('on');
+ else if(v==='obsidian'){document.getElementById('view-obsidian').classList.add('on');if(window.oBrain)oBrain.resize();}
+ else if(v==='talk'){document.getElementById('view-talk').classList.add('on');if(window.tBrain)tBrain.resize();}
+ else if(v==='bots'){document.getElementById('view-bots').classList.add('on');loadBots();}
+ else if(v==='analytics'){document.getElementById('view-analytics').classList.add('on');loadAnalytics();}
+ else if(v==='revenue'){document.getElementById('view-revenue').classList.add('on');loadRevenue();}
+ else if(v==='workflows'){document.getElementById('view-workflows').classList.add('on');loadWorkflows();}
+ else if(v==='files'){document.getElementById('view-files').classList.add('on');loadFiles();}
+ else if(v==='assistant'){document.getElementById('view-assistant').classList.add('on');loadAssistant();}
+ else if(v==='account'){document.getElementById('view-account').classList.add('on');loadAccount();}
+ else if(v==='clips'){document.getElementById('view-clips').classList.add('on');loadClips();}
+else{document.getElementById('view-soon').classList.add('on');const s=SOON[v]||['\u{1F6A7}',v,'Being wired.'];
+  document.getElementById('soonicon').textContent=s[0];document.getElementById('soontitle').textContent=s[1];document.getElementById('soontext').textContent=s[2];}}
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>showView(a.dataset.v)));
+const SVG='http://www.w3.org/2000/svg';const ICONS={wave:'<path d="M-5 -5v10M0 -8v16M5 -5v10"/>',film:'<rect x="-8" y="-7" width="16" height="14" rx="2"/><path d="M-4 -7v14M4 -7v14"/>',grid:'<rect x="-8" y="-8" width="7" height="7"/><rect x="1" y="-8" width="7" height="7"/><rect x="-8" y="1" width="7" height="7"/><rect x="1" y="1" width="7" height="7"/>',bot:'<rect x="-7" y="-5" width="14" height="11" rx="3"/><circle cx="-3.5" cy="0" r="1"/><circle cx="3.5" cy="0" r="1"/>',brain:'<path d="M0 -8C-6 -8 -8 -4 -7 -1C-9 1 -7 6 -3 6C-2 8 2 8 3 6C7 6 9 1 7 -1C8 -4 6 -8 0 -8ZM0 -8v14"/>',chat:'<path d="M-8 -6h16v10h-9l-4 4v-4h-3z"/>',globe:'<circle r="8"/><path d="M-8 0h16M0 -8v16"/>',browser:'<rect x="-8" y="-7" width="16" height="14" rx="2"/><path d="M-8 -3h16"/>',monitor:'<rect x="-8" y="-7" width="16" height="11" rx="2"/><path d="M-3 7h6"/>',folder:'<path d="M-8 -5h6l2 2h8v8h-16z"/>',spark:'<path d="M2 -8L-5 1h4L-2 8L5 -1h-4z"/>',clock:'<circle r="8"/><path d="M0 -4v4l3 2"/>',cam:'<rect x="-8" y="-6" width="16" height="13" rx="3"/><circle r="3.5"/>',doc:'<path d="M-6 -8h8l4 4v12h-12z"/>',sheet:'<rect x="-8" y="-7" width="16" height="14" rx="2"/><path d="M-8 -2h16M-2 -7v14"/>',n:'N',x:'X',r:'r'};
+const net=document.getElementById('net');const CX=500,CY=330,RX=405,RY=185;
+function el(t,a){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);return e}
+function layout(n){const p=[];for(let i=0;i<n;i++){const t=[0.68,1.0][i%2];const a=(i/n)*Math.PI*2-Math.PI/2+(i%2)*0.16;p.push({x:CX+Math.cos(a)*RX*t,y:CY+Math.sin(a)*RY*t});}return p}
+function renderNet(d){net.innerHTML='';const defs=el('defs',{});defs.innerHTML='<radialGradient id="hg" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#ff7ae0"/><stop offset="45%" stop-color="#e91e8c"/><stop offset="100%" stop-color="#5a0f3a"/></radialGradient><filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';net.appendChild(defs);
+ for(const r of[120,190,260])net.appendChild(el('circle',{cx:CX,cy:CY,r,fill:'none',stroke:'rgba(255,255,255,.04)'}));
+ const pos=layout(d.nodes.length);
+ d.nodes.forEach((n,i)=>{if(!n.active)return;const p=pos[i];const mx=(CX+p.x)/2+(p.y-CY)*0.12,my=(CY+p.y)/2-(p.x-CX)*0.12;net.appendChild(el('path',{d:`M${CX} ${CY} Q${mx} ${my} ${p.x} ${p.y}`,class:'link',id:'lp'+i}));const c=el('circle',{r:2.6,class:'pulse'});const am=el('animateMotion',{dur:(2.4+(i%5)*0.5)+'s',repeatCount:'indefinite'});const mp=el('mpath',{});mp.setAttribute('href','#lp'+i);am.appendChild(mp);c.appendChild(am);net.appendChild(c);});
+ const hub=el('g',{class:'hubcore'});hub.appendChild(el('ellipse',{cx:CX,cy:CY,rx:95,ry:34,class:'orbit',transform:`rotate(-18 ${CX} ${CY})`}));hub.appendChild(el('ellipse',{cx:CX,cy:CY,rx:110,ry:40,class:'orbit',transform:`rotate(22 ${CX} ${CY})`}));hub.appendChild(el('circle',{cx:CX,cy:CY,r:58,fill:'url(#hg)',filter:'url(#glow)'}));net.appendChild(hub);
+ d.nodes.forEach((n,i)=>{const p=pos[i];const g=el('g',{class:'node '+(n.active?'active':'inactive'),transform:`translate(${p.x},${p.y})`});g.appendChild(el('circle',{r:26,class:'bg'}));const ic=ICONS[n.icon];if(ic&&ic.length>2){const e=el('g',{class:'icon'});e.innerHTML=ic;g.appendChild(e);}else{const t=el('text',{class:'letter',y:1});t.textContent=ic||n.label[0];g.appendChild(t);}const lab=el('text',{class:'lab',y:44});lab.textContent=n.label;g.appendChild(lab);if(n.badge!=null){const b=el('g',{class:'badge',transform:'translate(19,-19)'});b.appendChild(el('circle',{r:10}));const bt=el('text',{y:1});bt.textContent=n.badge;b.appendChild(bt);g.appendChild(b);}net.appendChild(g);});
+ document.getElementById('count').textContent=`${d.active} of ${d.total} links active`;}
+async function loadClips(){
+  try{localStorage.setItem('setup-wizard-done','1')}catch(e){}
+  let ov=document.getElementById('ck-overlay');
+  if(!ov){
+    ov=document.createElement('div');ov.id='ck-overlay';
+    ov.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #1e2530;flex:none">'
+      +'<span style="font-family:Orbitron,sans-serif;font-size:13px;letter-spacing:1px;color:#e6ecf4">🎬 CLIPS KITTY</span>'
+      +'<span style="flex:1"></span>'
+      +'<button class="ck-btn" onclick="fetch(BASE+\'/launch?app=clips\')">↗ desktop app</button>'
+      +'<button class="ck-btn" onclick="closeClips()">✕ close</button></div>'
+      +'<iframe src="'+BASE+'/studio/index.html" onload="try{this.contentDocument.documentElement.style.colorScheme=\'dark\'}catch(e){}" style="flex:1;width:100%;border:none;background:#0b0d12"></iframe>';
+    document.body.appendChild(ov);
+  }
+  ov.style.display='flex';
+}
+function closeClips(){const ov=document.getElementById('ck-overlay');if(ov)ov.style.display='none';showView('talk');}async function tickNet(){const n=document.getElementById('net');if(n&&n.offsetParent===null)return;try{const r=await fetch(BASE+'/state',{cache:'no-store'});renderNet(await r.json());}catch(e){}}
+async function loadBots(){try{const d=await jfetch(BASE+'/bots');const o=document.getElementById('office');
+ let h='<div class="botrow">';d.bots.forEach(b=>{const c=b.counts||{};const nm=b.name.charAt(0).toUpperCase()+b.name.slice(1);const cap=b.capabilities||{};
+ const caps=(cap.skills||cap.tools||cap.plugins||cap.connectors)?`<div class="bcaps" style="margin-top:8px;font-size:10px;color:#9ab;text-align:left;overflow-wrap:anywhere">${cap.skills&&cap.skills.length?`<div>🧠 ${cap.skills.length} skills: ${cap.skills.slice(0,3).join(', ')}${cap.skills.length>3?'…':''}</div>`:''}${cap.tools&&cap.tools.length?`<div>🔧 ${cap.tools.join(', ')}</div>`:''}${cap.plugins&&cap.plugins.length?`<div>🔌 ${cap.plugins.join(', ')}</div>`:''}${cap.connectors&&cap.connectors.length?`<div>🔗 ${cap.connectors.join(', ')}</div>`:''}${cap.access&&cap.access.length?`<div>🔑 ${cap.access.join(', ')}</div>`:''}</div>`:'';
+ h+=`<div class="botcard"><div class="bhead"><img class="bavatar" src="dock/agent.png" alt="${nm}"/><div class="btxt"><h3>${b.emoji} ${nm}</h3><div class="role">${b.role}</div></div><button class="botreset" onclick="clearBot('${b.name}',this)" title="Reset ${nm} to zero">⟲</button></div><span class="bstat ${b.busy?'busy':'idle'}">${b.busy?'● WORKING':'IDLE'}</span>${b.active?`<div style="font-size:11px;color:#7dd3fc;margin:6px 0 0;overflow-wrap:anywhere" title="${b.active.kind} — ${b.active.summary||''}">▸ ${b.active.kind}${b.active.summary?' — '+b.active.summary:''}</div>`:''}${b.last_error?`<div style="font-size:10px;color:#f87171;margin:3px 0 0;overflow-wrap:anywhere" title="${b.last_error}">⚠ ${b.last_error.slice(0,100)}</div>`:''}<div class="bcounts"><div class="bcnt" onclick="showBotTasks(\'${b.name}\',\'pending\')" title="See queued tasks"><b>${c.pending||0}</b><span>queued</span></div><div class="bcnt" onclick="showBotTasks(\'${b.name}\',\'processing\')" title="See active tasks"><b>${c.processing||0}</b><span>active</span></div><div class="bcnt done" onclick="showBotTasks(\'${b.name}\',\'done\')" title="See what ${nm} has done"><b>${c.done||0}</b><span>done</span></div><div class="bcnt" onclick="showBotTasks(\'${b.name}\',\'failed\')" title="See failed tasks"><b>${c.failed||0}</b><span>failed</span></div></div><div class="blast">${b.last?`last: ${b.last.kind} · ${b.last.status} · ${b.last.at}`:'no tasks yet'}</div>${caps}</div>`;});h+='</div>';
+ h+='<div class="panel"><h4>⚙ Clips Studio engine</h4>'+(d.engine_jobs.length?d.engine_jobs.map(j=>`<div class="row">job ${j.id} · ${j.status} · ${j.video||''}</div>`).join(''):'<div class="row">engine idle / unreachable</div>')+'</div>';
+ h+='<div class="panel"><h4>\u{1F4E3} Chief-of-staff reports</h4>'+(d.reports.length?d.reports.map(rp=>`<div class="row">${rp.ts}</div>`).join(''):'<div class="row">no reports yet</div>')+'</div>';
+ o.innerHTML='<div id="office-cards"></div>';
+ document.getElementById('office-cards').innerHTML=h;}catch(e){document.getElementById('office').innerHTML='<div class="panel">bots office offline</div>';}}
+async function clearBot(name,btn){if(!confirm('Reset '+name+' to zero? Its queued / active / done / failed counters and history are cleared. This cannot be undone.'))return;const old=btn.textContent;btn.disabled=true;btn.textContent='…';try{const r=await fetch(BASE+'/bots-clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:name})});const d=await r.json();if(d.error){alert('Reset failed: '+d.error);}else{alert(name+': cleared '+d.deleted+' tasks — back to zero.');loadBots();}}catch(e){alert('Reset failed: '+e);}finally{btn.disabled=false;btn.textContent=old;}}
+async function loadAnalytics(){try{const d=await jfetch(BASE+'/analytics');
+ document.getElementById('asvc').innerHTML=d.services.map(s=>`<div class="svc"><div class="nm">${s.name}</div><div class="st ${s.up?'up':'down'}">${s.up?'● ONLINE':'○ OFFLINE'}</div></div>`).join('');
+ document.getElementById('aagents').innerHTML=d.agents.map(a=>{const c=a.counts;return `<div class="aagent"><div class="nm">${a.name}<div class="rl">${a.role}</div></div><div class="bar"><i style="width:${a.success_rate}%"></i></div><div class="pct">${a.success_rate}%</div><div class="cts">${c.done} done · ${c.pending} queued · ${c.processing} active · ${c.failed} failed</div></div>`}).join('');
+ const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+'m '+(s%60)+'s'};
+ document.getElementById('avideos').innerHTML=d.videos.length?`<table class="vt"><tr><th>Video</th><th>Creator</th><th>Length</th><th>Clips</th><th>Status</th></tr>${d.videos.map(v=>`<tr><td>${v.title}</td><td>${v.creator}</td><td>${fmt(v.duration)}</td><td class="cl">${v.clips}</td><td>${v.status}</td></tr>`).join('')}</table>`:'<div class="perfbox">No videos in the engine yet.</div>';
+ loadPlatforms();loadStudio();loadChannels();
+}catch(e){document.getElementById('asvc').innerHTML='<div class="perfbox">analytics offline</div>';}}
+async function loadWorkflows(){try{const d=await jfetch(BASE+'/workflows');
+ document.getElementById('wcron').innerHTML=d.cron.length?d.cron.map(j=>`<div class="wjob"><div class="nm">${j.name}<div class="sch">${j.schedule} · ${j.runs} runs · next ${(j.next_run||'').slice(11,16)}</div></div><span class="wstat ${j.enabled?'ok':'off'}">${j.enabled?(j.last_status||'active'):'paused'}</span></div>`).join(''):'<div class="perfbox">No scheduled jobs.</div>';
+ document.getElementById('wpipe').innerHTML=d.pipeline.map(p=>`<div class="pstage"><div class="nm">${p.stage}</div><div class="ds">${p.desc}</div><span class="wstat ok">${p.bot}</span></div>`).join('');
+}catch(e){}}
+let fstate={root:'workspace',rel:''},fentries=[];
+async function loadFiles(){try{const r=await fetch(BASE+'/files?root='+fstate.root+'&rel='+encodeURIComponent(fstate.rel),{cache:'no-store'});const d=await r.json();
+ document.getElementById('fpath').textContent=fstate.root+' / '+fstate.rel;const pv=document.getElementById('fpreview');
+ if(d.error){document.getElementById('flist').innerHTML='<div class="perfbox">'+d.error+'</div>';return;}
+ if(d.type==='file'){pv.style.display='block';pv.textContent=(d.content!=null?d.content:'(binary or empty file — no text preview)');document.getElementById('flist').innerHTML='<div class="frow" onclick="fUp()">⬅ back</div><div class="frow" style="color:#ff7ae0" onclick="window.open(BASE+\'/files?root='+fstate.root+'&rel='+encodeURIComponent(fstate.rel)+'\',\'_blank\')">↗ open raw in new tab</div>';return;}
+ pv.style.display='none';fentries=d.entries;
+ let h=fstate.rel?'<div class="frow" onclick="fUp()">⬅ up</div>':'';
+ d.entries.forEach((e,i)=>{h+=`<div class="frow" onclick="fClick(${i})">${e.dir?'📁':'📄'} ${e.name}${e.size!=null?`<span class="fsz">${e.size} b</span>`:''}</div>`;});
+ document.getElementById('flist').innerHTML=h;
+}catch(e){}}
+function fClick(i){const e=fentries[i];const rel=fstate.rel?fstate.rel+'/'+e.name:e.name;
+ if(e.dir){fstate.rel=rel;loadFiles();}
+ else{fstate.rel=rel;loadFiles();}}
+function fUp(){const p=fstate.rel.split('/').filter(Boolean);p.pop();fstate.rel=p.join('/');loadFiles();}
+function fRoot(r){fstate.root=r;fstate.rel='';document.querySelectorAll('.fr').forEach(b=>b.classList.toggle('on',b.dataset.r===r));loadFiles();}
+async function loadAssistant(){try{const d=await jfetch(BASE+'/assistant');
+ const rows=[['Model',d.model],['Provider',d.provider],['Voice (TTS)',d.tts_provider+' · '+(d.tts_voice||'default')],['Auto-read replies',d.auto_tts?'on':'off'],['Voice submit mode',d.submit_mode],['Speech-to-text',d.stt_provider+' · '+(d.stt_model||'')],['Wake word',d.wake_word?'enabled':'off']];
+ document.getElementById('aset').innerHTML=rows.map(x=>`<div class="kv"><span class="k">${x[0]}</span><span class="v">${x[1]==null?'—':x[1]}</span></div>`).join('')+'<div class="perfbox" style="margin-top:12px">Live from Hermes config (secrets hidden). Ask me to change voice, model, or wake-word any time.</div>';
+}catch(e){}}
+async function loadAccount(){try{const d=await jfetch(BASE+'/account');
+ document.getElementById('acprofile').innerHTML=`<div class="kv"><span class="k">Name</span><span class="v">${d.profile.name}</span></div><div class="kv"><span class="k">Scope</span><span class="v">${d.profile.scope}</span></div><div class="kv"><span class="k">Model</span><span class="v">${d.model}</span></div><div class="kv"><span class="k">Provider</span><span class="v">${d.provider}</span></div>`;
+ document.getElementById('acconn').innerHTML=(d.connected.length?d.connected.map(c=>`<div class="kv"><span class="k">${c}</span><span class="v" style="color:#34d399">connected</span></div>`).join(''):'<div class="perfbox">No connectors linked yet.</div>')+(d.available.length?`<div class="perfbox" style="margin-top:10px">Available to link: ${d.available.join(', ')}</div>`:'');
+}catch(e){}}
+async function loadPlatforms(){try{const d=await jfetch(BASE+'/platforms');
+ document.getElementById('aperf').innerHTML='<div class="perfbox" style="margin-bottom:12px">'+d.note+'</div><div class="pcards">'+d.platforms.map(p=>`<div class="pcard"><div class="pn"><span class="pd" style="background:${p.color}"></span>${p.name}</div><div class="ps">${p.connected?'Connected · synced '+(p.last_sync||''):'Not connected'}</div><button class="pbtn" onclick="window.open('${p.login}','_blank')">Log in</button> <button class="pbtn sync" onclick="alert('Log in first, then tell Natrix: sync ${p.name}. He pulls your real analytics through your logged-in browser — no API key.')">Sync</button>${p.videos.length?`<div class="ps">${p.videos.length} videos tracked</div>`:''}</div>`).join('')+'</div>';
+}catch(e){}}
+let studioData={videos:[],viral:{}};
+async function loadStudio(){try{const d=await jfetch(BASE+'/studio');studioData=d;const cmap={};(d.channels||[]).forEach(c=>cmap[c.id]=c.name);const el=document.getElementById('vstudio');
+ let h='<div style="margin-bottom:10px"><button class="pbtn sync" onclick="syncYouTube()">&#10227; Sync YouTube (live)</button> '+(d.youtube_key?'':'<span style="color:#888;font-size:11px">add YOUTUBE_API_KEY for live stats + thumbnails</span>')+'</div>';
+ h+='<div class="pcards">'+d.videos.map(v=>{const b=d.viral[v.id]||{};const thumb=v.thumbnail?'<img src="'+v.thumbnail+'" style="width:100%;border-radius:8px;margin-bottom:8px">':'<div style="height:90px;background:#1a1a1a;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#555;margin-bottom:8px;font-size:11px">thumbnail after sync</div>';
+ return '<div class="pcard">'+thumb+'<div class="pn" style="font-size:12px">'+v.title+'</div><div class="ps">'+(cmap[v.channel_id]?cmap[v.channel_id]+' · ':'')+v.views+' views · '+v.likes+' likes</div>'+(b.titles||[]).map(t=>'<div class="ps" style="color:#f0a0c0">&#9654; '+t+'</div>').join('')+(b.caption?'<div class="ps">'+b.caption+'</div>':'')+(b.hashtags?'<div class="ps" style="color:#34d399">'+b.hashtags+'</div>':'')+'<button class="pbtn" style="margin-top:6px" onclick="boostVideo(\''+v.id+'\')">&#10024; Regenerate viral boost</button></div>';}).join('')+'</div>';
+ el.innerHTML=h;}catch(e){}}
+async function boostVideo(id){const v=studioData.videos.find(x=>x.id===id);const el=document.getElementById('vstudio');el.innerHTML='<div class="perfbox">&#10024; Generating viral titles…</div>';try{await fetch(BASE+'/viral-boost',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({video_id:id,context:v?v.title:id})});loadStudio();}catch(e){loadStudio();}}
+async function syncYouTube(){const el=document.getElementById('vstudio');el.innerHTML='<div class="perfbox">&#10227; Syncing YouTube…</div>';try{const r=await fetch(BASE+'/youtube-sync');const d=await r.json();if(d.error)alert(d.error);loadStudio();}catch(e){loadStudio();}}
+async function loadChannels(){try{const ch=await jfetch(BASE+'/youtube-channels');const el=document.getElementById('ychannels');
+ let h='<div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap"><input id="chinput" placeholder="Paste channel URL or ID (UC…)" style="flex:1;min-width:200px;background:#141414;border:1px solid #333;color:#eee;border-radius:8px;padding:7px 10px;font-size:12px"><button class="pbtn" onclick="addChannel()">+ Link channel</button><button class="pbtn sync" onclick="syncAllChannels()">&#10227; Sync all</button></div>';
+ h+='<div class="pcards">'+(ch.length?ch.map(c=>'<div class="pcard"><div class="pn">&#128250; '+c.name+'</div><div class="ps" style="font-size:10px">'+c.id+'</div><div class="ps">last sync '+(c.last_sync||'—').replace('T',' ')+'</div><button class="pbtn sync" onclick="syncOne(\''+c.id+'\')">&#10227; Sync</button> <button class="pbtn" onclick="removeChannel(\''+c.id+'\')">Unlink</button></div>').join(''):'<div class="perfbox">No channels linked yet. Paste a channel URL above.</div>')+'</div>';
+ el.innerHTML=h;}catch(e){}}
+async function addChannel(){const v=document.getElementById('chinput').value.trim();if(!v)return;try{const r=await fetch(BASE+'/youtube-add-channel?id='+encodeURIComponent(v));const d=await r.json();if(d.error)alert(d.error);else alert('Linked: '+d.channel);document.getElementById('chinput').value='';loadChannels();loadStudio();}catch(e){}}
+async function removeChannel(id){if(!confirm('Unlink this channel and remove its tracked videos?'))return;await fetch(BASE+'/youtube-remove-channel?id='+encodeURIComponent(id));loadChannels();loadStudio();}
+async function syncOne(id){await fetch(BASE+'/youtube-sync?channel='+encodeURIComponent(id));loadChannels();loadStudio();}
+async function syncAllChannels(){try{await fetch(BASE+'/youtube-sync-all');loadChannels();loadStudio();}catch(e){}}
+let voiceOn=true,curSession=null,jarvisAudio=null,curVoice='narrator',pendingModel=null,attachments=[],micOn=false,mediaRec=null,audioChunks=[],micStream=null;
+// ---- speech-driven breathing: analyse Natrix's voice amplitude in real time ----
+window.__speechLevel=0;let _speechCtx=null,_speechAnalyser=null,_speechBuf=null,_speechRAF=null;
+function attachSpeechAnalyser(audio){
+ try{
+  if(_speechRAF)cancelAnimationFrame(_speechRAF);
+  if(!_speechCtx)_speechCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(_speechCtx.state==='suspended')_speechCtx.resume();
+  const src=_speechCtx.createMediaElementSource(audio);
+  _speechAnalyser=_speechCtx.createAnalyser();_speechAnalyser.fftSize=512;
+  src.connect(_speechAnalyser);_speechAnalyser.connect(_speechCtx.destination);
+  _speechBuf=new Uint8Array(_speechAnalyser.fftSize);
+  const tick=()=>{if(!_speechAnalyser){window.__speechLevel=0;return;}
+   _speechAnalyser.getByteTimeDomainData(_speechBuf);
+   let sum=0;for(let i=0;i<_speechBuf.length;i++){const v=(_speechBuf[i]-128)/128;sum+=v*v;}
+   const rms=Math.sqrt(sum/_speechBuf.length);
+   const target=Math.min(1,rms*4.5);
+   window.__speechLevel+=(target-window.__speechLevel)*0.35;
+   _speechRAF=requestAnimationFrame(tick);};
+  tick();
+  audio.addEventListener('ended',()=>{window.__speechLevel=0;});
+ }catch(e){window.__speechLevel=0;}}
+let thoughtVoiceOn=false,thoughtQueue=[],thoughtSpeaking=false;
+function toggleThoughtVoice(){thoughtVoiceOn=!thoughtVoiceOn;document.getElementById('thoughtvoicebtn').classList.toggle('off',!thoughtVoiceOn);}
+function stopThoughts(){thoughtQueue=[];}
+async function speakThought(t){if(!thoughtVoiceOn||!t)return;thoughtQueue.push(t);if(thoughtSpeaking)return;thoughtSpeaking=true;
+ while(thoughtQueue.length){const s=thoughtQueue.shift();
+  try{const vr=await fetch(BASE+'/jarvis-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:s,voice:curVoice})});
+   if(vr.ok){const blob=await vr.blob();const url=URL.createObjectURL(blob);await new Promise(res=>{const a=new Audio(url);a.onended=res;a.onerror=res;a.play().catch(res);});URL.revokeObjectURL(url);}}catch(e){}}
+ thoughtSpeaking=false;}
+function addMsg(role,text){const d=document.createElement('div');d.className='msg '+role;d.textContent=text;const log=document.getElementById('chatlog');log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+function toggleVoice(){voiceOn=!voiceOn;document.getElementById('voicebtn').classList.toggle('off',!voiceOn);}
+function normTxt(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'');}
+function trySwitchIntent(text){
+ const t=text.toLowerCase(),nt=normTxt(text);
+ const isSwitch=/\b(switch|change|use|set|speak|talk|sound|make|turn|give)\b/.test(t);
+ // VOICE — match a preset name/alias, update the panel + remember it
+ if(/voice|speak|sound|accent/.test(t)){
+  const sel=document.getElementById('voicesel');const opts=[...sel.options].map(o=>o.value);
+  let hit=null;
+  for(const v of opts){if(nt.includes(normTxt(v))){hit=v;break;}}
+  if(!hit){const al={'deepmale':'deep_male','britishmale':'british_male','britishfemale':'british_female','storyteller':'storyteller','whispermale':'whisper_male','assistantmale':'assistant_male','assistantfemale':'assistant_female','narrator':'narrator'};
+   for(const k in al){if(nt.includes(k)&&opts.includes(al[k])){hit=al[k];break;}}}
+  if(hit){curVoice=hit;sel.value=hit;try{localStorage.setItem('jarvisVoice',hit);}catch(e){}
+   addMsg('sys','🔊 Voice switched to '+hit+' — panel updated.');return true;}
+ }
+ // MODEL — fuzzy-match a model name, switch it + update the panel
+ if(/model/.test(t)&&isSwitch){
+  const sel=document.getElementById('modelsel');const opts=[...sel.options].map(o=>o.value);
+  let hit=null,best=0;
+  for(const m of opts){const nm=normTxt(m.split('/').pop().replace(/:free|:latest|:beta/g,''));
+   if(nm.length>3&&nt.includes(nm)&&nm.length>best){best=nm.length;hit=m;}}
+  if(hit){sel.value=hit;changeModel(hit);return true;}
+ }
+ return false;
+}
+async function sendTalk(){const inp=document.getElementById('talkinput');const text=inp.value.trim();if(!text&&!attachments.length)return;inp.value='';
+ const message=attachments.length?[{type:'text',text:text||'(see attached)'},...attachments]:text;
+ const nAttach=attachments.length;attachments=[];document.getElementById('attachchips').innerHTML='';
+ addMsg('user',text+(nAttach?'  [+'+nAttach+' attached]':''));if(trySwitchIntent(text)){setJarvisState('idle',true);return;}setJarvisState('working',true);const thinking=addMsg('sys','');thinking.classList.add('thoughtlog');thinking.innerHTML='<div class="thead">💭 Natrix is thinking…</div>';const seenSteps=[];stopThoughts();
+ const actTimer=setInterval(async()=>{try{const a=await(await fetch(BASE+'/jarvis-activity',{cache:'no-store'})).json();if(a.steps&&a.steps.length){a.steps.forEach(st=>{if(seenSteps.includes(st))return;seenSteps.push(st);const dv=document.createElement('div');dv.className='thought';dv.textContent='→ '+st;thinking.appendChild(dv);thinking.scrollTop=thinking.scrollHeight;speakThought(st);});}}catch(e){}},500);
+ try{const r=await fetch(BASE+'/jarvis-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,session_id:curSession})});const d=await r.json();clearInterval(actTimer);thinking.classList.add('done');stopThoughts();
+  if(d.error){clearInterval(actTimer);addMsg('sys','⚠ '+d.error);setJarvisState('idle',true);return;}
+  curSession=d.session_id;
+  if(pendingModel){try{await fetch(BASE+'/jarvis-model',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:curSession,model:pendingModel})});}catch(e){}pendingModel=null;}
+  if(d.brain_hits&&d.brain_hits.length)addMsg('sys','📚 from your brain: '+d.brain_hits.join(' · '));addMsg('jarvis',d.reply);loadHistory();
+  if(voiceOn&&d.reply){setJarvisState('speaking',true);
+   try{const vr=await fetch(BASE+'/jarvis-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:d.reply,voice:curVoice})});
+    if(vr.ok){const blob=await vr.blob();const url=URL.createObjectURL(blob);if(jarvisAudio)jarvisAudio.pause();jarvisAudio=new Audio(url);attachSpeechAnalyser(jarvisAudio);jarvisAudio.onended=()=>setJarvisState('idle',true);jarvisAudio.play().catch(()=>setJarvisState('idle',true));}
+    else setJarvisState('idle',true);}catch(e){setJarvisState('idle',true);}}
+  else setJarvisState('idle',true);
+ }catch(e){clearInterval(actTimer);thinking.classList.add('done');stopThoughts();addMsg('sys','⚠ Natrix is offline — is the gateway API up?');setJarvisState('idle',true);}}
+async function newConversation(){try{const r=await fetch(BASE+'/jarvis-new',{method:'POST'});const d=await r.json();curSession=d.session_id;}catch(e){curSession=null;}
+ document.getElementById('chatlog').innerHTML='<div class="msg sys">New conversation started.</div>';setJarvisState('idle',true);showView('talk');loadHistory();}
+async function loadHistory(){try{const d=await jfetch(BASE+'/jarvis-history');const w=document.getElementById('histlist');if(!w)return;
+ const convs=d.convs||[];const folders=d.folders||['General'];let h='';
+ folders.forEach(f=>{const items=convs.filter(c=>(c.folder||'General')===f);if(!items.length)return;h+=`<div class="hfolder">${f}</div>`;
+  items.forEach(c=>{h+=`<div class="hitem${c.id===curSession?' on':''}"><div class="t" onclick="resumeConv('${c.id}')">${c.title||'Untitled'}</div><div class="d">${(c.ts||'').slice(11,16)} · ${c.source==='dashboard'?'📊 dashboard':'🖥 hermes'}${c.message_count?` · ${c.message_count} msg`:''}</div><div class="hacts"><button class="hact" onclick="moveConv('${c.id}')">📁 folder</button><button class="hact" onclick="deleteConv('${c.id}')">✕ delete</button></div></div>`;});});
+ w.innerHTML=h||'<div class="hitem"><div class="d">No conversations yet.</div></div>';}catch(e){}}
+async function resumeConv(id){if(DOCK_MODE!=='ed'){sendToChat({type:'natrix-resume',id:id});return;}
+ try{const r=await fetch(BASE+'/jarvis-resume?session_id='+encodeURIComponent(id));const d=await r.json();curSession=d.session_id;const log=document.getElementById('chatlog');log.innerHTML='';
+ (d.messages||[]).forEach(m=>addMsg(m.role==='user'?'user':'jarvis',m.content));if(!(d.messages||[]).length)addMsg('sys','Resumed conversation.');showView('talk');loadHistory();}catch(e){}}
+async function deleteConv(id){if(!confirm('Delete this conversation?'))return;try{await fetch(BASE+'/jarvis-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:id})});
+ if(curSession===id){curSession=null;document.getElementById('chatlog').innerHTML='<div class="msg sys">Conversation deleted.</div>';}loadHistory();}catch(e){}}
+async function moveConv(id){const f=prompt('Move to which project folder? (type a name, e.g. GTA Clips)');if(!f)return;
+ try{await fetch(BASE+'/jarvis-folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:id,folder:f})});loadHistory();}catch(e){}}
+async function loadModels(){try{const d=await jfetch(BASE+'/jarvis-models');const sel=document.getElementById('modelsel');sel.innerHTML='';
+ (d.providers||[]).forEach(p=>{const og=document.createElement('optgroup');og.label=p.name;(p.models||[]).forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;og.appendChild(o);});sel.appendChild(og);});
+ if(d.model)sel.value=d.model;}catch(e){}}
+async function changeModel(m){if(!m)return;if(curSession){try{await fetch(BASE+'/jarvis-model',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:curSession,model:m})});addMsg('sys','Model switched to '+m);}catch(e){addMsg('sys','⚠ Could not switch model');}}
+ else{pendingModel=m;addMsg('sys','Model set to '+m+' (applies to your next message).');}}
+async function loadVoices(){try{const v=await jfetch(BASE+'/jarvis-voices');const sel=document.getElementById('voicesel');sel.innerHTML='';
+ v.forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;sel.appendChild(o);});try{curVoice=localStorage.getItem('jarvisVoice')||curVoice;}catch(e){}sel.value=curVoice;}catch(e){}}
+async function toggleMic(){
+ if(micOn){if(mediaRec&&mediaRec.state==='recording')mediaRec.stop();return;}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){addMsg('sys','Mic not available in this browser.');return;}
+ try{micStream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){addMsg('sys','Mic permission denied: '+e.message);return;}
+ audioChunks=[];mediaRec=new MediaRecorder(micStream);
+ mediaRec.ondataavailable=e=>{if(e.data.size)audioChunks.push(e.data);};
+ mediaRec.onstop=async()=>{
+  micOn=false;document.getElementById('micbtn').classList.remove('on');
+  if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(audioChunks,{type:mediaRec.mimeType||'audio/webm'});
+  setJarvisState('working',true);const th=addMsg('sys','Transcribing (local Whisper)…');
+  try{const r=await fetch(BASE+'/jarvis-stt',{method:'POST',body:blob});const d=await r.json();th.remove();
+   if(d.text){document.getElementById('talkinput').value=d.text;sendTalk();}
+   else{addMsg('sys','Didn’t catch that — try again.');setJarvisState('idle',true);}
+  }catch(e){th.remove();addMsg('sys','STT error — is the server up?');setJarvisState('idle',true);}};
+ micOn=true;document.getElementById('micbtn').classList.add('on');setJarvisState('listening',true);
+ mediaRec.start();addMsg('sys','Listening… tap the mic again to stop.');}
+// ---- Wake word "yo Natrix" + double-clap -------------------------------------
+let wakeOn=false,wakeStream=null,wakeCtx=null,wakeAnalyser=null,wakeRAF=null,wakeRec=null,wakeChunks=[];
+let clapTimes=[],lastVoiceSTT=0;
+const CLAP_THRESHOLD=0.42,CLAP_WINDOW=1600,WAKE_WORDS=['yo natrix','hey natrix','yo, natrix','natrix'];
+async function toggleWake(){
+ if(wakeOn){stopWake();addMsg('sys','Wake mode off.');return;}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){addMsg('sys','Mic not available in this browser.');return;}
+ try{wakeStream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){addMsg('sys','Mic permission denied: '+e.message);return;}
+ wakeOn=true;document.getElementById('wakebtn').classList.add('on');
+ wakeCtx=new (window.AudioContext||window.webkitAudioContext)();
+ const src=wakeCtx.createMediaStreamSource(wakeStream);
+ wakeAnalyser=wakeCtx.createAnalyser();wakeAnalyser.fftSize=1024;src.connect(wakeAnalyser);
+ setJarvisState('listening',true);
+ addMsg('sys','\u{1F442} Wake mode on — say <b>yo Natrix</b> or clap twice, then speak your request.');
+ monitorWake();}
+function stopWake(){wakeOn=false;const wb=document.getElementById('wakebtn');if(wb)wb.classList.remove('on');
+ if(wakeRAF)cancelAnimationFrame(wakeRAF);wakeRAF=null;
+ if(wakeRec&&wakeRec.state==='recording'){try{wakeRec.stop();}catch(e){}}
+ if(wakeStream)wakeStream.getTracks().forEach(t=>t.stop());
+ if(wakeCtx){try{wakeCtx.close();}catch(e){}}}
+function monitorWake(){
+ if(!wakeOn)return;
+ const buf=new Uint8Array(wakeAnalyser.fftSize);wakeAnalyser.getByteTimeDomainData(buf);
+ let peak=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128)/128;if(v>peak)peak=v;}
+ const now=Date.now();
+ if(peak>CLAP_THRESHOLD){
+  if(!clapTimes.length||now-clapTimes[clapTimes.length-1]>260){
+   clapTimes.push(now);clapTimes=clapTimes.filter(t=>now-t<CLAP_WINDOW);
+   if(clapTimes.length>=2){clapTimes=[];triggerWake('clap');return;}}}
+ if(peak>0.09&&now-lastVoiceSTT>3200){lastVoiceSTT=now;recordWakeChunk();}
+ wakeRAF=requestAnimationFrame(monitorWake);}
+function recordWakeChunk(){
+ if(!wakeOn||!wakeStream)return;
+ try{wakeChunks=[];wakeRec=new MediaRecorder(wakeStream);
+  wakeRec.ondataavailable=e=>{if(e.data.size)wakeChunks.push(e.data);};
+  wakeRec.onstop=async()=>{if(!wakeOn)return;
+   const blob=new Blob(wakeChunks,{type:wakeRec.mimeType||'audio/webm'});if(blob.size<2500)return;
+   try{const r=await fetch(BASE+'/jarvis-stt',{method:'POST',body:blob});const d=await r.json();
+    const t=(d.text||'').toLowerCase();
+    if(WAKE_WORDS.some(w=>t.includes(w)))triggerWake('voice');}catch(e){}};
+  wakeRec.start();setTimeout(()=>{if(wakeRec&&wakeRec.state==='recording')wakeRec.stop();},2200);
+ }catch(e){}}
+function triggerWake(how){
+ if(!wakeOn)return;stopWake();
+ addMsg('sys',how==='clap'?'\u{1F44F}\u{1F44F} Heard the claps — Natrix is listening.':'\u{1F5E3} “yo Natrix” — Natrix is listening.');
+ startWakeCommand();}
+async function startWakeCommand(){
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){addMsg('sys','Mic error: '+e.message);return;}
+ micStream=stream;audioChunks=[];mediaRec=new MediaRecorder(stream);
+ mediaRec.ondataavailable=e=>{if(e.data.size)audioChunks.push(e.data);};
+ mediaRec.onstop=async()=>{micOn=false;document.getElementById('micbtn').classList.remove('on');
+  if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(audioChunks,{type:mediaRec.mimeType||'audio/webm'});
+  setJarvisState('working',true);const th=addMsg('sys','Transcribing (local Whisper)…');
+  try{const r=await fetch(BASE+'/jarvis-stt',{method:'POST',body:blob});const d=await r.json();th.remove();
+   if(d.text){document.getElementById('talkinput').value=d.text;sendTalk();}
+   else{addMsg('sys','Didn’t catch that — say yo Natrix or clap to try again.');setJarvisState('idle',true);}
+  }catch(e){th.remove();addMsg('sys','STT error — is the server up?');setJarvisState('idle',true);}};
+ micOn=true;document.getElementById('micbtn').classList.add('on');setJarvisState('listening',true);
+ mediaRec.start();
+ // auto-stop: after speech, 1.4s of silence ends it; hard cap 10s
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();
+ const an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(stream).connect(an);
+ const t0=Date.now();let spoke=false,silenceStart=0;
+ const buf=new Uint8Array(an.fftSize);
+ const iv=setInterval(()=>{
+  if(!mediaRec||mediaRec.state!=='recording'){clearInterval(iv);try{ctx.close();}catch(e){}return;}
+  an.getByteTimeDomainData(buf);let pk=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128)/128;if(v>pk)pk=v;}
+  const now=Date.now();
+  if(pk>0.09){spoke=true;silenceStart=0;}
+  else if(spoke){if(!silenceStart)silenceStart=now;else if(now-silenceStart>1400){clearInterval(iv);try{ctx.close();}catch(e){}if(mediaRec.state==='recording')mediaRec.stop();return;}}
+  if(now-t0>10000){clearInterval(iv);try{ctx.close();}catch(e){}if(mediaRec.state==='recording')mediaRec.stop();}
+ },120);}
+function toggleAttach(){const m=document.getElementById('attachmenu');m.style.display=m.style.display==='none'?'flex':'none';}
+function addChip(t){const c=document.createElement('span');c.className='achip';c.textContent=t;document.getElementById('attachchips').appendChild(c);}
+function attachFile(kind){const inp=document.createElement('input');inp.type='file';inp.accept=kind==='image'?'image/*':'*/*';
+ inp.onchange=()=>{const f=inp.files[0];if(!f)return;const rd=new FileReader();
+  if(kind==='image'){rd.onload=()=>{attachments.push({type:'image_url',image_url:{url:rd.result}});addChip('🖼 '+f.name);};rd.readAsDataURL(f);}
+  else{rd.onload=()=>{attachments.push({type:'text',text:'[File: '+f.name+']\n'+rd.result});addChip('📄 '+f.name);};rd.readAsText(f);}
+  document.getElementById('attachmenu').style.display='none';};
+ inp.click();}
+function attachURL(){const u=prompt('Paste a URL:');if(!u)return;attachments.push({type:'text',text:'[URL] '+u});addChip('🔗 '+u);document.getElementById('attachmenu').style.display='none';}
+function attachSnippet(){const s=prompt('Snippet text to add:');if(!s)return;attachments.push({type:'text',text:s});addChip('✂ snippet');document.getElementById('attachmenu').style.display='none';}
+// ---- Agents Office task drill-down ---------------------------------------
+function openFolder(enc){fetch(BASE+'/open-folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:decodeURIComponent(enc)})}).then(r=>r.json()).then(d=>{if(!d.ok)alert(d.error||'Could not open folder');}).catch(()=>alert('Could not open folder'));}
+async function showBotTasks(bot,status){
+ let m=document.getElementById('btmodal');
+ if(!m){m=document.createElement('div');m.id='btmodal';m.className='btmodal';m.onclick=e=>{if(e.target===m)m.remove();};document.body.appendChild(m);}
+ const nm=bot.charAt(0).toUpperCase()+bot.slice(1);
+ const lbl={done:'has done',pending:'has queued',processing:'is working on',failed:'failed'}[status]||status;
+ m.innerHTML='<div class="btbox"><div class="bthead"><h3>'+nm+' — what '+lbl+'</h3><span class="x" onclick="document.getElementById(\'btmodal\').remove()">✕</span></div><div class="btlist" id="btlist"><div class="btitem">Loading…</div></div></div>';
+ try{const d=await jfetch(BASE+'/bot-tasks?bot='+bot+'&status='+status+'&limit=30',0);
+  const L=document.getElementById('btlist');
+  if(!d.tasks||!d.tasks.length){L.innerHTML='<div class="btitem">No '+status+' tasks yet.</div>';return;}
+  L.innerHTML=d.tasks.map((t,i)=>'<div class="btitem" style="animation-delay:'+(i*0.03)+'s"><span class="k">'+t.kind+'</span><span class="st '+t.status+'">'+t.status+'</span>'+(t.title?'<div class="ttl">🎬 '+t.title+'</div>':'')+(t.summary?'<div class="sum">'+t.summary+'</div>':'')+(t.error?'<div class="sum" style="color:#ef4444">⚠ '+t.error+'</div>':'')+(t.folder?'<div style="margin-top:6px"><button class="pbtn" onclick="openFolder(\''+encodeURIComponent(t.folder)+'\')">📂 open folder</button></div>':'')+(t.files&&t.files.length?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:8px">'+t.files.filter(f=>/\.mp4$/i.test(f.name)).slice(0,6).map(f=>'<div><video controls preload="none" style="width:100%;border-radius:8px;background:#000" src="'+BASE+'/clips-media?path='+encodeURIComponent(f.path)+'"></video><span style="font-size:10px;color:#999;display:block;margin-top:2px">'+((f.title||f.name)+(f.score?' · score '+f.score:''))+'</span></div>').join('')+'</div>':'')+'<div class="at">#'+t.id+' · '+(t.at||'')+'</div></div>').join('');
+ }catch(e){document.getElementById('btlist').innerHTML='<div class="btitem">Could not load tasks.</div>';}}
+// ---- Live session activity (synced from Hermes) --------------------------
+async function loadLiveSession(){const el=document.getElementById('livesession');if(!el)return;try{const d=await jfetch(BASE+'/session-activity',0);
+ const ss=(d.sessions||[]).filter(x=>x.messages&&x.messages.length);
+ if(!ss.length){el.innerHTML='';return;}
+ const x=ss[0];const last=x.messages[x.messages.length-1];
+ const who=last.role==='user'?'You':'Natrix';
+ el.innerHTML='<div class="livesec"><div class="lh"><span class="ld"></span>LIVE NOW \u00B7 '+(x.source==='dashboard'?'\u{1F4CA} dashboard':'\u{1F5A5} hermes')+'<span class="lthink" onclick="showSessionStream(\''+x.id+'\')">\u{1F9E0} thoughts</span></div><div class="lt" onclick="resumeConv(\''+x.id+'\')">'+(x.title||'Untitled')+'</div><div class="lm"><b>'+who+':</b> '+(last.content||'').replace(/</g,'&lt;').slice(0,140)+'</div></div>';
+}catch(e){}}
+loadLiveSession();setInterval(loadLiveSession,5000);
+// ---- Live thought/tool stream of a Hermes session ------------------------
+let ssTimer=null,ssId=null;
+const TOOL_IC={search_files:'\u{1F50D}',read_file:'\u{1F4C4}',execute_code:'\u26A1',terminal:'\u{1F4BB}',write_file:'\u{1F4DD}',patch:'\u{1FA79}',web_search:'\u{1F310}',web_extract:'\u{1F310}',browser_exec:'\u{1F5A5}',skill_view:'\u{1F9E0}',vision_analyze:'\u{1F441}',delegate_task:'\u{1F916}'};
+function fmtTs(ts){if(!ts)return'';try{const d=new Date(typeof ts==='number'?ts*1000:ts);return d.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}catch(e){return'';}}
+async function showSessionStream(id){
+ ssId=id;let m=document.getElementById('ssmodal');
+ if(!m){m=document.createElement('div');m.id='ssmodal';m.className='ssmodal';m.onclick=e=>{if(e.target===m)closeStream();};document.body.appendChild(m);}
+ m.innerHTML='<div class="ssbox"><div class="sshead"><span class="ld"></span><h3 id="sstitle">Live thoughts</h3><span class="x" onclick="closeStream()">\u2715</span></div><div class="sslist" id="sslist">Loading\u2026</div></div>';
+ await refreshStream();if(ssTimer)clearInterval(ssTimer);ssTimer=setInterval(refreshStream,2000);}
+function closeStream(){if(ssTimer)clearInterval(ssTimer);ssTimer=null;ssId=null;const m=document.getElementById('ssmodal');if(m)m.remove();}
+async function refreshStream(){
+ if(!ssId)return;
+ try{const d=await jfetch(BASE+'/session-stream?session_id='+encodeURIComponent(ssId)+'&limit=60',0);
+  const L=document.getElementById('sslist');if(!L)return;
+  const items=d.items||[];
+  if(!items.length){L.innerHTML='<div class="ssitem result">No activity yet.</div>';return;}
+  const esc=t=>(t||'').replace(/</g,'&lt;').replace(/\n/g,' ');
+  L.innerHTML=items.map((it,i)=>{
+   const tm='<span class="tm">'+fmtTs(it.ts)+'</span>';
+   if(it.kind==='thought')return '<div class="ssitem thought" style="animation-delay:'+(i*0.015)+'s">\u{1F4AD} '+esc(it.text)+tm+'</div>';
+   if(it.kind==='tool')return '<div class="ssitem tool">'+(TOOL_IC[it.tool]||'\u{1F527}')+' <span class="tn">'+it.tool+'</span> <span class="ar">'+esc(it.args).slice(0,110)+'</span>'+tm+'</div>';
+   if(it.kind==='result')return '<div class="ssitem result">\u21B3 '+(it.tool?it.tool+': ':'')+esc(it.text).slice(0,150)+tm+'</div>';
+   if(it.kind==='say')return '<div class="ssitem say">\u{1F5E3} '+esc(it.text)+tm+'</div>';
+   if(it.kind==='user')return '<div class="ssitem user">\u{1F464} '+esc(it.text)+tm+'</div>';
+   return '';}).join('');
+  L.scrollTop=L.scrollHeight;
+ }catch(e){}}
+// ---- chat window routing (inline dock removed; chat lives in a floating window) ----
+function sendToChat(data){openWin('ed');const w=document.getElementById('fwin-ed');const f=w&&w.querySelector('iframe');if(!f)return;
+ const send=()=>{try{f.contentWindow.postMessage(data,'*');}catch(e){}};
+ try{if(f.contentDocument&&f.contentDocument.readyState==='complete')send();else f.addEventListener('load',send,{once:true});}
+ catch(e){f.addEventListener('load',send,{once:true});}}
+function dockNewConv(){sendToChat({type:'natrix-new'});}
+// ---- draggable Natrix dock ---------------------------------------------------
+function dockEl(){return document.getElementById('ed-dock');}
+function dockMin(){const d=dockEl();d.classList.remove('maximized','fullscreen');d.classList.toggle('minimized');}
+function dockMax(){const d=dockEl();d.classList.remove('minimized','fullscreen');d.classList.toggle('maximized');if(window.tBrain)setTimeout(()=>tBrain.resize&&tBrain.resize(),80);}
+function dockFull(){const d=dockEl();d.classList.remove('minimized','maximized');d.classList.toggle('fullscreen');}
+function dockClose(){const d=dockEl();d.style.display='none';document.getElementById('dock-reopen').style.display='block';}
+function dockOpen(){const d=dockEl();d.style.display='flex';d.classList.remove('minimized');document.getElementById('dock-reopen').style.display='none';}
+(function initDockDrag(){
+ const bar=document.getElementById('ed-dock-bar'),d=dockEl();if(!bar||!d)return;
+ let sx,sy,ox,oy,drag=false;
+ bar.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  if(d.classList.contains('maximized')||d.classList.contains('fullscreen'))return;
+  drag=true;d.classList.add('dragging');bar.setPointerCapture(e.pointerId);
+  const r=d.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;
+  d.style.bottom='auto';d.style.right='auto';e.preventDefault();});
+ bar.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const parent=d.offsetParent.getBoundingClientRect();
+  let nx=ox+(e.clientX-sx)-parent.left, ny=oy+(e.clientY-sy)-parent.top;
+  nx=Math.max(0,Math.min(nx,parent.width-d.offsetWidth));
+  ny=Math.max(0,Math.min(ny,parent.height-d.offsetHeight));
+  d.style.left=nx+'px';d.style.top=ny+'px';});
+ const end=e=>{if(drag){drag=false;d.classList.remove('dragging');}};
+ bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+})();
+// ---- floating app windows (brain / barehands / analytics / bots) ---------
+let winZ=120,winCount=0;
+// ---- Clips Kitty panel (:8765 is a headless FastAPI engine — it ships no UI,
+// so this panel is its surface: real videos, real job state, real clips.) ----
+const CK='/ck?path=';  // same-origin proxy to the :8765 engine (see server.py)
+function ckCss(){if(document.getElementById('ck-style'))return;
+ const st=document.createElement('style');st.id='ck-style';
+ st.textContent=[
+  '.ck{display:flex;flex-direction:column;gap:8px;height:100%;min-height:0;font-size:12px;color:#cfd6e0}',
+  '.ck-bar{display:flex;align-items:center;gap:8px}',
+  '.ck-src{font:11px monospace;color:#7dd3fc;background:#0d1420;padding:2px 6px;border-radius:4px}',
+  '.ck-sum{color:#8b95a5;font-size:11px}','.ck-bar .sp{flex:1}',
+  '.ck-btn{background:#16202c;border:1px solid #2b3442;color:#cfd6e0;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px}',
+  '.ck-btn:hover{background:#1d2a38}',
+  '.ck-cols{display:flex;gap:8px;flex:1;min-height:0}',
+  '.ck-vids{flex:1.2;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}',
+  '.ck-clips{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}',
+  '.ck-vid{background:#12161d;border:1px solid #232b36;border-left:2px solid #3a4757;border-radius:6px;padding:7px 9px;cursor:pointer}',
+  '.ck-vid:hover{background:#171d26;border-left-color:#7dd3fc}',
+  '.ck-vid.bad{border-left-color:#7a2f2f}',
+  '.ck-vt{font-weight:600;color:#e6ecf4;line-height:1.25;margin-bottom:4px}',
+  '.ck-vm{display:flex;gap:7px;align-items:center;color:#8b95a5;font-size:10.5px}',
+  '.ck-vc{color:#6f7a8a;font-size:10.5px;margin-top:2px}',
+  '.ck-nc{margin-left:auto;color:#a9b4c4}',
+  '.ck-st{padding:1px 6px;border-radius:3px;background:#1b2430}',
+  '.ck-st.done{color:#5fd0a0}.ck-st.failed{color:#e57373}.ck-st.transcribed{color:#7dd3fc}',
+  '.ck-st.analyzed{color:#c5a2ff}.ck-st.processing{color:#ffd479}',
+  '.ck-clip{background:#12161d;border:1px solid #232b36;border-radius:6px;padding:7px 9px}',
+  '.ck-clip:hover{border-color:#3b4656}',
+  '.ck-empty{color:#6f7a8a;padding:14px;text-align:center;font-style:italic}',
+  '.ck-kv{display:flex;justify-content:space-between;color:#8b95a5;font-size:10.5px;margin-top:3px}'
+ ].join('\n');document.head.appendChild(st);}
+function ckEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function ckDur(s){s=+s||0;if(!s)return'—';var m=Math.floor(s/60),ss=Math.round(s%60);return m+':'+String(ss).padStart(2,'0');}
+async function ckRefresh(){
+ ckCss();
+ var vids=document.getElementById('ck-vids'),sum=document.getElementById('ck-sum'),clips=document.getElementById('ck-clips');
+ if(!vids)return;
+ vids.innerHTML='Loading\u2026';
+ var vs=[],js=[];
+ try{var r=await Promise.all([fetch(CK+'videos').then(function(x){return x.json();}).catch(function(){return[];}),
+                            fetch(CK+'jobs').then(function(x){return x.json();}).catch(function(){return[];})]);
+      vs=r[0];js=r[1];}catch(e){vs=[];js=[];}
+ if(!Array.isArray(vs)||!vs.length){vids.innerHTML='<div class="ck-empty">Clips Kitty unreachable \u2014 is :8765 up?</div>';return;}
+ var clipsN=vs.reduce(function(a,v){return a+(+v.clip_count||0);},0);
+ var done=(js||[]).filter(function(j){return j.status==='done';}).length;
+ var failed=(js||[]).filter(function(j){return j.status==='failed';}).length;
+ if(sum)sum.textContent=vs.length+' videos \u00b7 '+clipsN+' clips \u00b7 '+done+' done / '+failed+' failed jobs';
+ vids.innerHTML=vs.map(function(v){
+   var c=+v.clip_count||0;
+   return '<div class="ck-vid'+(v.status==='failed'?' bad':'')+'" onclick="ckVideo(\''+ckEsc(v.video_id)+'\')">'
+    +'<div class="ck-vt">'+ckEsc(v.title||v.video_id)+'</div>'
+    +'<div class="ck-vm"><span class="ck-st '+ckEsc(v.status)+'">'+ckEsc(v.status)+'</span>'
+    +'<span>'+ckDur(v.duration)+'</span><span class="ck-nc">'+c+' clips</span></div>'
+    +(v.creator_name||v.channel_name?'<div class="ck-vc">'+ckEsc(v.creator_name||v.channel_name)+'</div>':'')
+    +'</div>';}).join('');
+ if(clips)clips.innerHTML='<div class="ck-empty">Select a video on the left.</div>';
+}
+async function ckVideo(id){
+ var clips=document.getElementById('ck-clips');if(!clips)return;
+ clips.innerHTML='Loading\u2026';
+ var cs=[];try{cs=await fetch(CK+'videos/'+encodeURIComponent(id)+'/clips').then(function(x){return x.json();}).catch(function(){return[];});}catch(e){cs=[];}
+ if(!Array.isArray(cs)||!cs.length){clips.innerHTML='<div class="ck-empty">No clips rendered for this video yet.</div>';return;}
+ clips.innerHTML=cs.map(function(c){
+   var t=c.title||c.hook||c.name||c.description||('clip '+c.id);
+   var bits=[];
+   if(c.score!=null)bits.push('<span>score '+ckEsc(c.score)+'</span>');
+   if(c.status)bits.push('<span class="ck-st '+ckEsc(c.status)+'">'+ckEsc(c.status)+'</span>');
+   if(c.duration!=null)bits.push('<span>'+ckDur(c.duration)+'</span>');
+   if(c.start!=null&&c.end!=null)bits.push('<span>'+ckDur(c.start)+' \u2192 '+ckDur(c.end)+'</span>');
+   return '<div class="ck-clip"><div class="ck-vt">'+ckEsc(t)+'</div>'
+    +'<div class="ck-vm">'+bits.join('')+'<span class="ck-nc">#'+ckEsc(c.id)+'</span></div></div>';}).join('');
+}
+function loadClipsKitty(){ckCss();ckRefresh();}
+
+/* ---- Clips review & upload dock (?dock=clips) -----------------------------
+ * Every rendered clip across videos: WATCH FIRST (modal player) then UPLOAD
+ * (engine publish), or tick AUTO and let a slow interval do it for you.
+ * Uploads go through the same-origin POST proxy /ckx (CORS-free). */
+var CKR={vids:[],clips:[],auto:{},uploaded:{},timer:null};
+function ckrAutoLoad(){try{CKR.auto=JSON.parse(localStorage.getItem('ckauto.v1')||'{}');}catch(e){CKR.auto={};}}
+function ckrAutoSave(){try{localStorage.setItem('ckauto.v1',JSON.stringify(CKR.auto));}catch(e){}}
+
+
+async function ckrLoad(){
+  ckrAutoLoad();
+  var host=document.getElementById('ckr-list');if(!host)return;
+  host.innerHTML='<div class="ck-empty">Loading clips…</div>';
+  var vs=[];try{vs=await fetch(CK+'videos').then(r=>r.json()).catch(()=>[]);}catch(e){vs=[];}
+  CKR.vids=vs||[];
+  var all=[];
+  for(var i=0;i<CKR.vids.length;i++){
+    var v=CKR.vids[i];
+    var cs=[];try{cs=await fetch(CK+'videos/'+encodeURIComponent(v.video_id)+'/clips').then(r=>r.json()).catch(()=>[]);}catch(e){cs=[];}
+    (cs||[]).forEach(function(c){c._vid=v.video_id;c._vtitle=v.title||v.video_id;all.push(c);});
+  }
+  CKR.clips=all;
+    ckrRender(host);
+    ckrJobs();
+    if(CKR.timer)clearInterval(CKR.timer);
+    CKR.timer=setInterval(ckrTick,8000);   // live: clips + queue status refresh
+    setInterval(ckrAutoTick,25000);        // slow: auto-uploads
+  }
+function ckrRender(host){
+  if(!host)host=document.getElementById('ckr-list');
+  if(!host)return;
+  var sum=document.getElementById('ckr-sum');
+  if(sum)sum.textContent=CKR.clips.length+' rendered · '+Object.keys(CKR.auto).filter(k=>CKR.auto[k]).length+' auto';
+  if(!CKR.clips.length){host.innerHTML='<div class="ck-empty">No clips rendered yet — jobs must finish rendering before they can be watched or uploaded.</div>';return;}
+  host.innerHTML=CKR.clips.map(function(c){
+    var t=ckEsc(c.title||c.hook||('clip '+c.id));
+    // identity from the rendered file's own range (clip_00000-00028.mp4)
+    var m=/clip_(\d+)-(\d+)/.exec(String(c.path||''))||[];
+    function mmss(s){s=+s||0;return Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');}
+    var range=m.length?(mmss(m[1])+'-'+mmss(m[2])):'';
+    var bits=[];
+    if(m.length)bits.push('<b style="color:#7dd3fc">'+range+'</b>');
+    if(c.score!=null)bits.push('score '+ckEsc(c.score));
+    if(c.status)bits.push('<span class="ck-st '+ckEsc(c.status)+'">'+ckEsc(c.status)+'</span>');
+    var up=CKR.uploaded[c.id]?'<span class="ck-st done">sent ✓</span>':'';
+    var auto=CKR.auto[c.id]?' checked':'';
+    return '<div class="ck-clip"><div style="display:flex;gap:8px;align-items:flex-start">'
+      +'<video muted preload="metadata" style="width:84px;height:150px;object-fit:cover;border-radius:6px;background:#000;flex:none" src="'+CK+'media/'+encodeURIComponent(c.id)+'#t=1"></video>'
+      +'<div style="flex:1;min-width:0"><div class="ck-vt">'+t+'</div>'
+      +'<div class="ck-vm">'+bits.join('')+up+'<span class="ck-nc">'+ckEsc(c._vtitle.slice(0,34))+'</span></div>'
+      +'<div class="ck-vm"><button class="ck-btn" onclick="ckrWatch('+ckEsc(c.id)+')">▶ watch</button>'
+      +'<button class="ck-btn" onclick="ckrUpload('+ckEsc(c.id)+')">⬆ upload</button>'
+      +'<label style="margin-left:auto;display:flex;gap:4px;align-items:center;color:#8b95a5">auto<input type="checkbox" data-ckr="'+ckEsc(c.id)+'"'+auto+' onchange="ckrToggleAuto(this)"></label></div></div>'
+      +'</div></div>';
+  }).join('');
+}
+function ckrToggleAuto(el){var id=el.getAttribute('data-ckr');CKR.auto[id]=el.checked?1:0;ckrAutoSave();ckrRender();}
+/* ---- live activity: queue status + per-job log ("see everything") -------- */
+CKR.prog={};
+/* Stage weights kept IDENTICAL to the engine's server/jobs.py _STAGES and the
+ * Electron UI's jobProgress.ts, so this dock shows the same percentage. */
+var CKR_STAGES={download:[0,0.15,'Downloading video'],downloaded:[0.15,0,'Downloaded'],
+  transcribe:[0.15,0.25,'Transcribing speech'],signals:[0.40,0.05,'Analyzing audio & visuals'],
+  analyze:[0.45,0.20,'Finding the best moments'],ranking:[0.65,0.05,'Ranking the best moments'],
+  understand:[0.65,0.05,'Understanding the moments'],reactions:[0.70,0.08,'Scoring on-screen reactions'],
+  edit:[0.70,0.08,'Suggesting edits'],render:[0.78,0.22,'Rendering clips']};
+function ckrFold(d){
+  var st=CKR_STAGES[d.stage];if(!st)return null;
+  var within=0.5;
+  if(typeof d.fraction==='number')within=d.fraction;
+  else if(d.current&&d.total)within=Math.max(0,(d.current-1)/d.total);
+  else if(d.clip&&d.total)within=Math.max(0,(d.clip-1)/d.total);
+  var f=Math.min(0.99,st[0]+st[1]*Math.min(1,Math.max(0,within)));
+  var label=(d.stage==='render'&&d.clip&&d.total)?('Rendering clip '+d.clip+'/'+d.total):st[2];
+  return {fraction:Math.round(f*100),label:label,stage:d.stage};
+}
+function ckrWs(){
+  try{
+    var w=new WebSocket('ws://127.0.0.1:8765/ws');
+    w.onmessage=function(e){
+      try{
+        var d=JSON.parse(e.data);
+        if(d&&d.type==='progress'&&d.job_id!=null){
+          var p=ckrFold(d);
+          if(p){
+            var prev=CKR.prog[d.job_id];
+            if(prev&&prev.fraction>p.fraction) p.fraction=prev.fraction; // never backwards
+            CKR.prog[d.job_id]=p; ckrPaintBars();
+          }
+        }
+      }catch(_){}
+    };
+    w.onclose=function(){setTimeout(ckrWs,4000);};
+  }catch(e){}
+}
+function ckrPaintBars(){
+  var rows=document.querySelectorAll('#ckr-jobs .ckr-job');
+  rows.forEach(function(r){
+    var id=r.getAttribute('data-job');var p=CKR.prog[id];
+    var slot=r.querySelector('.ckr-slot');
+    if(!slot)return;
+    if(!p){return;}
+    slot.style.width=p.fraction+'%';
+    var lab=r.querySelector('.ckr-plabel');
+    if(lab&&p.label)lab.textContent=p.label+' · '+p.fraction+'%';
+  });
+}
+async function ckrJobs(){
+  var host=document.getElementById('ckr-jobs');if(!host)return;
+  var js=[];try{js=await fetch(CK+'jobs').then(r=>r.json()).catch(()=>[]);}catch(e){js=[];}
+  js=(js||[]).slice().sort((a,b)=>b.id-a.id);
+  CKR.jrunning=js.filter(j=>j.status==='running'||j.status==='processing').length;
+  var sum=document.getElementById('ckr-jsum');
+  if(sum)sum.textContent=js.length?js.filter(j=>j.status==='processing'||j.status==='queued').length+' active · '+js.length+' total':'';
+  host.innerHTML=js.length?js.map(function(j){
+    var st=j.status||'queued';
+    var label=(j.video_id||(JSON.parse(safeParse(j.payload))||{}).url||j.type).toString();
+    var p=CKR.prog[j.id];
+    var pct=p?p.fraction:(st==='done'?100:0);
+    var col=st==='failed'?'#ef4444':(st==='done'?'#34d399':'#7dd3fc');
+    var bar='<div style="height:3px;background:#16202e;border-radius:2px;margin:3px 0 1px"><div class="ckr-slot" style="height:100%;width:'+pct+'%;background:'+col+';border-radius:2px;transition:width .4s"></div></div>'
+      +'<div class="ckr-plabel" style="font-size:9.5px;color:#7c8ea3">'+(p&&p.label?ckEsc(p.label)+' · '+pct+'%':(st==='done'?'complete':(st==='queued'?'waiting in queue':'')))+'</div>';
+    return '<div class="ck-vm ckr-job" data-job="'+j.id+'" onclick="ckrLog('+j.id+')" style="cursor:pointer;padding:3px 0;border-bottom:1px solid #16202e">'
+      +'<span class="ck-st '+ckEsc(st)+'">'+ckEsc(st)+'</span>'
+      +'<b style="color:#dfe8f2;margin-left:6px">#'+j.id+'</b>'
+      +'<span style="color:#8b95a5;margin-left:6px">'+ckEsc(String(label).slice(0,42))+'</span>'
+      +(j.error?'<span style="color:#ef4444;margin-left:6px">'+ckEsc(String(j.error).slice(0,60))+'</span>':'')
+      +'<span style="margin-left:auto;color:#5c6f84">'+ckEsc(j.updated_at||'')+'</span>'+bar+'</div>';
+  }).join(''):'<div class="ck-empty">Queue empty — add a link or file above.</div>';
+  }
+function safeParse(s){try{return JSON.parse(s);}catch(e){return {};}}
+async function ckrLog(id){
+  var el=document.getElementById('ckr-log');if(!el)return;
+  el.style.display='block';el.textContent='loading log…';
+  try{
+    var d=await fetch(CK+'jobs/'+encodeURIComponent(id)+'/log').then(r=>r.json());
+    var lines=String((d&&d.log)||'(no log yet)').split('\n');
+    var btn='<button class="ck-btn" style="float:right" onclick="ckrRetry('+id+')">↻ retry this job</button>';
+    el.innerHTML=btn+ckEsc(lines.slice(-60).join('\n'));
+    el.scrollTop=el.scrollHeight;
+  }catch(e){el.textContent='log unavailable: '+e.message;}
+}
+async function ckrRetry(id){
+  var el=document.getElementById('ckr-log');
+  try{
+    var r=await fetch('/ckx?path=jobs/'+encodeURIComponent(id)+'/retry',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    var t=await r.text();
+    if(el)el.textContent=(r.ok?'retry accepted ('+r.status+'):\n':'retry failed ('+r.status+'):\n')+t.slice(0,500);
+    ckrJobs();
+  }catch(e){if(el)el.textContent='retry error: '+e.message;}
+}
+function ckrTick(){ckrLoad();ckrJobs();}
+/* The engine's queue is PAUSED by default on purpose: staged videos wait for
+ * a human to press Start. Two explicit controls — no stateful toggle to
+ * desync from the engine's real flag. */
+async function ckrQueue(start){
+  try{
+    var r=await fetch('/ckx?path=queue/'+(start?'resume':'pause'),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(!r.ok)alert('queue control failed: '+await r.text());
+  }catch(e){alert('queue control error: '+e.message);}
+  await ckrJobs();
+}
+async function ckrAddLink(){
+  var url=(document.getElementById('ckr-url').value||'').trim();
+  if(!url){alert('Paste a video link first.');return;}
+  try{
+    var r=await fetch('/ckx?path=jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:url})});
+    var t=await r.text();
+    alert(r.ok?'Job queued:\n'+t.slice(0,400):'Queue failed ('+r.status+'):\n'+t.slice(0,600));
+    document.getElementById('ckr-url').value='';
+  }catch(e){alert('Queue error: '+e.message);}
+  ckrLoad();
+}
+async function ckrAddLocal(){
+  var p=(document.getElementById('ckr-path').value||'').trim();
+  if(!p){alert('Type the full path to the video file on this PC.');return;}
+  try{
+    var r=await fetch('/ckx?path=videos/local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p})});
+    var t=await r.text();
+    alert(r.ok?'Video added:\n'+t.slice(0,400):'Add failed ('+r.status+'):\n'+t.slice(0,600));
+    document.getElementById('ckr-path').value='';
+  }catch(e){alert('Add error: '+e.message);}
+  ckrLoad();
+}
+async function ckrUpload(id){
+  var c=CKR.clips.filter(x=>String(x.id)===String(id))[0];if(!c)return;
+  var title=c.title||c.hook||('clip '+c.id);
+  try{
+    var r=await fetch('/ckx?path=clips/'+encodeURIComponent(c.id)+'/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title})});
+    var txt=await r.text();
+    CKR.uploaded[c.id]=r.ok;
+    alert((r.ok?'Upload accepted:\n':'Upload failed ('+r.status+'):\n')+txt.slice(0,600));
+  }catch(e){alert('Upload error: '+e.message);}
+  ckrRender();
+}
+async function ckrAutoTick(){
+  var due=CKR.clips.filter(c=>CKR.auto[c.id]&&!CKR.uploaded[c.id]);
+  for(var i=0;i<due.length;i++){await ckrUpload(due[i].id);CKR.uploaded[due[i].id]=true;}
+  ckrRender();
+}
+function ckrWatch(id){
+  var old=document.getElementById('ckr-modal');if(old)old.remove();
+  var m=document.createElement('div');m.id='ckr-modal';
+  m.style.cssText='position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72)';
+  m.innerHTML='<div style="background:#12161d;border:1px solid #2b3442;border-radius:12px;padding:12px;max-width:560px;width:92vw">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="color:#e6ecf4">Preview before upload</b>'
+    +'<button class="ck-btn" onclick="document.getElementById(\'ckr-modal\').remove()">✕ close</button></div>'
+    +'<video controls autoplay style="width:100%;max-height:60vh;background:#000" src="'+CK+'media/'+encodeURIComponent(id)+'"></video></div>';
+  m.addEventListener('click',function(e){if(e.target===m)m.remove();});
+  document.body.appendChild(m);
+}
+function openWin(kind){
+  const ex=document.getElementById('fwin-'+kind);if(ex){ex.style.zIndex=++winZ;return;}
+  const w=document.createElement('div');w.className='fwin';w.id='fwin-'+kind;
+  const off=(winCount++%5)*30;
+  w.style.left=(110+off)+'px';w.style.top=(70+off)+'px';
+  w.style.width=kind==='brain'?'460px':kind==='ed'?'480px':'660px';
+  w.style.height=kind==='brain'?'560px':kind==='ed'?'580px':'500px';
+  w.style.zIndex=++winZ;
+  let title,body;
+  if(kind==='brain'){title='{1F9E0} SECOND BRAIN';body='<div class="fwin-files" id="brainfiles">Loading vault...</div>';}
+  else if(kind==='ed'){title='{1F916} NATRIX';body='<iframe src="'+BASE+'/app.html?dock=ed" style="flex:1;border:none"></iframe>';}
+  else if(kind==='analytics'||kind==='bots'){title=kind==='analytics'?'{1F4CA} ANALYTICS':'{1F916} GideoNatrix Office';body='<iframe src="'+BASE+'/app.html?dock='+kind+'" style="flex:1;border:none"></iframe>';}
+  else if(kind==='clips'){
+      // launch the real Electron desktop app's renderer in a new window
+      var appPath='file:///C:/Users/GideoNatrix/clips-studio-src/ui/out/renderer/index.html';
+      try{window.open(appPath,'_blank','width=1000,height=700,scrollbars=yes');}catch(e){}
+      // also try to launch the Electron process for true desktop experience
+      try{require('child_process').execFile('cmd',['/c','start','','/min','electron','.',{cwd:'C:\\\\Users\\\\GideoNatrix\\\\clips-studio-src\\\\ui'}]);}catch(e){}
+      return;
+    }
+  else{title='{1F590} BAREHANDS';body='<div class="fwin-url"><button onclick="window.open(\'http://127.0.0.1:4890/\',\'_blank\')">▷ Open board in new tab (best for camera)</button></div><iframe src="http://127.0.0.1:4890/" allow="camera; microphone"></iframe>';}
+ w.innerHTML='<div class="fwin-bar"><span class="fwin-title">'+title+'</span><span class="fwin-btns"><button onclick="winMax(\''+kind+'\')" title="Maximize">\u25A1</button><button onclick="popOut(\''+kind+'\')" title="Pop out to its own window">\u2197</button><button onclick="closeWin(\''+kind+'\')" title="Close">\u2715</button></span></div><div class="fwin-body">'+body+'</div>';
+ document.getElementById('winlayer').appendChild(w);
+ makeWinDraggable(w);
+ w.addEventListener('pointerdown',()=>{w.style.zIndex=++winZ;});
+ if(kind==='brain')loadBrainFiles();
+ if(kind==='clips')loadClipsKitty();
+ if(kind==='bots')winMax(kind);}
+function closeWin(kind){const w=document.getElementById('fwin-'+kind);if(w)w.remove();}
+function winMax(kind){const w=document.getElementById('fwin-'+kind);if(!w)return;
+ if(w.dataset.max==='1'){w.style.left=w.dataset.ol;w.style.top=w.dataset.ot;w.style.width=w.dataset.ow;w.style.height=w.dataset.oh;w.dataset.max='0';}
+ else{w.dataset.ol=w.style.left;w.dataset.ot=w.style.top;w.dataset.ow=w.style.width;w.dataset.oh=w.style.height;
+  w.style.left='10px';w.style.top='10px';w.style.width='calc(100vw - 20px)';w.style.height='calc(100vh - 90px)';w.dataset.max='1';}}
+function makeWinDraggable(w){const bar=w.querySelector('.fwin-bar');let sx,sy,ox,oy,drag=false;
+ bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(w.dataset.max==='1')return;
+  drag=true;bar.setPointerCapture(e.pointerId);const r=w.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;e.preventDefault();});
+ bar.addEventListener('pointermove',e=>{if(!drag)return;w.style.left=Math.max(0,ox+(e.clientX-sx))+'px';w.style.top=Math.max(0,oy+(e.clientY-sy))+'px';});
+ const end=()=>{drag=false;};bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);}
+async function loadBrainFiles(){const el=document.getElementById('brainfiles');if(!el)return;
+ try{const r=await fetch(BASE+'/brain-files');const d=await r.json();
+  let h='';(d||[]).forEach(orb=>{h+='<div class="fdir">\u{1F4C1} '+orb.name+' <span style="color:#888;font-size:10px">('+(orb.files||[]).length+')</span></div>';
+   (orb.files||[]).forEach(f=>{h+='<div class="fnote" onclick="openBrainNote(this)" data-title="'+f.title.replace(/"/g,'&quot;')+'" data-root="'+f.root+'" data-rel="'+f.rel.replace(/"/g,'&quot;')+'">\u{1F4C4} '+f.title+'</div>';});});
+  el.innerHTML=h||'No notes found.';
+ }catch(e){el.innerHTML='Could not load brain files.';}}
+function brainReaderHost(){const fw=document.getElementById('fwin-brain');if(fw)return fw.querySelector('.fwin-body');
+ return document.getElementById('dockholder')||document.getElementById('brainfiles').parentElement;}
+async function openBrainNote(elm){const host=brainReaderHost();if(!host)return;
+ const title=elm.getAttribute('data-title'),root=elm.getAttribute('data-root'),rel=elm.getAttribute('data-rel');
+ host.innerHTML='<div class="fwin-url"><button onclick="loadBrainFilesRestore()">\u2190 Back</button><span style="color:#f0f0f0;font-size:12px;align-self:center">'+title+'</span></div><div class="fwin-reader">Loading\u2026</div>';
+ try{const r=await fetch(BASE+'/files?root='+encodeURIComponent(root)+'&rel='+encodeURIComponent(rel));const d=await r.json();
+  host.querySelector('.fwin-reader').textContent=d.content||d.error||'(empty)';}catch(e){host.querySelector('.fwin-reader').textContent='Could not open file.';}}
+function loadBrainFilesRestore(){const host=brainReaderHost();if(!host)return;host.innerHTML='<div class="fwin-files" id="brainfiles" style="flex:1">Loading\u2026</div>';loadBrainFiles();}
+// ---- pop out to a standalone OS window (multi-monitor) -------------------
+function popOut(kind){
+ let url=BASE+'/app.html?dock='+kind;
+ const w=window.open(url,'_blank','width=900,height=720,menubar=no,toolbar=no');
+ // close the in-dashboard copy so it isn't duplicated
+ if(kind==='ed'&&DOCK_MODE==='ed')dockClose();else closeWin(kind);}
+// ---- dock mode: this page IS a single popped-out dock --------------------
+const DOCK_MODE=new URLSearchParams(location.search).get('dock');
+if(DOCK_MODE)bootDockMode();
+window.addEventListener('message',e=>{const d=e.data;if(!d||DOCK_MODE!=='ed')return;
+ if(d.type==='natrix-new')newConversation();else if(d.type==='natrix-resume'&&d.id)resumeConv(d.id);});
+function mountOfficeWhenReady(scene,bots){if(window.StarnetOffice){window.StarnetOffice.mount(scene,bots||[]);return;}setTimeout(function(){mountOfficeWhenReady(scene,bots);},150);}
+function bootDockMode(){
+ document.body.classList.add('dockmode');
+ document.title=(DOCK_MODE==='bots'?'GideoNatrix Office':'Natrix \u00B7 '+DOCK_MODE);
+ if(DOCK_MODE==='ed'){
+  const d=document.getElementById('ed-dock');document.body.appendChild(d);
+  d.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;resize:none;border-radius:0;';
+  d.classList.remove('minimized','maximized','fullscreen');
+  const body=d.querySelector('.ed-dock-body');body.style.flex='1';
+  const cl=document.getElementById('chatlog');cl.style.maxHeight='none';cl.style.flex='1';
+ } else if(DOCK_MODE==='analytics'){
+  const view=document.getElementById('view-analytics');document.body.appendChild(view);
+  view.classList.add('on');view.style.cssText='position:fixed;inset:12px;display:flex;flex-direction:column;padding:16px;overflow:auto';
+  loadAnalytics();
+ } else if(DOCK_MODE==='bots'){
+  const holder=document.createElement('div');holder.id='dockholder';
+  holder.style.cssText='position:fixed;inset:0;display:flex;flex-direction:row;background:#05060a;overflow:hidden';
+  document.body.appendChild(holder);
+  const st=document.createElement('style');
+  st.textContent=[
+    '#starnet-scene{flex:1;min-width:0;min-height:0;display:flex}',
+    '#dockholder .sn-panel{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) min(400px,34vw);grid-template-rows:auto auto auto minmax(0,1fr) auto;overflow:hidden}',
+    '#dockholder .sn-head{grid-column:1/3;grid-row:1}',
+    '#dockholder .sn-canvaswrap{grid-column:1;grid-row:2/6;display:grid;grid-template-rows:minmax(0,1fr);padding:12px;min-height:0}',
+    '#dockholder .sn-canvas{width:100%;height:100%;min-height:0}',
+    '#dockholder .sn-crew{grid-column:2;grid-row:2;flex-wrap:wrap;gap:6px;padding:8px 12px}',
+    '#dockholder .sn-chip{padding:3px 8px;font-size:11px}',
+    '#dockholder .sn-tools{grid-column:2;grid-row:3}',
+    '#dockholder .sn-grid{grid-column:2;grid-row:4;max-height:none;min-height:0;overflow-y:auto;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}',
+    '#dockholder .sn-grid::-webkit-scrollbar{width:10px}',
+    '#dockholder .sn-grid::-webkit-scrollbar-thumb{background:#2a323d;border-radius:6px}',
+    '#dockholder .sn-grid::-webkit-scrollbar-track{background:#0c1014}',
+    '#dockholder .sn-hint{grid-column:2;grid-row:5}'
+  ].join('\n');
+  document.head.appendChild(st);
+  const scene=document.createElement('div');scene.id='starnet-scene';
+  holder.appendChild(scene);
+  fetch(BASE+'/bots').then(r=>r.json()).then(d=>mountOfficeWhenReady(scene,(d&&d.bots)||[])).catch(function(){mountOfficeWhenReady(scene,[]);});
+ } else if(DOCK_MODE==='clips'){
+  const holder=document.createElement('div');holder.id='dockholder';
+  holder.style.cssText='position:fixed;inset:0;display:flex;flex-direction:column;background:#05060a;overflow:hidden';
+  document.body.appendChild(holder);
+  holder.innerHTML='<div class="ck" style="flex:1;min-height:0;padding:14px">'
+    +'<div class="ck-bar"><span class="ck-src">:8765 · review & upload</span><span class="ck-sum" id="ckr-sum"></span>'
+    +'<span class="sp"></span>'
+    +'<input id="ckr-url" placeholder="paste a video link…" style="background:#0d1420;border:1px solid #2b3442;color:#e6ecf4;border-radius:5px;padding:3px 8px;font-size:11px;width:180px">'
+    +'<button class="ck-btn" onclick="ckrAddLink()">+ link</button>'
+    +'<input id="ckr-path" placeholder="or local file path…" style="background:#0d1420;border:1px solid #2b3442;color:#e6ecf4;border-radius:5px;padding:3px 8px;font-size:11px;width:180px">'
+    +'<button class="ck-btn" onclick="ckrAddLocal()">+ file</button>'
+    +'<button class="ck-btn" id="ckr-start" onclick="ckrQueue(true)" style="border-color:#34d399;color:#34d399">▶ start</button>'
+    +'<button class="ck-btn" id="ckr-pause" onclick="ckrQueue(false)" style="border-color:#f5c451;color:#f5c451">⏸ pause</button>'
+    +'<button class="ck-btn" onclick="ckrLoad()">↻ refresh</button></div>'
+    +'<div id="ckr-list" style="flex:1;min-height:0;overflow-y:auto;padding-right:4px"></div>'
+    +'<div style="margin-top:10px;border-top:1px solid #22303f;padding-top:8px">'
+    +'  <div class="ck-vm" style="margin-bottom:6px"><b style="color:#e6ecf4">ACTIVITY</b>'
+    +'    <span class="ck-nc" id="ckr-jsum"></span>'
+    +'    <span style="color:#5c6f84">· click a job for its live log</span></div>'
+    +'  <div id="ckr-jobs" style="max-height:170px;overflow-y:auto"></div>'
+    +'  <pre id="ckr-log" style="display:none;max-height:150px;overflow:auto;background:#0a0f16;border:1px solid #22303f;border-radius:6px;padding:8px;font:11px/1.5 monospace;color:#b9c9da;white-space:pre-wrap;margin-top:6px"></pre>'
+    +'</div></div>';
+  ckCss();ckrLoad();ckrWs();
+ } else {
+  const holder=document.createElement('div');holder.id='dockholder';
+  holder.style.cssText='position:fixed;inset:0;display:flex;flex-direction:column;background:#0a0a0c';
+  document.body.appendChild(holder);
+  let inner;
+  if(DOCK_MODE==='brain')inner='<div class="fwin-files" id="brainfiles" style="flex:1">Loading vault\u2026</div>';
+  else inner='<iframe src="http://127.0.0.1:4890/" allow="camera; microphone" style="flex:1;border:none"></iframe>';
+  holder.innerHTML=inner;
+  if(DOCK_MODE==='brain')loadBrainFiles();
+ }}
+// ---- Revenue tracker -----------------------------------------------------
+async function loadRevenue(){try{const d=await jfetch(BASE+'/revenue',0);
+ const zar=d.zar_per_usd||0;const money=u=>'$'+(u||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+ document.getElementById('rev-cards').innerHTML=
+  '<div class="rev-card hero"><div class="lbl">Total earned</div><div class="val">'+money(d.total_usd)+'</div><div class="sub">\u2248 R'+(d.total_zar||0).toLocaleString()+' @ R'+zar.toFixed(2)+'/$</div></div>'+
+  '<div class="rev-card"><div class="lbl">This month</div><div class="val">'+money(d.this_month_usd)+'</div><div class="sub">'+(d.count||0)+' entries logged</div></div>'+
+  '<div class="rev-card"><div class="lbl">Paid out</div><div class="val">'+money(d.paid_usd)+'</div><div class="sub">received</div></div>'+
+  '<div class="rev-card"><div class="lbl">Pending</div><div class="val">'+money(d.pending_usd)+'</div><div class="sub">awaiting payout</div></div>';
+ // platform bars
+ const bp=d.by_platform||{};const mx=Math.max(1,...Object.values(bp));
+ document.getElementById('rev-platforms').innerHTML=Object.keys(bp).map(k=>'<div class="rev-plat-row"><span class="nm">'+k+'</span><div class="bar"><i style="width:'+(bp[k]/mx*100)+'%"></i></div><span class="amt">'+money(bp[k])+'</span></div>').join('');
+ // populate platform select
+ const ps=document.getElementById('rev-plat');if(ps&&!ps.options.length)(d.platforms||[]).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;ps.appendChild(o);});
+ drawRevChart(d.series||[]);
+ // entries
+ document.getElementById('rev-entries').innerHTML=(d.entries||[]).length?(d.entries.map(e=>'<div class="rev-entry"><span class="pl">'+e.platform+'</span><span class="amt">'+money(e.amount_usd)+'</span><span class="dt">'+(e.date||'')+'</span><span class="nt">'+(e.note||e.source||'')+'</span><span class="st '+e.status+'">'+e.status+'</span><span class="del" onclick="delRevenue('+e.id+')">\u2715</span></div>').join('')):'<div class="perfbox">No earnings logged yet. Add your first payout above \u2014 YouTube AdSense, ContentRewards, TikTok, etc.</div>';
+}catch(e){}}
+function drawRevChart(series){const cv=document.getElementById('rev-chart');if(!cv)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);const w=cv.clientWidth||600,h=120;cv.width=w*dpr;cv.height=h*dpr;
+ const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ if(!series.length){ctx.fillStyle='#666';ctx.font='12px Inter';ctx.fillText('Log earnings to see your revenue trend',10,h/2);return;}
+ const vals=series.map(s=>s.usd);const mx=Math.max(1,...vals);const bw=(w-20)/series.length;
+ series.forEach((s,i)=>{const bh=(h-30)*(s.usd/mx);const x=10+i*bw,y=h-20-bh;
+  const g=ctx.createLinearGradient(0,y,0,h-20);g.addColorStop(0,'#7dd3fc');g.addColorStop(1,'rgba(56,189,248,.3)');
+  ctx.fillStyle=g;ctx.fillRect(x+2,y,bw-6,bh);
+  ctx.fillStyle='#888';ctx.font='9px Inter';ctx.textAlign='center';ctx.fillText(s.month.slice(2),x+bw/2,h-6);});}
+async function addRevenue(){const amt=document.getElementById('rev-amt').value;if(!amt){alert('Enter an amount');return;}
+ const body={platform:document.getElementById('rev-plat').value,amount:amt,currency:document.getElementById('rev-cur').value,date:document.getElementById('rev-date').value,status:document.getElementById('rev-status').value,note:document.getElementById('rev-note').value};
+ try{await fetch(BASE+'/revenue-add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  document.getElementById('rev-amt').value='';document.getElementById('rev-note').value='';loadRevenue();}catch(e){}}
+async function delRevenue(id){if(!confirm('Delete this entry?'))return;try{await fetch(BASE+'/revenue-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})});loadRevenue();}catch(e){}}
+loadModels();loadVoices();
+loadHistory();
+tickNet();setInterval(tickNet,4000);
+</script>
+<script src="jarvis-brain.js?v=20261120d"></script>
+<script src="jarvis-orb.js?v=20261120b"></script>
+<script src="starnet-office/starnet-office.js?v=20261120a"></script>
+<script src="starnet-office/office-picker.js?v=20261120a"></script>
+<script>
+let oBrain=null,tBrain=null,manualUntil=0;
+const SL={idle:'Idle',listening:'Listening',speaking:'Speaking',working:'Working'};
+function setJarvisState(s,manual){if(oBrain)oBrain.setState(s);if(tBrain)tBrain.setState(s);if(window.edOrb)edOrb.setState(s);const os=document.getElementById('orb-state');if(os)os.textContent=s.toUpperCase();const ds=document.getElementById('dock-state');if(ds)ds.textContent=s.toUpperCase();try{fetch(BASE+'/ed-state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:s})});}catch(e){}
+ if(manual)manualUntil=Date.now()+30000;
+ const tl=document.getElementById('tstate-label');if(tl)tl.textContent=SL[s];}
+window.oBrain=oBrain=makeBrain(document.getElementById('ograph'),{onReady:d=>{document.getElementById('ocount').textContent=d.notes+' notes · '+d.edges+' connections';
+ const sel=document.getElementById('ocat');d.cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});}});
+window.tBrain=tBrain=makeBrain(document.getElementById('tbrain'),{onReady:d=>{const sel=document.getElementById('tcat');if(sel)d.cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});}});
+window.edOrb=makeOrb(document.getElementById('jarvis-orb'),{});
+// ---- live side panels: clock, weather, system perf, currency ----
+function tickClock(){const n=new Date();
+ const ht=document.getElementById('holo-time');if(ht){const hh=String(n.getHours()).padStart(2,'0'),mm=String(n.getMinutes()).padStart(2,'0'),ss=String(n.getSeconds()).padStart(2,'0');ht.innerHTML=hh+':'+mm+':<span style="color:#facc15;text-shadow:0 0 12px rgba(250,204,21,.85),0 0 26px rgba(250,204,21,.4)">'+ss+'</span>';}
+ const hd=document.getElementById('holo-date');if(hd)hd.textContent=n.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'});}
+tickClock();setInterval(tickClock,1000);
+async function loadWx(){try{const d=await jfetch(BASE+'/weather',60000);const w=document.getElementById('holo-wx');
+ if(w&&d&&d.temp!==undefined)w.innerHTML='\u{1F321} '+Math.round(d.temp)+'\u00B0C \u00B7 '+(d.condition||'')+'<br><span style="opacity:.7">'+(d.city||'')+' \u00B7 feels '+Math.round(d.feels||d.temp)+'\u00B0</span>';
+ else if(w)w.textContent='weather unavailable';}catch(e){}}
+loadWx();setInterval(loadWx,300000);
+async function loadPerf(){try{const d=await jfetch(BASE+'/system-perf',0);const el=document.getElementById('sysperf');if(!el)return;
+ if(d.error){el.textContent='unavailable';return;}
+ const row=(l,v)=>'<div class="perf-row"><span class="pl">'+l+'</span><div class="perf-bar"><i style="width:'+Math.min(100,v)+'%"></i></div><span class="pv">'+v+'%</span></div>';
+ let h=row('CPU',d.cpu)+row('RAM',d.ram_percent)+row('DISK',d.disk_percent);
+ if(d.gpu)h+=row('GPU',d.gpu.util);
+ h+='<div style="font-size:10px;color:#666;margin-top:6px">'+d.ram_used_gb+'/'+d.ram_total_gb+' GB RAM'+(d.gpu?' \u00B7 '+d.gpu.mem_used+'/'+d.gpu.mem_total+' MB GPU':'')+'</div>';
+ el.innerHTML=h;}catch(e){}}
+loadPerf();setInterval(loadPerf,3000);
+let curRate=null;
+async function loadCur(){try{const d=await jfetch(BASE+'/currency',60000);if(d&&d.zar_per_usd){curRate=d.zar_per_usd;
+ const cr=document.getElementById('cur-rate');if(cr)cr.textContent='$1 = R'+d.zar_per_usd.toFixed(2);calcCur();}}catch(e){}}
+function calcCur(){if(!curRate)return;const amt=parseFloat(document.getElementById('cur-amt').value)||0;
+ const dir=document.getElementById('cur-dir').value;const out=document.getElementById('cur-out');
+ if(dir==='usd2zar')out.textContent='$'+amt.toFixed(2)+' = R'+(amt*curRate).toFixed(2);
+ else out.textContent='R'+amt.toFixed(2)+' = $'+(amt/curRate).toFixed(2);}
+document.getElementById('cur-amt').addEventListener('input',calcCur);
+document.getElementById('cur-dir').addEventListener('change',calcCur);
+loadCur();setInterval(loadCur,3600000);
+// ---- orb <-> brain center swap -------------------------------------------
+let centerMode='brain';
+function toggleCenter(){
+ centerMode=centerMode==='orb'?'brain':'orb';
+ const ow=document.getElementById('orb-wrap'),bw=document.getElementById('brain-wrap'),btn=document.getElementById('orb-toggle');
+ if(centerMode==='brain'){ow.style.display='none';bw.style.display='flex';btn.innerHTML='\u{1F52E} ORB';
+  setTimeout(()=>{if(window.tBrain&&tBrain.resize)tBrain.resize();},60);}
+ else{bw.style.display='none';ow.style.display='flex';btn.innerHTML='\u{1F9E0} BRAIN';
+  setTimeout(()=>{if(window.edOrb)edOrb.resize();},60);}}
+// ---- currency 30-day tracker graph ---------------------------------------
+async function loadCurHist(){try{const d=await jfetch(BASE+'/currency-history?days=30',60000);
+ if(d&&d.ok&&d.points&&d.points.length){drawCurGraph(d.points);
+  const rg=document.getElementById('cur-range');if(rg)rg.textContent='low R'+d.min.toFixed(2)+' \u00B7 high R'+d.max.toFixed(2)+' \u00B7 '+d.points.length+' days';}
+}catch(e){}}
+function drawCurGraph(pts){
+ const cv=document.getElementById('cur-graph');if(!cv)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);const w=cv.clientWidth||260,h=70;
+ cv.width=w*dpr;cv.height=h*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);
+ const vals=pts.map(p=>p.zar);const mn=Math.min(...vals),mx=Math.max(...vals);const pad=(mx-mn)||1;
+ const lo=mn-pad*0.15,hi=mx+pad*0.15;
+ const X=i=>4+(w-8)*i/(pts.length-1);const Y=v=>h-6-(h-12)*(v-lo)/(hi-lo);
+ // area fill
+ ctx.beginPath();ctx.moveTo(X(0),h);pts.forEach((p,i)=>ctx.lineTo(X(i),Y(p.zar)));ctx.lineTo(X(pts.length-1),h);ctx.closePath();
+ const gr=ctx.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(250,204,21,.32)');gr.addColorStop(1,'rgba(250,204,21,0)');ctx.fillStyle=gr;ctx.fill();
+ // line
+ ctx.beginPath();pts.forEach((p,i)=>{const x=X(i),y=Y(p.zar);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+ ctx.strokeStyle='#facc15';ctx.lineWidth=1.8;ctx.stroke();
+ // last point dot
+ const lx=X(pts.length-1),ly=Y(vals[vals.length-1]);
+ ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(lx,ly,3,0,7);ctx.fill();}
+loadCurHist();setInterval(loadCurHist,3600000);
+window.addEventListener('resize',()=>{if(centerMode==='orb')loadCurHist();});
+document.getElementById('oq').addEventListener('input',e=>oBrain.setFilter({q:e.target.value.toLowerCase()}));
+document.getElementById('ocat').addEventListener('change',e=>oBrain.setFilter({cat:e.target.value}));
+document.getElementById('otype').addEventListener('change',e=>oBrain.setFilter({type:e.target.value}));
+document.getElementById('tq').addEventListener('input',e=>tBrain.setFilter({q:e.target.value.toLowerCase()}));
+document.getElementById('tcat').addEventListener('change',e=>tBrain.setFilter({cat:e.target.value}));
+document.getElementById('ttype').addEventListener('change',e=>tBrain.setFilter({type:e.target.value}));
+setInterval(async()=>{if(Date.now()<manualUntil)return;try{const d=await jfetch(BASE+'/work',0);
+ const busy=!!d.active;const cur=tBrain.getState();
+ if(busy&&cur==='idle')setJarvisState('working');else if(!busy&&cur==='working')setJarvisState('idle');
+ const wm=document.getElementById('workmode');if(wm){wm.className='wm mono '+(busy?'work':'idle');
+  wm.textContent=(busy?'\u26A1 ':'')+d.label;wm.title=d.reasons.join(' \u00B7 ')||'';}}catch(e){}},8000);
+async function voiceState(){try{const d=await(await fetch(BASE+'/voice-state',{cache:'no-store'})).json();const b=document.getElementById('voicetoggle');if(!b)return;
+ b.classList.toggle('on',!!d.on);b.classList.toggle('off',!d.on);
+ b.textContent=d.on?'\u25CF VOICE ON':(d.paused?'\u25CB VOICE OFF':'\u2026 STARTING');
+ b.title=d.on?'OmniVoice is running \u2014 click to STOP it and free GPU/RAM':'OmniVoice is stopped \u2014 click to START it (model loads in ~60s)';}catch(e){}}
+const _vb=document.getElementById('voicetoggle');if(_vb)_vb.addEventListener('click',async()=>{_vb.disabled=true;try{const r=await fetch(BASE+'/voice-toggle',{method:'POST'});const d=await r.json();if(d.error)alert('Voice toggle failed: '+d.error);}catch(e){alert('Voice toggle failed: '+e);}finally{_vb.disabled=false;voiceState();setTimeout(voiceState,5000);setTimeout(voiceState,20000);}});
+voiceState();setInterval(voiceState,15000);
+</script>
+</body></html>

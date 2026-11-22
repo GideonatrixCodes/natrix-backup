@@ -1,0 +1,110 @@
+# clips-company configuration — the cul-de-sac crew
+# Secrets in a local .env (never committed). Capability loadouts per bot below.
+company:
+  name: "Clips Company"
+  db: "data/company.db"
+  log_dir: "logs"
+  clips_dir: "D:/mysecondbrain_gideonatrix/mysecondbrain/Clips"
+
+clips_studio:
+  api_base: "http://127.0.0.1:8765"
+  poll_interval_s: 5
+
+# Edd — researcher (was vision)
+edd:
+  role: Researcher
+  emoji: "🔭"
+  research_interval_s: 900   # always-on: auto research cadence (error-aware, backs off on failure)
+  search_queries:
+    - "GTA 6 YouTube live VOD stream gameplay"
+    - "GTA 6 Twitch VOD gameplay Part 1"
+    - "GTA 6 Kick stream clips 2026"
+  candidate_score_threshold: 6
+  max_candidates_per_run: 6
+  capabilities:
+    skills: [youtube-content, grounded-citations, competitor-news-monitor, blocked-page-recovery, obsidian, systematic-debugging]
+    tools: [web_search, web_extract, browser_exec]
+    plugins: []
+    connectors: []
+    access: [vault-read, web, contentrewards-discover]
+
+# Eddy — editor, editing ONLY (was summerhouse; posting moved to Didi)
+eddy:
+  role: Editor
+  emoji: "✂️"
+  poll_interval_s: 10
+  vod_dir: "D:/mysecondbrain_gideonatrix/mysecondbrain/Clips/full vods"
+  engine_downloads: "C:/Users/GideoNatrix/AppData/Local/Clips Studio/data/downloads"
+  max_active_vods: 2
+  max_vod_gb: 20
+  engine_clips: "C:/Users/GideoNatrix/AppData/Local/Clips Studio/data/clips"
+  capabilities:
+    skills: [multi-agent-automation-pipeline, ascii-video, manim-video, systematic-debugging]
+    tools: [terminal, clips-studio-engine]
+    plugins: []
+    connectors: []
+    access: [clips-dir, engine-api]
+
+# Natrix — orchestrator (was chief_of_staff / ed)
+natrix:
+  role: Orchestrator
+  emoji: "🏛"
+  report_interval_s: 300
+  assign_interval_s: 10
+  max_pending_per_bot: 5
+  capabilities:
+    skills: [multi-agent-automation-pipeline, hermes-agent, systematic-debugging]
+    tools: [terminal, delegate_task, cronjob_manage]
+    plugins: []
+    connectors: []
+    access: [company-db, all-bots]
+
+# Didi — posting + viral title re-editing
+didi:
+  role: Poster + Viral Titles
+  emoji: "📣"
+  post_schedule:
+    enabled: true
+    dry_run: true          # <-- set False to actually post (needs platform API keys)
+    platforms: [youtube_shorts, tiktok, instagram_reels]
+  post_window_minutes: 120
+  capabilities:
+    skills: [youtube-content, humanizer, grounded-citations, systematic-debugging]
+    tools: [gateway-llm, browser_exec]
+    plugins: []
+    connectors: [youtube, tiktok, instagram, x, facebook]
+    access: [analytics-db, platform-accounts-gated]
+
+# Dexter — development (web / app / game)
+dexter:
+  role: Developer
+  emoji: "🛠"
+  capabilities:
+    skills: [claude-code, codex, claude-design, popular-web-designs, p5js, test-driven-development, systematic-debugging, github, requesting-code-review, spike, codebase-inspection]
+    tools: [terminal, execute_code, gateway-llm]
+    plugins: [blender, meshy, rea]
+    connectors: [github]
+    access: [workspace, development-dir]
+
+# Ed — thumbnails / images / art
+ed:
+  role: Artist
+  emoji: "🎨"
+  capabilities:
+    skills: [claude-design, baoyu-infographic, p5js, architecture-diagram, "meshy:meshy-3d", "blender:blender", systematic-debugging]
+    tools: [gateway-llm, image-gen]
+    plugins: [meshy, blender]
+    connectors: []
+    access: [art-dir, image-api-gated]
+
+# Friday — security
+friday:
+  role: Security
+  emoji: "🛡"
+  audit_interval_s: 600   # always-on: auto security cadence (error-aware, backs off on failure)
+  capabilities:
+    skills: [requesting-code-review, friday-security-ops, hermes-agent, systematic-debugging]
+    tools: [terminal, agent-security-guard]
+    plugins: [agent-security-guard]
+    connectors: []
+    access: [security-audit, system-posture, secrets-scan]

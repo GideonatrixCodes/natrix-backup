@@ -1,0 +1,1753 @@
+"""Jarvis Network — live neural-hub dashboard of real integrations.
+
+Serves the dashboard at / and a truthful /state: each node's active flag comes
+from a real check (local service health, running bots, Hermes core capabilities).
+Unconnected services are reported inactive ("available to link"), never faked.
+
+Run:  python server.py   (port 8768)
+"""
+from __future__ import annotations
+import json, os, re, sqlite3, subprocess, time, urllib.request, urllib.parse
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+HTML = HERE / "app.html"
+OJS = HERE / "obsidian.js"
+CLIPS_DB = Path("C:/Users/GideoNatrix/clips-company/data/company.db")
+
+# Static files: confinement + content-type mapping. Files may live in
+# subdirectories (e.g. starnet-office/), but MUST resolve inside HERE,
+# so a path like /starnet-office/roster.json still works while ../ escapes.
+STATIC_TYPES = {
+    ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf",
+    ".js": "application/javascript", ".json": "application/json",
+    ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8",
+    ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".svg": "image/svg+xml", ".ico": "image/x-icon", ".webp": "image/webp",
+}
+
+
+def _http_ok(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=3) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def _clips_counts():
+    pending = running = clips = busy_bots = 0
+    try:
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        pending = conn.execute("SELECT COUNT(*) FROM tasks WHERE status='pending'").fetchone()[0]
+        running = conn.execute("SELECT COUNT(*) FROM tasks WHERE status='processing'").fetchone()[0]
+        busy_bots = conn.execute("SELECT COUNT(DISTINCT bot) FROM tasks WHERE status='processing'").fetchone()[0]
+        conn.close()
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8765/jobs", timeout=3) as r:
+            jobs = json.load(r)
+        clips = sum(1 for j in jobs if j.get("status") == "running")
+    except Exception:
+        pass
+    return pending, running, clips, busy_bots
+
+
+# A Hermes/dashboard session counts as "running" if it had activity within this
+# window (last_active epoch seconds). Hidden, cron and internal-child sessions
+# are ignored — they are not user-visible work.
+WORK_WINDOW_S = 120
+
+
+def _active_sessions(window_s=None):
+    window_s = WORK_WINDOW_S if window_s is None else window_s
+    out = []
+    try:
+        r = _japi("GET", "/api/sessions?limit=50", timeout=8)
+        now = time.time()
+        for x in r.get("data", []):
+            if x.get("hidden") or x.get("is_internal_child") or x.get("source") == "cron":
+                continue
+            la = float(x.get("last_active") or 0)
+            if la and (now - la) <= window_s:
+                out.append({"id": x.get("id"), "title": x.get("title") or "(untitled)",
+                            "source": x.get("source"), "last_active": la,
+                            "age_s": round(now - la, 1)})
+        out.sort(key=lambda s: s["last_active"], reverse=True)
+    except Exception:
+        pass
+    return out
+
+
+def work_mode():
+    """Company-wide work state for the dashboard: bots running, engine jobs in
+    flight, or live Hermes/dashboard sessions. This is what drives WORK MODE."""
+    pending, running, _, busy_bots = _clips_counts()
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8765/jobs", timeout=3) as r:
+            jobs = json.load(r)
+    except Exception:
+        jobs = []
+    engine_active = [j for j in jobs if j.get("status") in ("queued", "running")]
+    sessions = _active_sessions()
+    reasons = []
+    if running:
+        reasons.append(f"{running} bot task(s) running")
+    if pending:
+        reasons.append(f"{pending} task(s) queued")
+    for j in engine_active:
+        reasons.append(f"engine job {j.get('id')} {j.get('status')}")
+    if sessions:
+        reasons.append(f"{len(sessions)} session(s) active")
+    active = bool(running or engine_active or sessions or pending)
+    return {
+        "active": active,
+        "label": "WORK MODE" if active else "STANDBY",
+        "reasons": reasons,
+        "bots_running": running,
+        "busy_bots": busy_bots,
+        "tasks_pending": pending,
+        "engine_jobs": [{"id": j.get("id"), "status": j.get("status"),
+                         "video_id": j.get("video_id", "")} for j in engine_active],
+        "sessions": sessions,
+        "window_s": WORK_WINDOW_S,
+        "ts": datetime.now().isoformat(timespec="seconds"),
+    }
+
+
+# id, label, icon, kind.  kind: service=health-check, core=Hermes capability,
+# link=third-party integration (inactive until the user connects it).
+NODES = [
+    ("voice",     "Voice",        "wave",    "service", "http://127.0.0.1:8767/health"),
+    ("clips",     "Clips Engine", "film",    "service", "http://127.0.0.1:8765/health"),
+    ("dashboard", "Dashboard",    "grid",    "service", "http://127.0.0.1:8766/"),
+    ("bots",      "Bots",         "bot",     "bots",    None),
+    ("memory",    "Memory",       "brain",   "core",    None),
+    ("chat",      "Chat",         "chat",    "core",    None),
+    ("web",       "Web",          "globe",   "core",    None),
+    ("browser",   "Browser",      "browser", "core",    None),
+    ("desktop",   "Desktop",      "monitor", "core",    None),
+    ("files",     "Files",        "folder",  "core",    None),
+    ("skills",    "Skills",       "spark",   "core",    None),
+    ("cron",      "Cron",         "clock",   "core",    None),
+    ("notion",     "Notion",      "n",       "link",    "notion"),
+    ("canva",      "Canva",       "cam",     "link",    "canva_mcp"),
+    ("higgsfield", "Higgsfield",  "spark",   "link",    "higgsfield_mcp"),
+    ("slack",      "Slack",       "chat",    "link",    "slack"),
+    ("linear",     "Linear",      "grid",    "link",    "linear"),
+    ("discord",    "Discord",     "bot",     "link",    "discordbot"),
+    ("jira",       "Jira",        "doc",     "link",    "jira"),
+    ("airtable",   "Airtable",    "sheet",   "link",    "airtable"),
+    ("confluence", "Confluence",  "doc",     "link",    "confluence"),
+    ("todoist",    "Todoist",     "clock",   "link",    "todoist_mcp"),
+]
+
+
+def _hermes_cfg():
+    try:
+        import yaml
+        return yaml.safe_load((HERMES_HOME / "config.yaml").read_text(encoding="utf-8")) or {}
+    except Exception:
+        return {}
+
+
+_CAP_LABEL = {"rea": "REA", "blender": "Blender", "meshy": "Meshy"}
+
+
+def capability_nodes():
+    """Auto-discover enabled plugins + configured MCP servers so new ones appear on their own."""
+    cfg = _hermes_cfg()
+    out = []
+    for name in (cfg.get("plugins") or {}).get("enabled") or []:
+        out.append({"id": "plug:" + name, "label": _CAP_LABEL.get(name, name.replace("-", " ").title()),
+                    "icon": "spark", "active": True, "badge": None, "kind": "plugin"})
+    for name, mc in (cfg.get("mcp_servers") or {}).items():
+        if not (mc or {}).get("enabled", False):
+            continue  # connected-only: hide disabled MCPs (e.g. dropbox)
+        out.append({"id": "mcp:" + name, "label": _CAP_LABEL.get(name, name.replace("-", " ").title()),
+                    "icon": "grid", "active": True, "badge": None, "kind": "mcp"})
+    if _gdrive_connected():
+        out.append({"id": "gdrive", "label": "Google Drive", "icon": "folder",
+                    "active": True, "badge": None, "kind": "drive"})
+    return out
+
+
+def _gdrive_connected():
+    try:
+        conf = Path.home() / "AppData" / "Roaming" / "rclone" / "rclone.conf"
+        txt = conf.read_text(encoding="utf-8")
+        return "[gdrive]" in txt and "refresh_token" in txt
+    except Exception:
+        return False
+
+
+def snapshot():
+    pending, running, _, busy_bots = _clips_counts()
+    try:
+        conn = json.loads((HERE / "connections.json").read_text(encoding="utf-8"))
+    except Exception:
+        conn = {}
+    out = []
+    for nid, label, icon, kind, url in NODES:
+        badge = None
+        if kind == "service":
+            active = _http_ok(url)
+        elif kind == "bots":
+            active = (pending + running) > 0 or _http_ok("http://127.0.0.1:8766/")
+            badge = busy_bots if busy_bots else None
+        elif kind == "core":
+            active = True
+        else:  # link — only show connectors that are actually connected
+            active = bool(conn.get(url, False))
+            if not active:
+                continue
+        out.append({"id": nid, "label": label, "icon": icon,
+                    "active": active, "badge": badge,
+                    "kind": kind})
+    out.extend(capability_nodes())
+    active_n = sum(1 for n in out if n["active"])
+    return {"ts": datetime.now().isoformat(timespec="seconds"),
+            "active": active_n, "total": len(out), "nodes": out}
+
+
+VAULT = Path("D:/mysecondbrain_gideonatrix/mysecondbrain")
+
+
+def obsidian_graph():
+    """Real vault structure: folder hubs + note stars + wikilinks."""
+    import re
+    nodes, edges = {}, []
+    note_by_name = {}
+
+    def add(nid, label, ntype, group, size, lvl, cat):
+        if nid not in nodes:
+            nodes[nid] = {"id": nid, "label": label, "type": ntype,
+                          "group": group, "size": size, "lvl": lvl, "cat": cat}
+
+    if VAULT.exists():
+        for p in sorted(VAULT.rglob("*")):
+            rel = p.relative_to(VAULT).as_posix()
+            parts = rel.split("/")
+            group = parts[1] if (parts[0] == "skills" and len(parts) > 1) else parts[0]
+            lvl = len(parts)
+            cat = parts[0]
+            if p.is_dir():
+                if any(p.rglob("*.md")):
+                    add("d:" + rel, p.name, "folder", group, 10, lvl, cat)
+                    parent = p.parent
+                    if parent != VAULT:
+                        edges.append({"s": "d:" + parent.relative_to(VAULT).as_posix(),
+                                      "t": "d:" + rel})
+                    else:
+                        edges.append({"s": "root", "t": "d:" + rel})
+            elif p.suffix == ".md":
+                nid = "n:" + rel
+                add(nid, p.stem, "note", group, 4, lvl, cat)
+                note_by_name[p.stem.lower()] = nid
+                parent = p.parent
+                pid = "root" if parent == VAULT else "d:" + parent.relative_to(VAULT).as_posix()
+                edges.append({"s": pid, "t": nid})
+        add("root", VAULT.name, "folder", "root", 14, 0, "root")
+        # wikilinks
+        wl = re.compile(r"\[\[([^\]|#]+)")
+        for p in VAULT.rglob("*.md"):
+            try:
+                txt = p.read_text(encoding="utf-8", errors="ignore")
+            except Exception:
+                continue
+            src = "n:" + p.relative_to(VAULT).as_posix()
+            for m in wl.finditer(txt):
+                tgt = note_by_name.get(m.group(1).strip().lower())
+                if tgt and tgt != src:
+                    edges.append({"s": src, "t": tgt, "wiki": True})
+    # ---- Main Brain (Hermes home) knowledge files merged into the second brain ----
+    HH = HERMES_HOME
+    if HH.exists():
+        add("d:hermes", "Main Brain", "folder", "hermes", 12, 1, "hermes")
+        edges.append({"s": "root", "t": "d:hermes"})
+
+        def hadd(rel, label, ntype, size, parent_id):
+            nid = ("n:" if ntype == "note" else "d:") + "hermes/" + rel
+            add(nid, label, ntype, "hermes", size, 2, "hermes")
+            edges.append({"s": parent_id, "t": nid})
+            return nid
+
+        for fn in ["SOUL.md", "config.yaml", "AGENTS.md"]:
+            fp = HH / fn
+            if fp.exists():
+                hadd(fn, fp.stem, "note", 5, "d:hermes")
+        mem = HH / "memories"
+        if mem.exists():
+            mid = hadd("memories", "Memories", "folder", 9, "d:hermes")
+            for fp in sorted(mem.glob("*.md")):
+                hadd("memories/" + fp.name, fp.stem, "note", 4, mid)
+        pl = HH / "plugins"
+        if pl.exists():
+            pid = hadd("plugins", "Plugins", "folder", 9, "d:hermes")
+            for d in sorted(pl.iterdir()):
+                if d.is_dir():
+                    did = hadd("plugins/" + d.name, d.name, "folder", 8, pid)
+                    for fp in sorted(d.glob("*.md"))[:6]:
+                        hadd("plugins/" + d.name + "/" + fp.name, fp.stem, "note", 3, did)
+                    for fp in sorted(d.glob("*.yaml"))[:2]:
+                        hadd("plugins/" + d.name + "/" + fp.name, fp.stem, "note", 3, did)
+        cj = HH / "cron" / "jobs.json"
+        if cj.exists():
+            hadd("cron/jobs.json", "Cron Jobs", "note", 4, "d:hermes")
+    return {"nodes": list(nodes.values()), "edges": edges}
+
+
+def _crew_from_config():
+    """Single source of truth: the crew lives in clips-company/config.yaml.
+    Add a bot there (capabilities block + bots/<name>.py) and it appears in the
+    Agents Office AND gets dispatched by Natrix automatically — no code edits."""
+    import yaml
+    cfg = yaml.safe_load(Path("C:/Users/GideoNatrix/clips-company/config.yaml").read_text(encoding="utf-8"))
+    crew = []
+    for name, block in cfg.items():
+        if name in ("company", "clips_studio") or not isinstance(block, dict):
+            continue
+        if "capabilities" not in block:
+            continue
+        crew.append({"name": name, "role": block.get("role", name.title()),
+                     "emoji": block.get("emoji", "🤖"),
+                     "capabilities": block.get("capabilities", {})})
+    crew.sort(key=lambda b: b["name"] == "natrix")  # orchestrator last
+    return crew
+
+
+def _task_brief(pay):
+    if not isinstance(pay, dict):
+        return ""
+    for k in ("title", "name", "type", "kind", "url", "job_id", "video_id"):
+        if pay.get(k):
+            return str(pay[k])[:80]
+    return ""
+
+
+def clear_bot_tasks(bot=None):
+    """Reset bot counters to zero by deleting task history (one bot or all)."""
+    conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=rw", uri=True, timeout=15)
+    try:
+        if bot and bot != "all":
+            cur = conn.execute("DELETE FROM tasks WHERE bot=?", (bot,))
+        else:
+            cur = conn.execute("DELETE FROM tasks")
+        conn.commit()
+        return {"ok": True, "deleted": cur.rowcount, "bot": bot or "all"}
+    finally:
+        conn.close()
+
+
+def active_tasks_map():
+    """Per-bot work state for the Office renderer: {"eddy": "processing",
+    "dexter": "idle", ...}. A live task beats a queued one; the orchestrator
+    counts as processing while a dispatch is in flight (<45 s), matching
+    bots_office(). If the DB is unreachable every bot reads "unknown" so the
+    renderer can degrade instead of inventing work."""
+    try:
+        bots = _crew_from_config()
+    except Exception:
+        bots = [{"name": n} for n in
+                ("edd", "eddy", "didi", "dexter", "ed", "friday", "natrix")]
+    out = {}
+    try:
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        for b in bots:
+            name = b["name"]
+            row = conn.execute(
+                "SELECT status FROM tasks WHERE bot=? AND status IN ('processing','pending') "
+                "ORDER BY CASE status WHEN 'processing' THEN 0 ELSE 1 END, id DESC LIMIT 1",
+                (name,)).fetchone()
+            state = row[0] if row else "idle"
+            if name == "natrix" and state == "idle":
+                last = conn.execute(
+                    "SELECT kind,updated_at FROM tasks WHERE bot=? ORDER BY id DESC LIMIT 1",
+                    (name,)).fetchone()
+                if last and last[0] == "dispatch":
+                    try:
+                        if (datetime.now() - datetime.fromisoformat(last[1])).total_seconds() < 45:
+                            state = "processing"
+                    except Exception:
+                        pass
+            out[name] = state
+        conn.close()
+    except Exception as e:
+        out = {b["name"]: "unknown" for b in bots}
+        out["_error"] = str(e)
+    return out
+
+
+def bots_office():
+    """Real status of the clips-company bots (the 'office'). Roster synced live
+    from config.yaml; shows current work and last error per bot."""
+    try:
+        bots = _crew_from_config()
+    except Exception:
+        bots = [{"name": n, "role": r, "emoji": e, "capabilities": {}} for n, r, e in [
+            ("edd", "Researcher", "🔭"), ("eddy", "Editor", "✂️"), ("didi", "Poster + Viral Titles", "📣"),
+            ("dexter", "Developer", "🛠"), ("ed", "Artist", "🎨"), ("friday", "Security", "🛡"),
+            ("natrix", "Orchestrator", "🏛")]]
+    try:
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        for b in bots:
+            counts = {s: 0 for s in ("pending", "processing", "done", "failed")}
+            for r in conn.execute("SELECT status,COUNT(*) c FROM tasks WHERE bot=? GROUP BY status", (b["name"],)):
+                counts[r[0]] = r[1]
+            last = conn.execute("SELECT kind,status,updated_at FROM tasks WHERE bot=? ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
+            b["counts"] = counts
+            b["last"] = {"kind": last[0], "status": last[1], "at": last[2]} if last else None
+            b["busy"] = counts["processing"] > 0
+            if b["name"] == "natrix" and last and last[0] == "dispatch":
+                try:
+                    from datetime import datetime as _dt
+                    if (_dt.now() - _dt.fromisoformat(last[2])).total_seconds() < 45:
+                        b["busy"] = True  # orchestrator actively dispatching
+                except Exception:
+                    pass
+            act = conn.execute("SELECT kind,payload FROM tasks WHERE bot=? AND status='processing' ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
+            if act:
+                try:
+                    pay = json.loads(act[1])
+                except Exception:
+                    pay = {}
+                b["active"] = {"kind": act[0], "summary": _task_brief(pay)}
+            else:
+                b["active"] = None
+            err = conn.execute("SELECT error FROM tasks WHERE bot=? AND status='failed' AND error IS NOT NULL AND error != '' ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
+            b["last_error"] = err[0][:200] if err else None
+        reports = [{"ts": r[0], "body": r[1]} for r in conn.execute(
+            "SELECT ts,body FROM reports ORDER BY id DESC LIMIT 5")]
+        conn.close()
+    except Exception:
+        reports = []
+        for b in bots:
+            b["counts"] = {}; b["last"] = None; b["busy"] = False; b["active"] = None; b["last_error"] = None
+    jobs = []
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8765/jobs", timeout=3) as r:
+            jobs = [{"id": j.get("id"), "status": j.get("status"), "video": j.get("video_id")} for j in json.load(r)]
+    except Exception:
+        pass
+    return {"bots": bots, "engine_jobs": jobs, "reports": reports}
+
+
+def bot_tasks(bot, status="done", limit=25):
+    """Drill-down: what a bot has actually done (task results), for the Agents Office."""
+    out = []
+    try:
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        conn.row_factory = sqlite3.Row
+        q = "SELECT id,kind,status,payload,result,error,created_at,updated_at FROM tasks WHERE bot=?"
+        args = [bot]
+        if status and status != "all":
+            q += " AND status=?"; args.append(status)
+        q += " ORDER BY id DESC LIMIT ?"; args.append(int(limit))
+        for r in conn.execute(q, args):
+            def _pj(x):
+                try: return json.loads(x) if x else None
+                except Exception: return x
+            res = _pj(r["result"]); pay = _pj(r["payload"])
+            # human-readable summary of what was done
+            summary = ""
+            if isinstance(res, dict):
+                for k in ("summary","action","clips","clip_count","video_id","title","status","fixed","flagged","scanned"):
+                    if k in res: summary += f"{k}={res[k]}  "
+                if not summary:
+                    summary = ", ".join(f"{k}={str(v)[:40]}" for k,v in list(res.items())[:4])
+            elif res:
+                summary = str(res)[:160]
+            # artifact folder + playable files (Eddy's clips, Didi's posted videos, reports)
+            folder = None; files = []
+            if isinstance(res, dict):
+                saved = res.get("saved") or res.get("path") or res.get("report")
+                if saved:
+                    sp = Path(str(saved))
+                    if sp.exists():
+                        folder = str(sp if sp.is_dir() else sp.parent)
+                        if sp.suffix.lower() == ".json":
+                            try:
+                                art = json.loads(sp.read_text(encoding="utf-8"))
+                                if isinstance(art, list):
+                                    for c in art[:12]:
+                                        cp = c.get("path") if isinstance(c, dict) else None
+                                        if cp:
+                                            cpp = Path(cp)
+                                            if not cpp.exists() and isinstance(c, dict) and c.get("video_id"):
+                                                # engine clips may have been moved to the vault archive
+                                                alt = Path("D:/mysecondbrain_gideonatrix/mysecondbrain/Clips") / str(c["video_id"]) / cpp.name
+                                                if alt.exists():
+                                                    cpp = alt
+                                            if cpp.exists():
+                                                files.append({"path": str(cpp), "name": cpp.name,
+                                                              "title": c.get("title", ""), "score": c.get("score")})
+                            except Exception:
+                                pass
+                vid = res.get("video_id")
+                if vid:
+                    vd = Path("D:/mysecondbrain_gideonatrix/mysecondbrain/Clips") / str(vid)
+                    if vd.is_dir():
+                        folder = folder or str(vd)
+                        for mp in sorted(vd.glob("*.mp4"))[:12]:
+                            if not any(f["path"] == str(mp) for f in files):
+                                files.append({"path": str(mp), "name": mp.name})
+            out.append({"id": r["id"], "kind": r["kind"], "status": r["status"],
+                        "at": r["updated_at"], "created": r["created_at"],
+                        "title": (pay or {}).get("title") if isinstance(pay,dict) else None,
+                        "url": (pay or {}).get("url") if isinstance(pay,dict) else None,
+                        "summary": summary.strip(), "error": r["error"],
+                        "result": res, "folder": folder, "files": files})
+        conn.close()
+    except Exception as e:
+        return {"bot": bot, "status": status, "tasks": [], "error": str(e)}
+    return {"bot": bot, "status": status, "tasks": out}
+
+
+MEDIA_ROOTS = [Path("D:/mysecondbrain_gideonatrix/mysecondbrain"),
+               Path("C:/Users/GideoNatrix/clips-company"),
+               Path("C:/Users/GideoNatrix/jarvis-network"),
+               Path("C:/Users/GideoNatrix/AppData/Local/Clips Studio")]
+
+
+def _safe_media_path(raw):
+    """Resolve a requested file path and refuse anything outside the allowed
+    project roots (vault, company, dashboard, engine). Returns Path or None."""
+    if not raw:
+        return None
+    try:
+        p = Path(raw).resolve()
+    except Exception:
+        return None
+    for root in MEDIA_ROOTS:
+        try:
+            if p.is_relative_to(root.resolve()):
+                return p if p.exists() else None
+        except Exception:
+            continue
+    return None
+
+
+def system_perf():
+    """Live system performance for the Talk panel (psutil)."""
+    try:
+        import psutil
+        cpu = psutil.cpu_percent(interval=0.4)
+        vm = psutil.virtual_memory()
+        du = psutil.disk_usage("C:/")
+        try:
+            gpu = ""
+            import subprocess
+            g = subprocess.run(["nvidia-smi","--query-gpu=utilization.gpu,memory.used,memory.total","--format=csv,noheader,nounits"],
+                               capture_output=True,text=True,timeout=4,
+                               creationflags=0x08000000)  # CREATE_NO_WINDOW — no console flash from pythonw
+            if g.returncode==0 and g.stdout.strip():
+                u,mu,mt=[x.strip() for x in g.stdout.strip().split(",")]
+                gpu={"util":int(u),"mem_used":int(mu),"mem_total":int(mt)}
+        except Exception:
+            gpu=None
+        return {"cpu": cpu, "ram_percent": vm.percent,
+                "ram_used_gb": round(vm.used/1e9,1), "ram_total_gb": round(vm.total/1e9,1),
+                "disk_percent": du.percent, "disk_used_gb": round(du.used/1e9,0),
+                "disk_total_gb": round(du.total/1e9,0), "gpu": gpu,
+                "cores": psutil.cpu_count()}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+_CURRENCY_CACHE = {"ts": 0, "data": None}
+def currency():
+    """Live ZAR<->USD rate (open.er-api.com, no key). Cached 1h."""
+    import time as _t
+    now = _t.time()
+    if _CURRENCY_CACHE["data"] and now - _CURRENCY_CACHE["ts"] < 3600:
+        return _CURRENCY_CACHE["data"]
+    try:
+        with urllib.request.urlopen("https://open.er-api.com/v6/latest/USD", timeout=10) as r:
+            d = json.load(r)
+        zar = d["rates"]["ZAR"]
+        out = {"base":"USD","zar_per_usd":round(zar,4),"usd_per_zar":round(1/zar,6),
+               "updated":d.get("time_last_update_utc",""),"ok":True}
+    except Exception as e:
+        out = {"ok":False,"error":str(e),"zar_per_usd":(_CURRENCY_CACHE["data"] or {}).get("zar_per_usd")}
+    _CURRENCY_CACHE["ts"]=now; _CURRENCY_CACHE["data"]=out
+    return out
+
+
+_CURHIST_CACHE = {"ts": 0, "data": None}
+def currency_history(days=30):
+    """Daily USD->ZAR rate history for the tracker graph (frankfurter.dev, ECB, no key)."""
+    import time as _t
+    from datetime import date, timedelta
+    now = _t.time()
+    if _CURHIST_CACHE["data"] and now - _CURHIST_CACHE["ts"] < 3600:
+        return _CURHIST_CACHE["data"]
+    try:
+        end = date.today(); start = end - timedelta(days=int(days))
+        url = "https://api.frankfurter.dev/v1/%s..%s?base=USD&symbols=ZAR" % (start.isoformat(), end.isoformat())
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            d = json.load(r)
+        rates = d.get("rates", {})
+        pts = [{"date": k, "zar": rates[k]["ZAR"]} for k in sorted(rates) if "ZAR" in rates[k]]
+        out = {"ok": True, "base": "USD", "points": pts,
+               "min": min(p["zar"] for p in pts) if pts else None,
+               "max": max(p["zar"] for p in pts) if pts else None}
+    except Exception as e:
+        out = {"ok": False, "error": str(e), "points": []}
+    _CURHIST_CACHE["ts"] = now; _CURHIST_CACHE["data"] = out
+    return out
+
+
+def ed_state_write(state):
+    """Bridge Natrix's dashboard state to the HOLO deck (POST /api/state hook)."""
+    m = {"idle":"idle","listening":"listening","speaking":"speaking","working":"thinking"}
+    word = m.get(state, "idle")
+    try:
+        req = urllib.request.Request("http://127.0.0.1:4890/api/state",
+            data=json.dumps({"state": word, "source": "ed-dashboard"}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            r.read()
+        return {"ok": True, "state": word}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def bh_proxy(path):
+    """Proxy GET to the barehands board (localhost:8794) so the dashboard can read
+    the vault tree/notes without cross-origin CORS issues."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:4890" + path, timeout=15) as r:
+            return r.read().decode("utf-8", "replace"), r.headers.get("Content-Type", "application/json")
+    except Exception as e:
+        return json.dumps({"error": str(e)}), "application/json"
+
+
+# ---- Revenue tracker (real DB; earnings logged manually until platform sync) ----
+REVENUE_PLATFORMS = ["YouTube", "ContentRewards", "TikTok", "Instagram", "Kick", "Twitch", "Other"]
+
+def _rev_conn():
+    conn = sqlite3.connect(ANALYTICS_DB)
+    conn.row_factory = sqlite3.Row
+    conn.execute("""CREATE TABLE IF NOT EXISTS revenue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, amount_usd REAL,
+        date TEXT, source TEXT, note TEXT, status TEXT DEFAULT 'paid', ts TEXT)""")
+    return conn
+
+def revenue_summary():
+    from datetime import datetime as _dt
+    conn = _rev_conn()
+    rows = [dict(r) for r in conn.execute("SELECT * FROM revenue ORDER BY date DESC, id DESC")]
+    conn.close()
+    now = _dt.now(); month_key = now.strftime("%Y-%m")
+    total = sum(r["amount_usd"] or 0 for r in rows)
+    paid = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "paid")
+    pending = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "pending")
+    this_month = sum(r["amount_usd"] or 0 for r in rows if (r["date"] or "")[:7] == month_key)
+    by_platform = {}
+    for pl in REVENUE_PLATFORMS:
+        by_platform[pl] = round(sum(r["amount_usd"] or 0 for r in rows if r["platform"] == pl), 2)
+    # monthly series (last 12 months)
+    monthly = {}
+    for r in rows:
+        mk = (r["date"] or "")[:7]
+        if mk: monthly[mk] = monthly.get(mk, 0) + (r["amount_usd"] or 0)
+    series = [{"month": k, "usd": round(v, 2)} for k, v in sorted(monthly.items())][-12:]
+    rate = (currency() or {}).get("zar_per_usd") or 0
+    return {"total_usd": round(total, 2), "paid_usd": round(paid, 2), "pending_usd": round(pending, 2),
+            "this_month_usd": round(this_month, 2), "by_platform": by_platform, "series": series,
+            "zar_per_usd": rate, "total_zar": round(total * rate, 2), "entries": rows[:100],
+            "platforms": REVENUE_PLATFORMS, "count": len(rows)}
+
+def revenue_add(platform, amount, date=None, source="", note="", status="paid", currency_in="USD"):
+    from datetime import datetime as _dt
+    try:
+        amt = float(amount)
+    except Exception:
+        return {"ok": False, "error": "invalid amount"}
+    if currency_in == "ZAR":
+        rate = (currency() or {}).get("zar_per_usd") or 17.0
+        amt = amt / rate
+    if platform not in REVENUE_PLATFORMS:
+        platform = "Other"
+    date = date or _dt.now().strftime("%Y-%m-%d")
+    conn = _rev_conn()
+    cur = conn.execute("INSERT INTO revenue (platform,amount_usd,date,source,note,status,ts) VALUES (?,?,?,?,?,?,?)",
+                       (platform, round(amt, 2), date, source, note, status, _dt.now().isoformat(timespec="seconds")))
+    conn.commit(); rid = cur.lastrowid; conn.close()
+    return {"ok": True, "id": rid}
+
+def revenue_delete(rid):
+    conn = _rev_conn()
+    conn.execute("DELETE FROM revenue WHERE id=?", (rid,)); conn.commit(); conn.close()
+    return {"ok": True}
+
+
+def session_stream(session_id, limit=50):
+    """Live thought/tool stream of a session (reasoning + tool calls + results),
+    mirroring the Hermes desktop activity log."""
+    items = []
+    try:
+        m = _japi("GET", "/api/sessions/%s/messages" % session_id)
+        msgs = m.get("messages") or m.get("data") or []
+        for x in msgs:
+            role = x.get("role"); ts = x.get("timestamp")
+            rc = x.get("reasoning_content") or x.get("reasoning")
+            if rc and str(rc).strip():
+                items.append({"kind":"thought","text":str(rc)[:600],"ts":ts})
+            if role == "assistant":
+                c = x.get("content")
+                if isinstance(c,str) and c.strip():
+                    items.append({"kind":"say","text":c[:400],"ts":ts})
+                for tc in (x.get("tool_calls") or []):
+                    fn = tc.get("function") or {}
+                    items.append({"kind":"tool","tool":fn.get("name","tool"),
+                                  "args":str(fn.get("arguments",""))[:180],"ts":ts})
+            elif role == "tool":
+                items.append({"kind":"result","tool":x.get("tool_name",""),
+                              "text":str(x.get("content") or "")[:220],"ts":ts})
+            elif role == "user":
+                c = x.get("content")
+                if isinstance(c,str) and c.strip():
+                    items.append({"kind":"user","text":c[:200],"ts":ts})
+    except Exception as e:
+        return {"session_id":session_id,"items":[],"error":str(e)}
+    return {"session_id":session_id,"items":items[-int(limit):]}
+
+
+def session_activity():
+    """Live activity of the most recently active Hermes/dashboard sessions (sync)."""
+    out = []
+    try:
+        r = _japi("GET", "/api/sessions?limit=20")
+        data = [x for x in r.get("data",[]) if not x.get("hidden")
+                and not x.get("is_internal_child") and x.get("source")!="cron"]
+        data.sort(key=lambda x: float(x.get("last_active") or 0), reverse=True)
+        for x in data[:3]:
+            sid = x.get("id"); msgs=[]
+            try:
+                m = _japi("GET", "/api/sessions/%s/messages" % sid)
+                ml = m.get("messages") or m.get("data") or []
+                for mm in ml[-6:]:
+                    if mm.get("role") in ("user","assistant"):
+                        c = mm.get("content")
+                        if isinstance(c,list): c=" ".join(p.get("text","") for p in c if isinstance(p,dict))
+                        if c: msgs.append({"role":mm.get("role"),"content":c[:400]})
+            except Exception:
+                pass
+            la = x.get("last_active") or x.get("started_at")
+            try: ts=datetime.fromtimestamp(float(la)).isoformat(timespec="seconds")
+            except Exception: ts=""
+            out.append({"id":sid,"title":x.get("title") or "(untitled)",
+                        "source":"dashboard" if sid.startswith("api_") else "hermes",
+                        "ts":ts,"message_count":x.get("message_count",0),"messages":msgs})
+    except Exception:
+        pass
+    return {"sessions": out}
+
+
+def analytics():
+    """Real operational analytics. View counts are NOT fabricated — they require
+    a YouTube Analytics connection, which is reported as not connected."""
+    svc = []
+    for name, url in [("Clips Engine", "http://127.0.0.1:8765/health"),
+                      ("Voice · OmniVoice", "http://127.0.0.1:8767/health"),
+                      ("Agents Dashboard", "http://127.0.0.1:8766/")]:
+        svc.append({"name": name, "up": _http_ok(url)})
+    agents = []
+    try:
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        for _b in _crew_from_config():
+            bot = _b["name"]; role = _b["role"]
+            counts = {s: 0 for s in ("pending", "processing", "done", "failed")}
+            for r in conn.execute("SELECT status,COUNT(*) c FROM tasks WHERE bot=? GROUP BY status", (bot,)):
+                counts[r[0]] = r[1]
+            total = sum(counts.values())
+            agents.append({"name": bot, "role": role, "counts": counts,
+                           "success_rate": round(counts["done"] / total * 100) if total else 0})
+        conn.close()
+    except Exception:
+        pass
+    videos = []
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8765/videos", timeout=4) as r:
+            vd = json.load(r)
+            videos = vd if isinstance(vd, list) else vd.get("videos", [])
+    except Exception:
+        videos = []
+    rows = [{"title": v.get("title") or v.get("video_id"), "duration": v.get("duration") or 0,
+             "clips": v.get("clip_count", 0), "status": v.get("status"),
+             "creator": v.get("creator_name") or v.get("channel_name") or "—"} for v in videos]
+    return {"services": svc, "agents": agents, "videos": rows,
+            "clips_total": sum(v.get("clip_count", 0) for v in videos),
+            "video_performance": _video_perf_summary()}
+
+
+def _video_perf_summary():
+    try:
+        perf = json.loads((HERE / "video_perf.json").read_text(encoding="utf-8"))
+    except Exception:
+        perf = {}
+    yt = perf.get("youtube") or {}
+    if yt.get("connected"):
+        return {"connected": True, "provider": "YouTube Studio (browser capture)",
+                "channel": yt.get("channel"), "last_sync": yt.get("last_sync"),
+                "metrics": yt.get("metrics", {}), "videos": yt.get("videos", []),
+                "note": "Real numbers captured from your logged-in YouTube Studio. Snapshot — re-sync to refresh."}
+    return {"connected": False, "provider": "YouTube Analytics",
+            "note": "Log in to YouTube in your browser and sync to pull real views/watch-time. View numbers are never fabricated."}
+
+
+ANALYTICS_DB = HERE / "analytics.db"
+
+
+def studio():
+    conn = sqlite3.connect(ANALYTICS_DB)
+    conn.row_factory = sqlite3.Row
+    channels = [dict(r) for r in conn.execute("SELECT * FROM channels")]
+    videos = [dict(r) for r in conn.execute("SELECT * FROM videos ORDER BY views DESC")]
+    viral = {}
+    for r in conn.execute("SELECT video_id,options FROM viral"):
+        viral[r["video_id"]] = json.loads(r["options"])
+    conn.close()
+    return {"channels": channels, "videos": videos, "viral": viral,
+            "youtube_key": bool(_yt_key())}
+
+
+def _yt_key():
+    try:
+        for line in (HERE / ".env").read_text(encoding="utf-8").splitlines():
+            if line.startswith("YOUTUBE_API_KEY="):
+                return line.split("=", 1)[1].strip()
+    except Exception:
+        pass
+    return ""
+
+
+def viral_boost(video_id, context):
+    prompt = ("You are a viral YouTube strategist for a reaction channel (GideoNatrix Reacts: GTA 6, Kai Cenat, "
+              "IShowSpeed). For the video below, write 3 high-CTR titles (curiosity-driven, honest — no fake claims), "
+              "1 short punchy caption, and 6 hashtags. Video: " + context +
+              '\nRespond with ONLY JSON: {"titles":["..","..",".."],"caption":"..","hashtags":"#.. #.."}')
+    s = _japi("POST", "/api/sessions", {"title": "viral boost"})
+    sid = (s.get("session") or {}).get("id")
+    c = _japi("POST", "/api/sessions/%s/chat" % sid, {"message": prompt})
+    reply = ((c.get("message") or {}).get("content")) or ""
+    try:
+        _japi("DELETE", "/api/sessions/%s" % sid)
+    except Exception:
+        pass
+    m = re.search(r"\{.*\}", reply, re.S)
+    try:
+        v = json.loads(m.group(0)) if m else {"titles": [reply], "caption": "", "hashtags": ""}
+    except Exception:
+        v = {"titles": [reply], "caption": "", "hashtags": ""}
+    conn = sqlite3.connect(ANALYTICS_DB)
+    conn.execute("INSERT INTO viral VALUES(?,?,?,?)",
+                 (video_id, "boost", json.dumps(v), datetime.now().isoformat(timespec="seconds")))
+    conn.commit(); conn.close()
+    return v
+
+
+def youtube_sync(channel_id):
+    key = _yt_key()
+    if not key:
+        return {"error": "Add your free YOUTUBE_API_KEY to jarvis-network/.env first."}
+    try:
+        base = "https://www.googleapis.com/youtube/v3/"
+        ch = json.load(urllib.request.urlopen(base + "channels?part=contentDetails,statistics,snippet&id="
+                                              + channel_id + "&key=" + key, timeout=20))
+        items = ch.get("items") or []
+        if not items:
+            return {"error": "Channel not found / key invalid."}
+        it = items[0]
+        uploads = it["contentDetails"]["relatedPlaylists"]["uploads"]
+        pl = json.load(urllib.request.urlopen(base + "playlistItems?part=contentDetails&playlistId="
+                                              + uploads + "&maxResults=25&key=" + key, timeout=20))
+        ids = [x["contentDetails"]["videoId"] for x in pl.get("items", [])]
+        vs = json.load(urllib.request.urlopen(base + "videos?part=statistics,snippet&id="
+                                              + ",".join(ids) + "&key=" + key, timeout=20))
+        conn = sqlite3.connect(ANALYTICS_DB)
+        now = datetime.now().isoformat(timespec="seconds")
+        cname = it["snippet"]["title"]
+        conn.execute("INSERT OR REPLACE INTO channels VALUES(?,?,?,?,?)", (channel_id, "youtube", cname, 1, now))
+        for v in vs.get("items", []):
+            vid = v["id"]; sn = v["snippet"]; st = v.get("statistics", {})
+            thumb = (sn.get("thumbnails", {}).get("high") or sn.get("thumbnails", {}).get("default") or {}).get("url", "")
+            conn.execute("INSERT OR REPLACE INTO videos VALUES(?,?,?,?,?,?,?,?,?,?)",
+                         (vid, channel_id, "youtube", sn["title"], thumb, "https://youtube.com/watch?v=" + vid,
+                          int(st.get("viewCount", 0)), int(st.get("likeCount", 0)), sn.get("publishedAt", ""), now))
+        subs = int(it.get("statistics", {}).get("subscriberCount", 0))
+        totviews = int(it.get("statistics", {}).get("viewCount", 0))
+        conn.execute("INSERT INTO snapshots VALUES(?,?,?,?,?)", (now, channel_id, totviews, None, subs))
+        conn.commit(); conn.close()
+        return {"ok": True, "channel": cname, "videos": len(ids), "subscribers": subs}
+    except Exception as e:
+        return {"error": str(e)[:200]}
+
+
+def youtube_channels():
+    conn = sqlite3.connect(ANALYTICS_DB); conn.row_factory = sqlite3.Row
+    rows = [dict(r) for r in conn.execute("SELECT * FROM channels ORDER BY name").fetchall()]
+    conn.close(); return rows
+
+
+def youtube_add_channel(cid):
+    cid = (cid or "").strip()
+    m = re.search(r"(UC[0-9A-Za-z_-]{22})", cid)
+    if m: cid = m.group(1)
+    if not cid: return {"error": "Provide a channel ID (UC...) or a channel URL."}
+    key = _yt_key()
+    if not key: return {"error": "No YouTube API key configured."}
+    try:
+        r = json.load(urllib.request.urlopen("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=" + cid + "&key=" + key, timeout=20))
+        if not r.get("items"): return {"error": "Channel not found."}
+        it = r["items"][0]; now = datetime.now().isoformat(timespec="seconds")
+        conn = sqlite3.connect(ANALYTICS_DB)
+        conn.execute("INSERT OR REPLACE INTO channels VALUES(?,?,?,?,?)", (cid, "youtube", it["snippet"]["title"], 1, now))
+        conn.commit(); conn.close()
+        return {"ok": True, "channel": it["snippet"]["title"], "sync": youtube_sync(cid)}
+    except Exception as e:
+        return {"error": str(e)[:200]}
+
+
+def youtube_remove_channel(cid):
+    conn = sqlite3.connect(ANALYTICS_DB)
+    vids = [r[0] for r in conn.execute("SELECT id FROM videos WHERE channel_id=?", (cid,)).fetchall()]
+    for v in vids: conn.execute("DELETE FROM viral WHERE video_id=?", (v,))
+    conn.execute("DELETE FROM videos WHERE channel_id=?", (cid,))
+    conn.execute("DELETE FROM snapshots WHERE channel_id=?", (cid,))
+    conn.execute("DELETE FROM channels WHERE id=?", (cid,))
+    conn.commit(); conn.close()
+    return {"ok": True, "removed": cid}
+
+
+def youtube_sync_all():
+    return {"ok": True, "results": [{"channel": ch["name"], **youtube_sync(ch["id"])} for ch in youtube_channels()]}
+
+
+_BRAIN = {"ts": 0, "notes": []}
+_BRAIN_STOP = {"the", "a", "an", "of", "in", "on", "for", "to", "and", "or", "my", "me", "i",
+               "is", "are", "was", "what", "about", "tell", "section", "folder", "notes", "note",
+               "show", "find", "search", "can", "you", "please", "jarvis", "brain", "second", "it",
+               "this", "that", "with", "from", "have", "has", "do", "does", "how", "why", "where",
+               "which", "there", "here", "some", "any", "all", "more", "most", "give", "get",
+               "want", "need", "like", "look", "see", "info", "information"}
+
+
+def brain_index(max_age=120):
+    """Cached index of every vault note: section, title, headings, body."""
+    now = time.time()
+    if _BRAIN["notes"] and now - _BRAIN["ts"] < max_age:
+        return _BRAIN["notes"]
+    notes = []
+    for p in VAULT.rglob("*.md"):
+        rel = p.relative_to(VAULT).as_posix()
+        parts = rel.split("/")
+        section = (parts[1] if parts[0] == "skills" and len(parts) > 2 else parts[0]).lower()
+        try:
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            continue
+        heads = " ".join(l.lstrip("#").strip() for l in txt.splitlines() if l.startswith("#"))[:400]
+        notes.append({"path": rel, "title": p.stem, "section": section,
+                      "folder": p.parent.relative_to(VAULT).as_posix().lower(),
+                      "heads": heads.lower(), "text": txt.lower()})
+    _BRAIN["notes"] = notes
+    _BRAIN["ts"] = now
+    return notes
+
+
+def brain_search(q, section=None, limit=6):
+    """Ranked lookup: exact section > section substring > title > folder > headings > body.
+    Scoping to the right folder/section means 'media' never drifts into email/plugins."""
+    notes = brain_index()
+    toks = [t for t in re.findall(r"[a-z0-9]+", q.lower()) if t not in _BRAIN_STOP and len(t) > 1]
+    if not toks:
+        return []
+    scored = []
+    for n in notes:
+        if section and section.lower() not in n["section"] and section.lower() not in n["folder"]:
+            continue
+        s = 0.0
+        for t in toks:
+            if t == n["section"]:
+                s += 14
+            elif t in n["section"]:
+                s += 8
+            if t in n["title"].lower():
+                s += 10
+            if t in n["folder"]:
+                s += 6
+            if t in n["heads"]:
+                s += 4
+            c = n["text"].count(t)
+            if c:
+                s += min(c, 8) * 1.2
+        if s > 0:
+            scored.append((s, n))
+    scored.sort(key=lambda x: -x[0])
+    out = []
+    for s, n in scored[:limit]:
+        snip = ""
+        for t in toks:
+            i = n["text"].find(t)
+            if i >= 0:
+                snip = n["text"][max(0, i - 60):i + 200]
+                break
+        out.append({"path": n["path"], "title": n["title"], "section": n["section"],
+                    "score": round(s, 1), "snippet": snip.strip()})
+    return out
+
+
+HERMES_HOME = Path("C:/Users/GideoNatrix/AppData/Local/hermes")
+WORKSPACE = Path("C:/Users/GideoNatrix/clips-company")
+FILE_ROOTS = {"workspace": WORKSPACE, "vault": VAULT, "home": Path("C:/Users/GideoNatrix")}
+
+PLATFORMS = [
+    {"id": "youtube", "name": "YouTube", "login": "https://studio.youtube.com", "color": "#ff4444"},
+    {"id": "tiktok", "name": "TikTok", "login": "https://www.tiktok.com/login", "color": "#25f4ee"},
+    {"id": "instagram", "name": "Instagram", "login": "https://www.instagram.com/accounts/login/", "color": "#e1306c"},
+    {"id": "kick", "name": "Kick", "login": "https://kick.com/dashboard/revenue", "color": "#53fc18"},
+    {"id": "twitch", "name": "Twitch", "login": "https://dashboard.twitch.tv/popout/revenue", "color": "#9146ff"},
+    {"id": "x", "name": "X", "login": "https://x.com/i/flow/login", "color": "#e7e9ea"},
+    {"id": "facebook", "name": "Facebook", "login": "https://www.facebook.com/login", "color": "#1877f2"},
+]
+
+
+def workflows():
+    jobs = []
+    try:
+        d = json.loads((HERMES_HOME / "cron" / "jobs.json").read_text(encoding="utf-8"))
+        for j in d.get("jobs", []):
+            jobs.append({"name": j.get("name"), "schedule": j.get("schedule_display"),
+                         "enabled": j.get("enabled"), "state": j.get("state"),
+                         "last_status": j.get("last_status"), "next_run": j.get("next_run_at"),
+                         "runs": (j.get("repeat") or {}).get("completed", 0)})
+    except Exception:
+        pass
+    pipeline = [{"stage": "Edd", "desc": "research GTA VODs + ContentRewards campaigns", "bot": "edd"},
+                {"stage": "Eddy", "desc": "edit clips (engine)", "bot": "eddy"},
+                {"stage": "Didi", "desc": "viral titles + schedule posts", "bot": "didi"},
+                {"stage": "Natrix", "desc": "orchestrate + report", "bot": "natrix"}]
+    return {"cron": jobs, "pipeline": pipeline}
+
+
+def brain_files():
+    """Full file tree for the Brain dock: every vault folder + skills categories + Main Brain (Hermes)."""
+    orbs = []
+
+    def md_files(folder, cap=150):
+        out = []
+        try:
+            for fp in sorted(folder.rglob("*.md"))[:cap]:
+                out.append({"title": fp.stem, "root": "vault",
+                            "rel": fp.relative_to(VAULT).as_posix()})
+        except Exception:
+            pass
+        return out
+
+    if VAULT.exists():
+        for d in sorted(VAULT.iterdir()):
+            if not d.is_dir() or d.name.startswith("."):
+                continue
+            if d.name == "skills":
+                for cat in sorted(d.iterdir()):
+                    if cat.is_dir():
+                        fs = md_files(cat, 100)
+                        if fs:
+                            orbs.append({"name": "skills / " + cat.name, "files": fs})
+            else:
+                fs = md_files(d)
+                if fs:
+                    orbs.append({"name": d.name, "files": fs})
+        root_notes = [{"title": fp.stem, "root": "vault", "rel": fp.name}
+                      for fp in sorted(VAULT.glob("*.md"))]
+        if root_notes:
+            orbs.insert(0, {"name": "vault root", "files": root_notes})
+
+    # Main Brain (Hermes home) — served via the 'home' file root
+    HH = HERMES_HOME
+    hrel = "AppData/Local/hermes"
+    hf = []
+    for fn in ["SOUL.md", "AGENTS.md", "config.yaml"]:
+        if (HH / fn).exists():
+            hf.append({"title": fn, "root": "home", "rel": hrel + "/" + fn})
+    for fp in sorted((HH / "memories").glob("*.md")) if (HH / "memories").exists() else []:
+        hf.append({"title": "memories / " + fp.stem, "root": "home", "rel": hrel + "/memories/" + fp.name})
+    if (HH / "plugins").exists():
+        for d in sorted((HH / "plugins").iterdir()):
+            if d.is_dir():
+                for fp in sorted(d.glob("*.md"))[:4] + sorted(d.glob("*.yaml"))[:2]:
+                    hf.append({"title": "plugins / " + d.name + " / " + fp.name, "root": "home",
+                               "rel": hrel + "/plugins/" + d.name + "/" + fp.name})
+    if (HH / "cron" / "jobs.json").exists():
+        hf.append({"title": "cron / jobs.json", "root": "home", "rel": hrel + "/cron/jobs.json"})
+    if hf:
+        orbs.append({"name": "Main Brain (Hermes)", "files": hf})
+    return orbs
+
+
+def files(root="workspace", rel=""):
+    base = FILE_ROOTS.get(root, WORKSPACE).resolve()
+    target = (base / rel).resolve()
+    if target != base and base not in target.parents:
+        return {"error": "outside root"}
+    if not target.exists():
+        return {"error": "not found"}
+    if target.is_file():
+        try:
+            txt = target.read_text(encoding="utf-8", errors="ignore")[:6000]
+        except Exception:
+            txt = "(binary or unreadable)"
+        return {"type": "file", "name": target.name, "content": txt}
+    entries = []
+    try:
+        for p in sorted(target.iterdir(), key=lambda x: (x.is_file(), x.name.lower())):
+            if p.name.startswith("."):
+                continue
+            entries.append({"name": p.name, "dir": p.is_dir(),
+                            "size": p.stat().st_size if p.is_file() else None})
+    except Exception:
+        pass
+    return {"type": "dir", "root": root, "rel": rel, "entries": entries}
+
+
+def _cfg():
+    try:
+        import yaml
+        return yaml.safe_load((HERMES_HOME / "config.yaml").read_text(encoding="utf-8")) or {}
+    except Exception:
+        return {}
+
+
+def assistant():
+    c = _cfg()
+    tts = c.get("tts") or {}
+    prov = tts.get("provider")
+    pvoice = ((tts.get("providers") or {}).get(prov) or {}).get("voice")
+    voice = c.get("voice") or {}
+    stt = c.get("stt") or {}
+    model = c.get("model") or {}
+    return {"tts_provider": prov, "tts_voice": pvoice or tts.get("voice"),
+            "auto_tts": voice.get("auto_tts"), "submit_mode": voice.get("submit_mode"),
+            "stt_provider": stt.get("provider"), "stt_model": (stt.get("local") or {}).get("model"),
+            "wake_word": (c.get("wake_word") or {}).get("enabled"),
+            "model": model.get("default"), "provider": model.get("provider")}
+
+
+def account():
+    conn = {}
+    try:
+        conn = json.loads((HERE / "connections.json").read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    model = (_cfg().get("model") or {})
+    return {"profile": {"name": "GideoNatrix", "scope": "local · Jarvis"},
+            "connected": [k for k, v in conn.items() if v],
+            "available": [k for k, v in conn.items() if not v],
+            "model": model.get("default"), "provider": model.get("provider")}
+
+
+def platforms():
+    perf = {}
+    try:
+        perf = json.loads((HERE / "video_perf.json").read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    out = []
+    for p in PLATFORMS:
+        pd = perf.get(p["id"]) or {}
+        out.append({"id": p["id"], "name": p["name"], "login": p["login"], "color": p["color"],
+                    "connected": pd.get("connected", False), "last_sync": pd.get("last_sync"),
+                    "videos": pd.get("videos", [])})
+    return {"mode": "login", "platforms": out,
+            "note": "Log in to each platform in your browser, then Sync pulls your real views and watch-time automatically. No API keys needed."}
+
+
+JARVIS_API = "http://127.0.0.1:8642"
+CONV_FILE = HERE / "jarvis-conversations.json"
+
+
+def _api_key():
+    try:
+        for line in (HERMES_HOME / ".env").read_text(encoding="utf-8").splitlines():
+            if line.startswith("API_SERVER_KEY="):
+                return line.split("=", 1)[1].strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _japi(method, path, body=None, timeout=240):
+    req = urllib.request.Request(
+        JARVIS_API + path,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": "Bearer " + _api_key(), "Content-Type": "application/json"},
+        method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def _conv_load():
+    try:
+        return json.loads(CONV_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {"active": None, "convs": [], "folders": ["General"]}
+
+
+def _conv_save(d):
+    CONV_FILE.write_text(json.dumps(d, indent=1), encoding="utf-8")
+
+
+WMO = {0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "rime fog",
+       51: "light drizzle", 53: "drizzle", 55: "dense drizzle", 61: "light rain", 63: "rain", 65: "heavy rain",
+       66: "freezing rain", 67: "heavy freezing rain", 71: "light snow", 73: "snow", 75: "heavy snow",
+       77: "snow grains", 80: "light showers", 81: "showers", 82: "violent showers", 85: "snow showers",
+       86: "heavy snow showers", 95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with heavy hail"}
+
+
+def jarvis_weather(q=""):
+    """Fast current weather via Open-Meteo (no API key). Location: named place or IP."""
+    lat = lon = None
+    city = None
+    m = re.search(r"(?:in|for|at)\s+([A-Za-z][A-Za-z\s]{1,38})", q)
+    if m:
+        place = m.group(1).strip()
+        try:
+            gurl = ("https://geocoding-api.open-meteo.com/v1/search?name=" + urllib.parse.quote(place)
+                    + "&count=1&language=en&format=json")
+            with urllib.request.urlopen(gurl, timeout=8) as r:
+                g = json.load(r)
+            res = g.get("results") or []
+            if res:
+                lat, lon = res[0]["latitude"], res[0]["longitude"]
+                city = res[0]["name"] + (", " + res[0]["country"] if res[0].get("country") else "")
+        except Exception:
+            pass
+    if lat is None:
+        # User's home city is Johannesburg (IP geolocation mis-resolves to Cape Town).
+        lat, lon, city = -26.2041, 28.0473, "Johannesburg, South Africa"
+    if lat is None:
+        return {"error": "I couldn't pin down your location — try 'weather in <city>'."}
+    try:
+        furl = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
+                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
+                "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1") % (lat, lon)
+        with urllib.request.urlopen(furl, timeout=10) as r:
+            w = json.load(r)
+        c, d = w["current"], w["daily"]
+        return {"city": city, "temp": c["temperature_2m"], "feels": c["apparent_temperature"],
+                "humidity": c["relative_humidity_2m"], "wind": c["wind_speed_10m"],
+                "condition": WMO.get(c["weather_code"], "unknown"),
+                "max": d["temperature_2m_max"][0], "min": d["temperature_2m_min"][0]}
+    except Exception as e:
+        return {"error": "Weather lookup failed: %s" % e}
+
+
+_ACTIVITY = {"steps": [], "done": True}
+
+
+def _act(msg):
+    _ACTIVITY["steps"].append(msg)
+    _ACTIVITY["done"] = False
+
+
+def jarvis_chat(message, session_id=None):
+    qtext = message if isinstance(message, str) else " ".join(
+        p.get("text", "") for p in message if isinstance(p, dict) and p.get("type") == "text")
+    _ACTIVITY["steps"] = ["Understanding your request…"]
+    _ACTIVITY["done"] = False
+    d = _conv_load()
+    # NEVER use local session IDs for gateway — they're separate namespaces.
+    # Only use provided session_id (from dashboard) or create a fresh gateway session.
+    if not session_id:
+        import time, uuid
+        unique_title = f"{qtext[:48]} (api_{int(time.time()*1000)%1000000}_{uuid.uuid4().hex[:4]})"
+        s = _japi("POST", "/api/sessions", {"title": unique_title})
+        session_id = (s.get("session") or {}).get("id")
+    # FAST PATH: weather — answer instantly from Open-Meteo, no slow model round-trip
+    if re.search(r"\bweather\b|\bforecast\b|\btemperature\b|how (hot|cold)|will it rain", qtext, re.I):
+        _act("Fetching live weather from Open-Meteo…")
+        w = jarvis_weather(qtext)
+        reply = w.get("error") or (
+            "Right now in %s: %s, %.0f°C (feels like %.0f°C). Today's high %.0f°C, low %.0f°C. "
+            "Humidity %d%%, wind %.0f km/h." % (w["city"], w["condition"], w["temp"], w["feels"],
+                                               w["max"], w["min"], w["humidity"], w["wind"]))
+        convs = d.setdefault("convs", [])
+        entry = next((c for c in convs if c["id"] == session_id), None)
+        if not entry:
+            entry = {"id": session_id, "title": qtext[:60], "folder": "General"}
+            convs.append(entry)
+        entry["preview"] = reply[:120]
+        entry["ts"] = datetime.now().isoformat(timespec="seconds")
+        d["active"] = session_id
+        _conv_save(d)
+        _ACTIVITY["done"] = True
+        return {"reply": reply, "session_id": session_id, "brain_hits": [], "fast": "weather"}
+    # Fast scoped brain retrieval: pull the right section's notes so Jarvis answers
+    # from them directly instead of searching everything (emails/plugins/etc).
+    brain_hits, send_msg = [], message
+    _act("Searching your brain for the right section…")
+    try:
+        hits = brain_search(qtext, limit=4)
+        if hits and hits[0]["score"] >= 10:
+            _act("Found %d relevant notes in '%s'" % (min(len(hits), 3), hits[0]["section"]))
+            blocks = []
+            for h in hits[:3]:
+                try:
+                    body = (VAULT / h["path"]).read_text(encoding="utf-8", errors="ignore")[:1400]
+                except Exception:
+                    body = h["snippet"]
+                blocks.append("### " + h["path"] + "\n" + body)
+                brain_hits.append(h["path"])
+            send_msg = ("You are Jarvis. Answer the user's question using ONLY the notes below — they are the "
+                        "right section of my Obsidian brain. Do not search elsewhere or invent facts. "
+                        "Be clear, concise and factual; if the notes lack the answer, say so.\n\n"
+                        + "\n\n---\n\n".join(blocks) + "\n\n---\nUser question: " + qtext + "\nAnswer:")
+    except Exception:
+        pass
+    if not brain_hits:
+        _act("No strong brain match — using the model's own knowledge")
+    _act("Thinking it through with the model…")
+    r = _japi("POST", "/api/sessions/%s/chat" % session_id, {"message": send_msg})
+    reply = ((r.get("message") or {}).get("content")) or r.get("final_response") or ""
+    _ACTIVITY["done"] = True
+    convs = d.setdefault("convs", [])
+    entry = next((c for c in convs if c["id"] == session_id), None)
+    if not entry:
+        entry = {"id": session_id, "title": qtext[:60], "folder": "General"}
+        convs.append(entry)
+    entry["preview"] = reply[:120]
+    entry["ts"] = datetime.now().isoformat(timespec="seconds")
+    d["active"] = session_id
+    _conv_save(d)
+    return {"reply": reply, "session_id": session_id, "brain_hits": brain_hits}
+
+def jarvis_history():
+    """Bidirectional sync: the gateway session store is the source of truth, so
+    Hermes desktop/CLI sessions (local-*) AND dashboard sessions (api_*) all show
+    here. Local registry only contributes folder organization."""
+    d = _conv_load()
+    folder_by_id = {c["id"]: c.get("folder", "General") for c in d.get("convs", [])}
+    title_by_id = {c["id"]: c.get("title") for c in d.get("convs", [])}
+    convs = []
+    try:
+        offset = 0
+        for _ in range(2):
+            r = _japi("GET", "/api/sessions?limit=100&offset=%d" % offset)
+            data = r.get("data", [])
+            for x in data:
+                if x.get("hidden") or x.get("is_internal_child") or x.get("source") == "cron":
+                    continue  # cron job runs are automations, not conversations (Hermes hides them)
+                sid = x.get("id"); mc = x.get("message_count", 0)
+                title = x.get("title") or title_by_id.get(sid) or (x.get("preview") or "")[:60]
+                if not title and mc == 0:
+                    continue  # skip empty stubs
+                la = x.get("last_active") or x.get("started_at")
+                try: ts = datetime.fromtimestamp(float(la)).isoformat(timespec="seconds")
+                except Exception: ts = ""
+                convs.append({"id": sid, "title": title or "(untitled)",
+                              "folder": folder_by_id.get(sid, "General"),
+                              "preview": (x.get("preview") or "")[:120], "ts": ts,
+                              "source": "dashboard" if sid.startswith("api_") else "hermes",
+                              "message_count": mc})
+            if not r.get("has_more") or not data:
+                break
+            offset += len(data)
+    except Exception:
+        convs = d.get("convs", [])
+    convs.sort(key=lambda c: c.get("ts", ""), reverse=True)
+    return {"active": d.get("active"), "convs": convs, "folders": d.get("folders", ["General"])}
+
+
+def jarvis_new():
+    d = _conv_load()
+    s = _japi("POST", "/api/sessions", {})
+    sid = (s.get("session") or {}).get("id")
+    d["active"] = sid
+    _conv_save(d)
+    return {"session_id": sid}
+
+
+def jarvis_resume(session_id):
+    d = _conv_load()
+    d["active"] = session_id
+    _conv_save(d)
+    out = []
+    try:
+        m = _japi("GET", "/api/sessions/%s/messages" % session_id)
+        msgs = m.get("messages") or m.get("data") or []
+        for x in msgs:
+            if x.get("role") in ("user", "assistant"):
+                c = x.get("content")
+                if isinstance(c, list):
+                    c = " ".join(p.get("text", "") for p in c if isinstance(p, dict))
+                out.append({"role": x.get("role"), "content": c or ""})
+    except Exception:
+        pass
+    return {"session_id": session_id, "messages": out}
+
+
+def jarvis_delete(session_id):
+    d = _conv_load()
+    try:
+        _japi("DELETE", "/api/sessions/%s" % session_id)
+    except Exception:
+        pass
+    d["convs"] = [c for c in d.get("convs", []) if c["id"] != session_id]
+    if d.get("active") == session_id:
+        d["active"] = None
+    _conv_save(d)
+    return {"ok": True}
+
+
+def jarvis_folder(session_id, folder):
+    d = _conv_load()
+    if folder and folder not in d.setdefault("folders", ["General"]):
+        d["folders"].append(folder)
+    entry = next((c for c in d.get("convs", []) if c["id"] == session_id), None)
+    if entry is None:
+        entry = {"id": session_id, "title": "", "folder": folder}
+        d.setdefault("convs", []).append(entry)
+    entry["folder"] = folder
+    _conv_save(d)
+    return {"ok": True, "folders": d["folders"]}
+
+
+def jarvis_rename(session_id, title):
+    d = _conv_load()
+    try:
+        _japi("PATCH", "/api/sessions/%s" % session_id, {"title": title})
+    except Exception:
+        pass
+    for c in d.get("convs", []):
+        if c["id"] == session_id:
+            c["title"] = title
+    _conv_save(d)
+    return {"ok": True}
+
+
+def jarvis_voice(text, voice="narrator"):
+    req = urllib.request.Request(
+        "http://127.0.0.1:8767/tts",
+        data=json.dumps({"text": text, "voice": voice}).encode(),
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def jarvis_models():
+    d = _japi("GET", "/api/model/options")
+    # Surface local Ollama models as a "Local" group (via aliases so the gateway routes to ollama)
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:11434/v1/models", timeout=5) as r:
+            local = [m["id"] for m in json.load(r).get("data", [])]
+        if local:
+            d.setdefault("providers", []).append(
+                {"name": "Local (Ollama)", "models": ["local-" + m.split(":")[0] for m in local]})
+    except Exception:
+        pass
+    return d
+
+
+def jarvis_set_model(session_id, model):
+    return _japi("POST", "/api/sessions/%s/model" % session_id, {"model": model})
+
+
+def jarvis_voices():
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8767/health", timeout=5) as r:
+            return json.load(r).get("voices", ["narrator"])
+    except Exception:
+        return ["narrator"]
+
+
+_whisper = None
+
+
+def _get_whisper():
+    global _whisper
+    if _whisper is None:
+        import os
+        try:
+            import torch
+            os.add_dll_directory(str(Path(torch.__file__).parent / "lib"))
+        except Exception:
+            pass
+        from faster_whisper import WhisperModel
+        try:
+            _whisper = WhisperModel("turbo", device="cuda", compute_type="float16")
+        except Exception:
+            _whisper = WhisperModel("turbo", device="cpu", compute_type="int8")
+    return _whisper
+
+
+def jarvis_stt(audio_bytes):
+    import tempfile
+    m = _get_whisper()
+    with tempfile.NamedTemporaryFile(suffix=".webm", delete=False) as f:
+        f.write(audio_bytes)
+        path = f.name
+    try:
+        segs, info = m.transcribe(path, language="en", vad_filter=True)
+        text = " ".join(s.text.strip() for s in segs).strip()
+    finally:
+        Path(path).unlink(missing_ok=True)
+    return {"text": text}
+
+
+class H(BaseHTTPRequestHandler):
+    def _send(self, code, body, ctype):
+        data = body.encode() if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/health":
+            self._send(200, "ok", "text/plain")
+        elif self.path.startswith("/state"):
+            self._send(200, json.dumps(snapshot()), "application/json")
+        elif self.path.split("?")[0] == "/obsidian":
+            self._send(200, json.dumps(obsidian_graph()), "application/json")
+        elif self.path.split("?")[0] == "/brain-search":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            res = brain_search(qs.get("q", [""])[0], qs.get("section", [None])[0],
+                               int(qs.get("limit", ["6"])[0]))
+            self._send(200, json.dumps({"results": res}), "application/json")
+        elif self.path.split("?")[0] == "/weather":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._send(200, json.dumps(jarvis_weather(qs.get("q", [""])[0])), "application/json")
+        elif self.path.split("?")[0] == "/jarvis-activity":
+            self._send(200, json.dumps(_ACTIVITY), "application/json")
+        elif self.path.split("?")[0] == "/studio":
+            self._send(200, json.dumps(studio()), "application/json")
+        elif self.path.split("?")[0] == "/youtube-sync":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._send(200, json.dumps(youtube_sync(qs.get("channel", ["UCdvlBTG8XsqVvC4qGfnWZoA"])[0])), "application/json")
+        elif self.path.split("?")[0] == "/youtube-channels":
+            self._send(200, json.dumps(youtube_channels()), "application/json")
+        elif self.path.split("?")[0] == "/youtube-add-channel":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._send(200, json.dumps(youtube_add_channel(qs.get("id", [""])[0])), "application/json")
+        elif self.path.split("?")[0] == "/youtube-remove-channel":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._send(200, json.dumps(youtube_remove_channel(qs.get("id", [""])[0])), "application/json")
+        elif self.path.split("?")[0] == "/youtube-sync-all":
+            self._send(200, json.dumps(youtube_sync_all()), "application/json")
+        elif self.path.split("?")[0] == "/clips-media":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            p = _safe_media_path((qs.get("path") or [""])[0])
+            ctypes = {".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+                      ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                      ".json": "application/json"}
+            if p is None or p.suffix.lower() not in ctypes:
+                self._send(404, "not found", "text/plain")
+                return
+            size = p.stat().st_size
+            start, end, partial = 0, size - 1, False
+            rng = self.headers.get("Range")
+            if rng and rng.startswith("bytes="):
+                try:
+                    a, b = rng[6:].split(",")[0].strip().split("-")
+                    if a:
+                        start = int(a); end = int(b) if b else size - 1
+                    elif b:
+                        start = max(0, size - int(b)); end = size - 1
+                    end = min(end, size - 1)
+                    partial = start > 0 or end < size - 1
+                except Exception:
+                    start, end, partial = 0, size - 1, False
+            length = end - start + 1
+            self.send_response(206 if partial else 200)
+            self.send_header("Content-Type", ctypes[p.suffix.lower()])
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(length))
+            if partial:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            with open(p, "rb") as f:
+                f.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = f.read(min(262144, remaining))
+                    if not chunk:
+                        break
+                    try:
+                        self.wfile.write(chunk)
+                    except (BrokenPipeError, ConnectionResetError):
+                        break
+                    remaining -= len(chunk)
+            return
+        elif self.path.split("?")[0] == "/bot-tasks":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._send(200, json.dumps(bot_tasks(qs.get("bot",[""])[0], qs.get("status",["done"])[0], int(qs.get("limit",["25"])[0]))), "application/json")
+        elif self.path.split("?")[0] == "/active-tasks":
+            self._send(200, json.dumps(active_tasks_map()), "application/json")
+        elif self.path.split("?")[0] == "/ck":
+            # Same-origin proxy to the Clips Kitty engine. :8765 sends no
+            # Access-Control-Allow-Origin, so a browser fetch from :8768 is
+            # blocked; proxying keeps the panel free of CORS and auth changes.
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            path = qs.get("path", ["/videos"])[0].lstrip("/")
+            if not re.match(r"^[A-Za-z0-9_\-/\.]+$", path):
+                self._send(400, json.dumps({"error": "bad path"}), "application/json"); return
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:8765/" + path, timeout=8) as r:
+                    self._send(200, r.read(), r.headers.get("content-type", "application/json"))
+            except Exception as e:
+                self._send(502, json.dumps({"error": str(e)}), "application/json")
+        elif self.path.split("?")[0] == "/system-perf":
+            self._send(200, json.dumps(system_perf()), "application/json")
+        elif self.path.split("?")[0] == "/currency":
+            self._send(200, json.dumps(currency()), "application/json")
+        elif self.path.split("?")[0] == "/currency-history":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._send(200, json.dumps(currency_history(int(qs.get("days",["30"])[0]))), "application/json")
+        elif self.path.split("?")[0] == "/bh":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            body, ct = bh_proxy(qs.get("path", ["/config"])[0])
+            self._send(200, body, ct)
+        elif self.path.split("?")[0] == "/revenue":
+            self._send(200, json.dumps(revenue_summary()), "application/json")
+        elif self.path.split("?")[0] == "/session-stream":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            self._send(200, json.dumps(session_stream(qs.get("session_id",[""])[0], int(qs.get("limit",["50"])[0]))), "application/json")
+        elif self.path.split("?")[0] == "/session-activity":
+            self._send(200, json.dumps(session_activity()), "application/json")
+        elif self.path.split("?")[0] == "/work":
+            self._send(200, json.dumps(work_mode()), "application/json")
+        elif self.path.startswith("/bots"):
+            self._send(200, json.dumps(bots_office()), "application/json")
+        elif self.path.startswith("/analytics"):
+            self._send(200, json.dumps(analytics()), "application/json")
+        elif self.path.startswith("/workflows"):
+            self._send(200, json.dumps(workflows()), "application/json")
+        elif self.path.split("?")[0] == "/brain-files":
+            self._send(200, json.dumps(brain_files()), "application/json")
+        elif self.path.startswith("/files"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            self._send(200, json.dumps(files(q.get("root", ["workspace"])[0], q.get("rel", [""])[0])), "application/json")
+        elif self.path.startswith("/assistant"):
+            self._send(200, json.dumps(assistant()), "application/json")
+        elif self.path.startswith("/account"):
+            self._send(200, json.dumps(account()), "application/json")
+        elif self.path.startswith("/platforms"):
+            self._send(200, json.dumps(platforms()), "application/json")
+        elif self.path.startswith("/jarvis-history"):
+            self._send(200, json.dumps(jarvis_history()), "application/json")
+        elif self.path.startswith("/jarvis-resume"):
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            self._send(200, json.dumps(jarvis_resume(q.get("session_id", [""])[0])), "application/json")
+        elif self.path.startswith("/jarvis-models"):
+            self._send(200, json.dumps(jarvis_models()), "application/json")
+        elif self.path.startswith("/jarvis-voices"):
+            self._send(200, json.dumps(jarvis_voices()), "application/json")
+        raw = self.path.split("?")[0]
+        if raw in ("/", "/index.html", "/app.html"):
+            self._send(200, HTML.read_text(encoding="utf-8"), "text/html; charset=utf-8")
+            return
+        p = raw.lstrip("/")
+        ext = Path(p).suffix.lower()
+        if ext in STATIC_TYPES:
+            f = (HERE / p).resolve()
+            try:
+                f.relative_to(HERE)
+            except ValueError:
+                self._send(404, "not found", "text/plain")
+                return
+            if not f.is_file():
+                self._send(404, "not found", "text/plain")
+                return
+            self._send(200, f.read_bytes(), STATIC_TYPES[ext])
+            return
+        self._send(404, "not found", "text/plain")
+
+    def do_POST(self):
+        if self.path.split("?")[0] == "/open-folder":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            b = json.loads(self.rfile.read(n) or b"{}")
+            p = _safe_media_path(b.get("path", ""))
+            if p is None:
+                self._send(400, json.dumps({"error": "path missing or outside allowed folders"}), "application/json")
+                return
+            folder = p if p.is_dir() else p.parent
+            subprocess.Popen(["explorer", str(folder)])
+            self._send(200, json.dumps({"ok": True, "opened": str(folder)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/bots-clear":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            b = json.loads(self.rfile.read(n) or b"{}")
+            self._send(200, json.dumps(clear_bot_tasks(b.get("bot", "all"))), "application/json")
+            return
+        if self.path.split("?")[0] == "/revenue-add":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            b = json.loads(self.rfile.read(n) or b"{}")
+            self._send(200, json.dumps(revenue_add(b.get("platform","Other"), b.get("amount",0), b.get("date"), b.get("source",""), b.get("note",""), b.get("status","paid"), b.get("currency","USD"))), "application/json")
+            return
+        if self.path.split("?")[0] == "/revenue-delete":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            b = json.loads(self.rfile.read(n) or b"{}")
+            self._send(200, json.dumps(revenue_delete(b.get("id"))), "application/json")
+            return
+        if self.path.split("?")[0] == "/ed-state":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            body = json.loads(self.rfile.read(n) or b"{}")
+            self._send(200, json.dumps(ed_state_write(body.get("state","idle"))), "application/json")
+            return
+        p = self.path.split("?")[0]
+        ln = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(ln)
+        if p == "/jarvis-stt":
+            try:
+                self._send(200, json.dumps(jarvis_stt(raw)), "application/json")
+            except Exception as e:
+                self._send(502, json.dumps({"error": str(e)}), "application/json")
+            return
+        try:
+            body = json.loads(raw or b"{}")
+        except Exception:
+            body = {}
+        try:
+            if p == "/jarvis-chat":
+                self._send(200, json.dumps(jarvis_chat(body.get("message", ""), body.get("session_id"))), "application/json")
+            elif p == "/jarvis-new":
+                self._send(200, json.dumps(jarvis_new()), "application/json")
+            elif p == "/jarvis-delete":
+                self._send(200, json.dumps(jarvis_delete(body.get("session_id", ""))), "application/json")
+            elif p == "/jarvis-folder":
+                self._send(200, json.dumps(jarvis_folder(body.get("session_id", ""), body.get("folder", ""))), "application/json")
+            elif p == "/jarvis-rename":
+                self._send(200, json.dumps(jarvis_rename(body.get("session_id", ""), body.get("title", ""))), "application/json")
+            elif p == "/jarvis-voice":
+                self._send(200, jarvis_voice(body.get("text", ""), body.get("voice", "narrator")), "audio/wav")
+            elif p == "/jarvis-model":
+                self._send(200, json.dumps(jarvis_set_model(body.get("session_id", ""), body.get("model", ""))), "application/json")
+            elif p == "/viral-boost":
+                self._send(200, json.dumps(viral_boost(body.get("video_id", ""), body.get("context", ""))), "application/json")
+            else:
+                self._send(404, "not found", "text/plain")
+        except Exception as e:
+            self._send(502, json.dumps({"error": str(e)}), "application/json")
+
+    def log_message(self, *a):
+        pass
+
+
+if __name__ == "__main__":
+    print("[jarvis-network] serving on http://127.0.0.1:8768", flush=True)
+    import threading
+    threading.Thread(target=_get_whisper, daemon=True).start()  # pre-warm local Whisper so the mic is fast
+    ThreadingHTTPServer(("127.0.0.1", 8768), H).serve_forever()

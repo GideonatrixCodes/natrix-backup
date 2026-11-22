@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' http://127.0.0.1:8765 ws://127.0.0.1:8765; media-src http://127.0.0.1:8765; img-src 'self' data: http://127.0.0.1:8765; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Clips Kitty</title>
+    <script type="module" crossorigin src="./assets/index-BG0ZsgB3.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DAcNwO4E.css">
+  <style>
+/* narrow-pane guard: let the videos table scroll instead of overflowing */
+@media (max-width: 640px) {
+  table.w-full { display: block; overflow-x: auto; white-space: nowrap; }
+}
+</style>
+</head>
+  <body>
+    <div id="root"></div>
+
+  </body>
+</html>

@@ -1,0 +1,85 @@
+{
+ "active": "api_1795168579_0d1faad5",
+ "convs": [
+  {
+   "id": "api_1795134811_e6a0af38",
+   "title": "tell me about the media section in my brain",
+   "folder": "General",
+   "preview": "The notes show your media section holding two files:\n\nDESCRIPTION.md \u2014 defines the section as skills for media content: ",
+   "ts": "2026-11-20T02:44:17"
+  },
+  {
+   "id": "api_1795155708_24c97322",
+   "title": "yo",
+   "folder": "General",
+   "preview": "Hey.",
+   "ts": "2026-11-20T08:21:58"
+  },
+  {
+   "id": "api_1795155730_b5fb3c6d",
+   "title": "hi Jarvis",
+   "folder": "General",
+   "preview": "Model 'qwen/qwen3.8-max-0902' isn't available on custom. Pick a different model with /model (or `hermes model` in a term",
+   "ts": "2026-11-20T08:22:48"
+  },
+  {
+   "id": "api_1795155816_11af2d0f",
+   "title": "yo",
+   "folder": "General",
+   "preview": "yo",
+   "ts": "2026-11-20T08:23:48"
+  },
+  {
+   "id": "api_1795155837_7e8db365",
+   "title": "hello",
+   "folder": "General",
+   "preview": "Hey. What are we building today?",
+   "ts": "2026-11-20T08:24:08"
+  },
+  {
+   "id": "api_1795156001_71545498",
+   "title": "test",
+   "folder": "General",
+   "preview": "Your notes cover testing through the TDD skill. The essentials: write the test first, watch it fail, then write minimal ",
+   "ts": "2026-11-20T08:27:19"
+  },
+  {
+   "id": "api_1795156073_8f3d58b8",
+   "title": "what is tdd?",
+   "folder": "General",
+   "preview": "TDD (Test-Driven Development) is a workflow where you write the test first, watch it fail, then write minimal code to ma",
+   "ts": "2026-11-20T08:28:33"
+  },
+  {
+   "id": "api_1795156128_06f7eee7",
+   "title": "hi",
+   "folder": "General",
+   "preview": "Hi there. Quick heads-up: the notes you pasted are reference material for infographic design \u2014 the tree-branching and hi",
+   "ts": "2026-11-20T08:29:17"
+  },
+  {
+   "id": "api_1795157086_2ad90367",
+   "title": "hi buddy",
+   "folder": "General",
+   "preview": "Hey buddy. Your notes cover infographic layouts and styles \u2014 tree-branching, hierarchical-layers, and bold-graphic \u2014 but",
+   "ts": "2026-11-20T08:44:58"
+  },
+  {
+   "id": "api_1795160428_a185277a",
+   "title": "hi buddy",
+   "folder": "General",
+   "preview": "The notes you pasted don't cover this \u2014 they're about the dashboard, citations, and the humanizer skill \u2014 so there's not",
+   "ts": "2026-11-20T09:42:34"
+  },
+  {
+   "id": "api_1795168119_fb4284ca",
+   "title": "You'll need Shakespeare.",
+   "folder": "General",
+   "preview": "The notes you gave me don't mention Shakespeare anywhere \u2014 they cover Blender via MCP, Meshy 3D generation, and REA cras",
+   "ts": "2026-11-20T11:49:16"
+  }
+ ],
+ "folders": [
+  "General"
+ ]
+}

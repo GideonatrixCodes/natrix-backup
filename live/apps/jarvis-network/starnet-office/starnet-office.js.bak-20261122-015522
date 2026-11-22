@@ -1,0 +1,1089 @@
+/* starnet-office.js — standalone, dependency-free canvas renderer for the
+ * GideoNatrix "Agents Office" view.
+ *
+ * Extracted from StarNet (https://github.com/androoAGI — (c) Andrew Sims).
+ * Engine logic re-implemented from source study of:
+ *   frontend/app/world.js        (gait, direction bucketing, scene order)
+ *   frontend/app/worldmodel.js   (TILE=12, FLOOR_STYLES, FLOOR_MATERIALS, station schema)
+ *   frontend/app/stationbake.js  (bake palette: wallTop/wallFace/hullC/wallCap, pad/NFACE/FACEW)
+ *   frontend/js/assets.js        (pose state machine, frame timing, foot anchoring, recolor intent)
+ *   frontend/app/propsprites.js  (CATALOG footprints; TILE=12)
+ * See BUILD_REPORT.md for file:line citations.
+ *
+ * ART LICENSE NOTICE: StarNet's MIT license covers CODE ONLY. The station
+ * artwork and sprites are owned by Andrew Sims and are NOT licensed with the
+ * code (README.md "License", NOTICE.md "StarNet's own name and artwork").
+ * The PNGs under assets/ are copied verbatim for private/local use pending
+ * the author's permission; do not redistribute them publicly without it.
+ *
+ * API:
+ *   initOffice(canvas, opts) -> Promise<Office>
+ *   opts: {
+ *     base: '.',                  // root that contains roster.json / level.json / props.json / assets/
+ *     agents: [{id,name,accent,color}],
+ *     assignments: {agentId: characterId},
+ *     level: object|null,         // inline level doc (else fetched from base/level.json)
+ *     zoom: null,                 // null = fit-to-canvas; number = fixed world->css px scale
+ *     maxZoom: 3,
+ *     recolor: true,              // selective visor/eye accent recolor (assets.js intent)
+ *     nameplates: true,
+ *     wander: true,               // autonomous idle/walk/sit behaviour
+ *     onOpenApp: null,            // fn(appKind, prop, body) — desk click; default: parent.openWin(kind)
+ *     desksUrl: 'bot-desks.json', // bot -> {seat:"type@x,y", work:"type@x,y", app:openWinKind}
+ *     gesturePeriod: 5400000,     // ms between idle stretches (assets.js: 90 min)
+ *     seed: 1337
+ *   }
+ *   Office: { setAgents, setAssignments, setAccent, debug, destroy, ready }
+ */
+(function (global) {
+  'use strict';
+
+  /* ---- constants grounded in the source ---- */
+  var TILE = 12;            // worldmodel.js:93  const TILE = 12
+  var PAD = 7;              // stationbake.js:32 const pad = 7
+  var NFACE = 9;            // stationbake.js:33 NFACE = 9 (north wall face height)
+  var FACEW = 4;            // stationbake.js:33 FACEW = 4 (side cap width)
+  var WALL_TOP = '#4a463a'; // stationbake.js:36
+  var WALL_FACE = '#2b2820';// stationbake.js:36
+  var HULL_C = '#191712';   // stationbake.js:36
+  var WALL_CAP = '#7c7258'; // stationbake.js:38
+  var ACCEL = 150;          // world.js:478 world units/s^2
+  var TURN_RATE = 9;        // world.js:474 rad/s facing slew ceiling
+  var TURN_ACCEL = 55;      // assets.js:421 rad/s^2 render-facing accel
+  var DIR8_HYST = 0.10;     // assets.js:424 sector hysteresis (rad)
+  var CREW_SPEED = 28;      // world.js:3472 crew pace (hero is 34, world.js:6861)
+  var CYCLE_PER_HEIGHT = 0.56; // assets.js:116 stride fallback
+  var DEFAULT_FOOT = 23;    // assets.js:76
+  var GROUND_BITE = -0.25;  // assets.js:695 (review sets)
+
+  /* worldmodel.js:233-290 FLOOR_STYLES (base colours) */
+  var FLOOR_STYLES = {
+    hull:'#3a3b41', corridor:'#31333a', cobalt:'#2b3340', rust:'#3a302a', sterile:'#34383a',
+    crimson:'#3a2b2b', verdant:'#2c3a2e', ember:'#402a1c', amber:'#3c3420', moss:'#34391f',
+    teal:'#213a3c', indigo:'#282a48', violet:'#332941', orchid:'#3e2a3a', walnut:'#3b2b20',
+    oak:'#46372a', ash:'#3a3630', fern:'#2a3f24', meadow:'#374024', bone:'#e7e3d9',
+    white:'#f2f0ea', onyx:'#0e0e12', royal:'#252a6a', sapphire:'#153c6a', plum:'#45205e',
+    magenta:'#5e1c52', jade:'#114a48', oxblood:'#561a1f', copper:'#5c3118', honey:'#5b4018',
+    concrete:'#8c8a84', limestone:'#b8b1a3'
+  };
+  /* worldmodel.js:300-335 FLOOR_MATERIALS pitch (plate/plank cell, tiles) */
+  var FLOOR_PITCH = {
+    spine:[4,3], alloy:[4,3], plate:[2,2], panel:[4,1], tile:[2,2], tread:[2,2], soft:[3,2],
+    grate:[1,1], hex:[1,1], plank:[5,1], turf:[1,1], diamond:[1,1], resin:[4,4], ceramic:[3,3],
+    cargo:[3,2], runner:[2,2], treadway:[3,2], meshway:[3,3], basalt:[3,2], parquet:[3,3],
+    rubber:[2,2], slotted:[3,2], terrazzo:[4,4], octile:[2,2], flightdeck:[2,2], lunar:[4,2],
+    maggrid:[2,2], habitat:[2,2]
+  };
+  /* assets.js:406-409 DIR8_A */
+  var DIR8_A = { east:0, 'south-east':Math.PI/4, south:Math.PI/2, 'south-west':3*Math.PI/4,
+    west:Math.PI, 'north-west':-3*Math.PI/4, north:-Math.PI/2, 'north-east':-Math.PI/4 };
+  var DIR4_A = { east:0, south:Math.PI/2, west:Math.PI, north:-Math.PI/2 }; // world.js:473
+
+  /* ---- small utils ---- */
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function hash2(x,y){var h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0;return (h^(h>>>16))>>>0;}
+  function ang(a){return Math.atan2(Math.sin(a),Math.cos(a));}
+  function hexToHsl(hex){
+    var n=parseInt(hex.slice(1),16),r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255;
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b),h=0,s=0,l=(mx+mn)/2;
+    if(mx!==mn){var d=mx-mn;s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+      if(mx===r)h=((g-b)/d+(g<b?6:0))*60;else if(mx===g)h=((b-r)/d+2)*60;else h=((r-g)/d+4)*60;}
+    return {h:h,s:s,l:l};
+  }
+  function hslToRgb(h,s,l){h=((h%360)+360)%360/360;var r,g,b;
+    if(s===0){r=g=b=l;}else{
+      var q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;
+      var f=function(t){if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p;};
+      r=f(h+1/3);g=f(h);b=f(h-1/3);}
+    return [Math.round(r*255),Math.round(g*255),Math.round(b*255)];
+  }
+  function shade(hex,f){ // U.shade-style lerp toward white (f>0) / black (f<0)
+    var n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,t=f>0?255:0,a=Math.abs(f);
+    return 'rgb('+Math.round(r+(t-r)*a)+','+Math.round(g+(t-g)*a)+','+Math.round(b+(t-b)*a)+')';
+  }
+  function loadImage(url){return new Promise(function(res){var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=url;});}
+
+  /* ---- the office ---- */
+  function initOffice(canvas, opts){
+    opts = opts || {};
+    var base = (opts.base || '.').replace(/\/+$/,'');
+    var rng = mulberry32(opts.seed != null ? opts.seed : 1337);
+    var ctx = canvas.getContext('2d');
+    var destroyed = false, raf = 0;
+    var roster = null, level = null, propCatalog = null, botDesks = {};
+    var charsById = {}, propsById = {};
+    var imgCache = {}, tintCache = {}, padCache = new WeakMap();
+    var setJobs = {}, loadedSets = {};
+    var bodies = [], agents = [], assignments = {};
+    var geo = null, baseCv = null, lightCv = null, starsCv = null;
+    var propImgs = {}, lamps = [];
+    var cam = { scale: 2, panX: 0, panY: 0 };
+    var lastT = 0;
+
+    function url(p){ return base + '/' + p; }
+
+    /* ---------- geometry ---------- */
+    function buildGeo(){
+      var rooms = level.order.map(function(id){ return level.rooms[id]; });
+      var floor = {}, minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+      rooms.forEach(function(rm){
+        rm.rects.forEach(function(rc){
+          minX=Math.min(minX,rc.x1);minY=Math.min(minY,rc.y1);maxX=Math.max(maxX,rc.x2);maxY=Math.max(maxY,rc.y2);
+          for(var y=rc.y1;y<=rc.y2;y++)for(var x=rc.x1;x<=rc.x2;x++)floor[x+','+y]=rm;
+        });
+      });
+      var blocked = {};
+      (level.props||[]).forEach(function(p){
+        var def = propsById[p.t]; if(!def) return;
+        if(def.blocks && !def.flat){
+          for(var y=p.y;y<p.y+p.h;y++)for(var x=p.x;x<p.x+p.w;x++)blocked[x+','+y]=p;
+        }
+      });
+      var walk = {};
+      Object.keys(floor).forEach(function(k){ if(!blocked[k]) walk[k]=true; });
+      geo = { rooms:rooms, floor:floor, blocked:blocked, walk:walk,
+        minX:minX,minY:minY,maxX:maxX,maxY:maxY,
+        W:(maxX-minX+1)*TILE+PAD*2, H:(maxY-minY+1)*TILE+PAD*2,
+        ox:-minX*TILE+PAD, oy:-minY*TILE+PAD };
+      // lamp positions: room centre + quarter points (rooms only, not corridors)
+      lamps = [];
+      rooms.forEach(function(rm){
+        if(rm.kind==='corridor') return;
+        var rc=rm.rects[0];
+        var cx=(rc.x1+rc.x2+1)/2*TILE+geo.ox, cy=(rc.y1+rc.y2+1)/2*TILE+geo.oy;
+        var rw=(rc.x2-rc.x1+1)*TILE, rh=(rc.y2-rc.y1+1)*TILE;
+        lamps.push({x:cx,y:cy,r:Math.max(rw,rh)*0.75});
+        if(rw>140) lamps.push({x:cx-rw*0.28,y:cy,r:rw*0.45});
+        if(rw>140) lamps.push({x:cx+rw*0.28,y:cy,r:rw*0.45});
+      });
+    }
+    function tileAt(x,y){ return geo.floor[Math.floor(x/TILE-geo.ox/TILE+0.5)+','+Math.floor(y/TILE-geo.oy/TILE+0.5)]; }
+    function isWalk(tx,ty){ return !!geo.walk[tx+','+ty]; }
+    function bfs(sx,sy,tx,ty){
+      if(!isWalk(tx,ty)) return null;
+      var q=[[sx,sy]], prev={}, seen={}, k0=sx+','+sy; seen[k0]=true;
+      var D=[[1,0],[-1,0],[0,1],[0,-1]];
+      while(q.length){
+        var c=q.shift(), cx=c[0], cy=c[1];
+        if(cx===tx&&cy===ty){
+          var path=[], k=tx+','+ty;
+          while(k!==k0){ var p=k.split(','); path.unshift([+p[0],+p[1]]); k=prev[k]; }
+          return path;
+        }
+        for(var i=0;i<4;i++){
+          var nx=cx+D[i][0], ny=cy+D[i][1], nk=nx+','+ny;
+          if(isWalk(nx,ny)&&!seen[nk]){ seen[nk]=true; prev[nk]=cx+','+cy; q.push([nx,ny]); }
+        }
+      }
+      return null;
+    }
+
+    /* ---------- prop placement: walk map, validation, persistence ---------- */
+    function rebuildWalk(){
+      var blocked={};
+      (level.props||[]).forEach(function(p){
+        var def=propsById[p.t]; if(!def) return;
+        if(def.blocks && !def.flat){
+          for(var y=p.y;y<p.y+p.h;y++)for(var x=p.x;x<p.x+p.w;x++)blocked[x+','+y]=true;
+        }
+      });
+      geo.blocked=blocked;
+      var walk={};
+      Object.keys(geo.floor).forEach(function(k){ if(!blocked[k]) walk[k]=true; });
+      geo.walk=walk;
+    }
+    function propFootprint(p){ return {x1:p.x, y1:p.y, x2:p.x+p.w-1, y2:p.y+p.h-1}; }
+    function footprintsOverlap(a,b){
+      return a.x1<=b.x2 && a.x2>=b.x1 && a.y1<=b.y2 && a.y2>=b.y1;
+    }
+    /* A candidate placement is valid when: every footprint tile is floor, it does
+     * not overlap another solid prop, it does not seal a spawn, and every spawn
+     * still reaches every other spawn (flood fill over the walk map). */
+    function propValid(p){
+      var f=propFootprint(p), x, y, i;
+      for(y=f.y1;y<=f.y2;y++)for(x=f.x1;x<=f.x2;x++) if(!geo.floor[x+','+y]) return false;
+      for(i=0;i<level.props.length;i++){
+        var q=level.props[i]; if(q===p) continue;
+        var qd=propsById[q.t]; if(!qd||!qd.blocks||qd.flat) continue;
+        if(footprintsOverlap(f, propFootprint(q))) return false;
+      }
+      var sp=level.spawns||[];
+      for(i=0;i<sp.length;i++)
+        if(sp[i].x>=f.x1&&sp[i].x<=f.x2&&sp[i].y>=f.y1&&sp[i].y<=f.y2) return false;
+      if(sp.length>1){
+        var blocked={}, D=[[1,0],[-1,0],[0,1],[0,-1]];
+        (level.props||[]).forEach(function(q2){
+          var qd2=propsById[q2.t]; if(!qd2||!qd2.blocks||qd2.flat) return;
+          for(var yy=q2.y;yy<q2.y+q2.h;yy++)for(var xx=q2.x;xx<q2.x+q2.w;xx++)blocked[xx+','+yy]=true;
+        });
+        var walk={}, seen={};
+        Object.keys(geo.floor).forEach(function(k){ if(!blocked[k]) walk[k]=true; });
+        var stack=[{x:sp[0].x,y:sp[0].y}]; seen[sp[0].x+','+sp[0].y]=true;
+        while(stack.length){
+          var c=stack.pop();
+          for(var d=0;d<4;d++){
+            var nx=c.x+D[d][0], ny=c.y+D[d][1], k=nx+','+ny;
+            if(walk[k]&&!seen[k]){ seen[k]=true; stack.push({x:nx,y:ny}); }
+          }
+        }
+        for(i=1;i<sp.length;i++) if(!seen[sp[i].x+','+sp[i].y]) return false;
+      }
+      return true;
+    }
+    var PROP_LS='starnetOffice.props.v1';
+    function loadPropOverrides(){
+      (level.props||[]).forEach(function(p,i){ p._id='p'+i; });
+      try{
+        var raw=global.localStorage.getItem(PROP_LS); if(!raw) return;
+        var map=JSON.parse(raw)||{};
+        (level.props||[]).forEach(function(p){
+          var o=map[p._id];
+          if(o&&typeof o.x==='number'&&typeof o.y==='number'){ p.x=o.x; p.y=o.y; }
+        });
+      }catch(e){}
+    }
+    function savePropOverride(p){
+      try{
+        var map={}, raw=global.localStorage.getItem(PROP_LS);
+        if(raw) map=JSON.parse(raw)||{};
+        map[p._id]={x:p.x,y:p.y};
+        global.localStorage.setItem(PROP_LS, JSON.stringify(map));
+      }catch(e){}
+    }
+
+    /* ---------- per-frame item buffers (perf: no per-frame allocation) ---------- */
+    var frameItems=[], propItems=[], itemCmp=function(a,b){return a.y-b.y;};
+    function rebuildPropItems(){
+      propItems.length=0;
+      (level.props||[]).forEach(function(p){
+        var def=propsById[p.t]; if(!def||def.flat) return;
+        propItems.push({y:(p.y+p.h)*TILE+geo.oy, kind:'prop', p:p});
+      });
+      propItems.sort(itemCmp);
+    }
+
+    /* ---------- bake (floors + walls + hull + light pools) ---------- */
+    function bake(){
+      baseCv = document.createElement('canvas'); baseCv.width=geo.W; baseCv.height=geo.H;
+      var g = baseCv.getContext('2d');
+      g.imageSmoothingEnabled=false;
+      // hull skirt under every room (stationbake hullC extrusion, simplified)
+      geo.rooms.forEach(function(rm){
+        rm.rects.forEach(function(rc){
+          var x=rc.x1*TILE+geo.ox, y=rc.y1*TILE+geo.oy, w=(rc.x2-rc.x1+1)*TILE, h=(rc.y2-rc.y1+1)*TILE;
+          g.fillStyle=HULL_C; g.fillRect(x-5,y-5,w+10,h+10);
+          g.fillStyle=shade(HULL_C,0.06); g.fillRect(x-5,y-5,w+10,2);
+        });
+      });
+      // floors
+      geo.rooms.forEach(function(rm){
+        var baseCol = FLOOR_STYLES[rm.floorStyle] || FLOOR_STYLES.hull;
+        var pitch = FLOOR_PITCH[rm.floorMat] || [4,3];
+        rm.rects.forEach(function(rc){
+          for(var ty=rc.y1;ty<=rc.y2;ty++)for(var tx=rc.x1;tx<=rc.x2;tx++){
+            var x=tx*TILE+geo.ox, y=ty*TILE+geo.oy;
+            var hv=hash2(tx,ty);
+            var tone=((hv%7)-3)*0.008;
+            g.fillStyle=shade(baseCol,tone);
+            g.fillRect(x,y,TILE,TILE);
+            // plate seams on the material pitch
+            var seam=shade(baseCol,-0.34), hi=shade(baseCol,0.10);
+            if((tx-rc.x1)%pitch[0]===0){ g.fillStyle=seam; g.fillRect(x,y,1,TILE); g.fillStyle=hi; g.fillRect(x+1,y,1,TILE); }
+            if((ty-rc.y1)%pitch[1]===0){ g.fillStyle=seam; g.fillRect(x,y,TILE,1); g.fillStyle=hi; g.fillRect(x,y+1,TILE,1); }
+            // rivets at plate corners
+            if((tx-rc.x1)%pitch[0]===0&&(ty-rc.y1)%pitch[1]===0){
+              g.fillStyle=shade(baseCol,0.22); g.fillRect(x+2,y+2,1,1);
+              g.fillStyle=shade(baseCol,-0.4); g.fillRect(x+2,y+3,1,1);
+            }
+            // sparse wear specks (deterministic)
+            if(hv%11===0){ g.fillStyle=shade(baseCol,-0.12); g.fillRect(x+3+(hv%6),y+4+((hv>>>5)%5),2,1); }
+            if(rm.floorMat==='plank'&&((ty-rc.y1)%pitch[1]===0)){ // wood grain
+              g.fillStyle=shade(baseCol,-0.10); g.fillRect(x+2+((hv>>>3)%4),y+5+((hv>>>7)%4),5,1);
+            }
+          }
+        });
+      });
+      // walls: an edge tile gets a wall unless the neighbour tile is also floor (doorway)
+      geo.rooms.forEach(function(rm){
+        var wallCol = FLOOR_STYLES[rm.wallStyle || (rm.kind==='corridor'?'hull':rm.floorStyle)] || WALL_FACE;
+        var face = shade(wallCol,-0.42), cap = WALL_CAP;
+        rm.rects.forEach(function(rc){
+          for(var tx=rc.x1;tx<=rc.x2;tx++){
+            var x=tx*TILE+geo.ox;
+            // north edge: tall face + lit cap
+            if(!geo.floor[tx+','+(rc.y1-1)]){
+              var y=rc.y1*TILE+geo.oy;
+              g.fillStyle=face; g.fillRect(x,y-NFACE,TILE,NFACE);
+              g.fillStyle=shade(wallCol,-0.2); g.fillRect(x,y-NFACE,TILE,2);
+              g.fillStyle=cap; g.fillRect(x,y-NFACE,TILE,1);
+              g.fillStyle=shade(face,-0.3); g.fillRect(x,y-2,TILE,2); // floor-contact seam
+            }
+            // south edge: low curb
+            if(!geo.floor[tx+','+(rc.y2+1)]){
+              var y2=(rc.y2+1)*TILE+geo.oy;
+              g.fillStyle=shade(face,-0.15); g.fillRect(x,y2-3,TILE,3);
+              g.fillStyle=shade(wallCol,0.05); g.fillRect(x,y2-3,TILE,1);
+            }
+          }
+          for(var ty=rc.y1;ty<=rc.y2;ty++){
+            var y=ty*TILE+geo.oy;
+            if(!geo.floor[(rc.x1-1)+','+ty]){
+              var x1=rc.x1*TILE+geo.ox;
+              g.fillStyle=shade(face,-0.1); g.fillRect(x1-FACEW,y,FACEW,TILE);
+              g.fillStyle=shade(wallCol,0.04); g.fillRect(x1-FACEW,y,1,TILE);
+            }
+            if(!geo.floor[(rc.x2+1)+','+ty]){
+              var x2=(rc.x2+1)*TILE+geo.ox;
+              g.fillStyle=shade(face,-0.18); g.fillRect(x2,y,FACEW,TILE);
+              g.fillStyle=shade(wallCol,-0.05); g.fillRect(x2+FACEW-1,y,1,TILE);
+            }
+          }
+        });
+      });
+      // flat decals (rugs) baked into the floor pass — world.js isFlatProp renders under bodies
+      (level.props||[]).forEach(function(p){
+        var def=propsById[p.t]; if(!def||!def.flat) return;
+        var im=propImgs[p.t]; if(!im) return;
+        var dw=im.width/4, dh=im.height/4; // furniture art is authored at 4x tile scale
+        var cx=(p.x+p.w/2)*TILE+geo.ox, by=(p.y+p.h)*TILE+geo.oy;
+        g.drawImage(im, cx-dw/2, by-dh, dw, dh);
+      });
+      // warm light pools on the deck (additive, subtle)
+      g.globalCompositeOperation='lighter';
+      lamps.forEach(function(L){
+        var gr=g.createRadialGradient(L.x,L.y,4,L.x,L.y,L.r);
+        gr.addColorStop(0,'rgba(255,190,110,0.10)');
+        gr.addColorStop(0.6,'rgba(255,170,90,0.045)');
+        gr.addColorStop(1,'rgba(255,170,90,0)');
+        g.fillStyle=gr; g.fillRect(L.x-L.r,L.y-L.r,L.r*2,L.r*2);
+      });
+      g.globalCompositeOperation='source-over';
+      // darkness overlay with pools carved out (stationbake lightCv concept)
+      lightCv=document.createElement('canvas'); lightCv.width=geo.W; lightCv.height=geo.H;
+      var lg=lightCv.getContext('2d');
+      lg.fillStyle='rgba(7,5,3,0.40)'; lg.fillRect(0,0,geo.W,geo.H);
+      lg.globalCompositeOperation='destination-out';
+      lamps.forEach(function(L){
+        var gr=lg.createRadialGradient(L.x,L.y,2,L.x,L.y,L.r);
+        gr.addColorStop(0,'rgba(0,0,0,0.85)');
+        gr.addColorStop(0.55,'rgba(0,0,0,0.5)');
+        gr.addColorStop(1,'rgba(0,0,0,0)');
+        lg.fillStyle=gr; lg.fillRect(L.x-L.r,L.y-L.r,L.r*2,L.r*2);
+      });
+      lg.globalCompositeOperation='source-over';
+      // merge the darkness overlay into the static bake — one less full-canvas
+      // blit per frame (was: stars + base + light = 3 full-canvas drawImages).
+      g.drawImage(lightCv,0,0);
+      lightCv=null;
+      rebuildPropItems();
+    }
+
+    /* ---------- sprite loading + recolor ---------- */
+    function loadSet(charId){
+      if(setJobs[charId]) return setJobs[charId];
+      var ch=charsById[charId]; if(!ch) return Promise.resolve(false);
+      var jobs=[];
+      Object.keys(ch.tracks).forEach(function(t){
+        Object.keys(ch.tracks[t]).forEach(function(d){
+          ch.tracks[t][d].forEach(function(p){
+            if(imgCache[p]!==undefined) return;
+            imgCache[p]=null;
+            jobs.push(loadImage(url(p)).then(function(im){ imgCache[p]=im; }));
+          });
+        });
+      });
+      setJobs[charId]=Promise.all(jobs).then(function(){ loadedSets[charId]=true; return true; });
+      return setJobs[charId];
+    }
+    /* Selective visor recolor — mirrors the assets.js design intent (js/assets.js:19-22,37-42):
+     * the crew base is a white suit with glowing cyan visor eyes (~hue 190); the saturated
+     * eyes carry the agent's accent while the suit stays white. StarNet's current filterFor()
+     * returns '' (natively-colored skins, whole-sprite hue-rotate disabled), so instead of a
+     * blanket ctx.filter we shift ONLY saturated cyan-band pixels to the accent hue. */
+    function tinted(im, accent){
+      if(!im || !accent || opts.recolor===false) return im;
+      var key=(im.src||'')+'|'+accent;
+      if(tintCache[key]) return tintCache[key];
+      var c=document.createElement('canvas'); c.width=im.width; c.height=im.height;
+      var x=c.getContext('2d',{willReadFrequently:true});
+      x.drawImage(im,0,0);
+      var d=x.getImageData(0,0,c.width,c.height), px=d.data;
+      var target=hexToHsl(accent);
+      for(var i=0;i<px.length;i+=4){
+        if(px[i+3]<40) continue;
+        var r=px[i]/255,g=px[i+1]/255,b=px[i+2]/255;
+        var mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+        if(mx===mn) continue;
+        var l=(mx+mn)/2, dd=mx-mn, s=l>0.5?dd/(2-mx-mn):dd/(mx+mn);
+        if(s<0.30) continue;
+        var h;
+        if(mx===r)h=((g-b)/dd+(g<b?6:0))*60;else if(mx===g)h=((b-r)/dd+2)*60;else h=((r-g)/dd+4)*60;
+        if(h<140||h>240) continue; // cyan/blue visor band only
+        var rgb=hslToRgb(target.h, Math.min(1,s*1.05), l);
+        px[i]=rgb[0];px[i+1]=rgb[1];px[i+2]=rgb[2];
+      }
+      x.putImageData(d,0,0);
+      tintCache[key]=c;
+      return c;
+    }
+    function footPad(im){ // assets.js:83-103 measureFootPad
+      if(padCache.has(im)) return padCache.get(im);
+      var pad=DEFAULT_FOOT;
+      try{
+        var w=im.width,h=im.height;
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        var x=c.getContext('2d',{willReadFrequently:true});
+        x.drawImage(im,0,0);
+        var band=Math.min(48,h), data=x.getImageData(0,h-band,w,band).data;
+        outer:
+        for(var y=band-1;y>=0;y--){
+          for(var px=0;px<w;px++){ if(data[(y*w+px)*4+3]>16){ pad=(h-1)-(h-band+y); break outer; } }
+        }
+      }catch(e){}
+      padCache.set(im,pad);
+      return pad;
+    }
+
+    /* ---------- pose resolution (assets.js drawBody state machine) ---------- */
+    function trackFrames(ch, names, dir8, dir){
+      // pick8: prefer the 8-bucket direction when the set ships it, else 4-dir (assets.js:470-478)
+      for(var i=0;i<names.length;i++){
+        var t=names[i];
+        if(!ch.tracks[t]) continue;
+        if(dir8 && dir8!==dir && ch.tracks[t][dir8]) return {key:t+'.'+dir8, frames:ch.tracks[t][dir8]};
+        if(ch.tracks[t][dir]) return {key:t+'.'+dir, frames:ch.tracks[t][dir]};
+        var ds=Object.keys(ch.tracks[t]);
+        if(ds.length) return {key:t+'.'+ds[0], frames:ch.tracks[t][ds[0]]};
+      }
+      return null;
+    }
+    function resolvePose(b, now){
+      var ch=charsById[b.charId]; if(!ch) return null;
+      var dir=b.dir||'south', dir8=b.dir8||dir;
+      var fps=8, res=null;
+      if(b.state==='walk'){
+        res=trackFrames(ch,['walk'],dir8,dir); fps=10;               // assets.js:531
+        if(!res){ res=trackFrames(ch,['rot','rotations','idle'],dir8,dir); }
+      } else if(b.state==='sit'){
+        if(b.working){ res=trackFrames(ch,['type','sit','rot'],dir,dir); fps=6; } // assets.js:545
+        else { res=trackFrames(ch,['sit','rot'],dir,dir); fps=4; }                // assets.js:550
+      } else {
+        res=trackFrames(ch,['rot','rotations','idle'],dir8,dir); fps=8;           // assets.js:556
+      }
+      if(!res) return null;
+      // idle blink: 130ms shut every 3300ms, staggered by phase (assets.js:613-619)
+      if(b.state==='idle' && res.key.indexOf('rot')===0 || (b.state==='idle' && res.key.indexOf('idle')===0)){
+        var kd=res.key.slice(res.key.lastIndexOf('.')+1);
+        var bt=(now + b.aph*900) % 3300;
+        if(bt<130 && ch.tracks.blink && ch.tracks.blink[kd]) res={key:'blink.'+kd, frames:ch.tracks.blink[kd]};
+        // rare idle gesture/stretch, once through at 8fps (assets.js:582-606)
+        var period=opts.gesturePeriod!=null?opts.gesturePeriod:5400000;
+        if(bt>=130 && ch.tracks.gesture && ch.tracks.gesture[kd]){
+          var glen=ch.tracks.gesture[kd].length, gdur=glen*125;
+          var gph=(Math.abs(b.aph)%(2*Math.PI))/(2*Math.PI);
+          var gt=(now + gph*period) % period;
+          if(gt<gdur){ res={key:'gesture.'+kd, frames:ch.tracks.gesture[kd], fixedIdx:Math.min(glen-1,Math.floor(gt/125))}; }
+        }
+      }
+      res.fps=fps;
+      return res;
+    }
+    function frameIndex(b, res, now){
+      var n=res.frames.length;
+      if(res.fixedIdx!=null) return res.fixedIdx % n;
+      if(b.state==='walk' && b.odo!=null){
+        // distance-phased walk (assets.js:633-653): stride from visible height x scale x 0.56
+        var ch=charsById[b.charId];
+        var im=imgCache[res.frames[0]];
+        var vh=(ch&&ch.sourceStandingHeight)||(im?im.height:92);
+        var cycle=vh*(ch?ch.scale:2/3)*CYCLE_PER_HEIGHT;
+        var stride=cycle/n;
+        if(stride>0) return ((Math.floor(b.odo/stride+b.aph)%n)+n)%n;
+      }
+      var q=Math.floor(now/(1000/res.fps)+b.aph);
+      return ((q%n)+n)%n;
+    }
+
+    /* ---------- bodies / behaviour ---------- */
+    /* Seat anchor: where a body's feet go when it sits on prop d. Authored per
+     * prop in props.json ("sit": {dx, dy, face}) — dx/dy are tile units relative
+     * to the prop's own box, so dy:0 puts the feet on the prop's bottom edge
+     * (inside the furniture art) instead of floating a tile south of it. */
+    function seatSpot(d){
+      var def=propsById[d.t]||{};
+      var s=def.sit||{};
+      var dx=(s.dx!=null?s.dx:0.5), dy=(s.dy!=null?s.dy:0.35), face=s.face||'north';
+      var px=(d.x+d.w*dx)*TILE+geo.ox, py=(d.y+d.h+dy)*TILE+geo.oy;
+      return {tx:d.x+Math.floor(d.w*dx), ty:Math.round(d.y+d.h+dy), px:px, py:py, face:face};
+    }
+    /* Approach tile: the WALKABLE tile a body stands on before sitting. StarNet
+     * resolves this from the prop anchor (world.js deskSeat -> deriveAnchor
+     * approach:'south'); the GideoNatrix port must never path ONTO the seat
+     * prop itself — chairs are solid, so targeting the chair tile made BFS
+     * fail and bots ended up standing on (or floating beside) furniture. */
+    function approachTile(d){
+      if(!d||d.w==null) return null;
+      var cx=d.x+Math.floor(d.w/2), cy=d.y+Math.floor(d.h/2);
+      var cands=[[cx,d.y+d.h],[cx,d.y-1],[d.x-1,cy],[d.x+d.w,cy]];
+      for(var i=0;i<cands.length;i++){
+        if(isWalk(cands[i][0],cands[i][1])) return {tx:cands[i][0],ty:cands[i][1]};
+      }
+      return null;
+    }
+    function nearestWalkableNear(d, maxR){
+      /* Chairs tucked flush between desks can have NO walkable adjacent tile;
+       * walk to the closest walkable tile within maxR rings instead of giving
+       * up (StarNet resolves the anchor from art; we resolve from the floor). */
+      var cx=d.x+Math.floor(d.w/2), cy=d.y+Math.floor(d.h/2);
+      for(var r=1;r<=(maxR||3);r++){
+        for(var dx=-r;dx<=r;dx++) for(var dy=-r;dy<=r;dy++){
+          if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+          if(isWalk(cx+dx,cy+dy)) return {tx:cx+dx,ty:cy+dy};
+        }
+      }
+      return null;
+    }
+    function faceToward(b, d){
+      var pcx=d.x+d.w/2, pcy=d.y+d.h/2;
+      var ang=Math.atan2(pcy-(b.ty+0.5), pcx-(b.tx+0.5)), best='south', bd=1e9;
+      for(var k in DIR4_A){ var e=Math.abs(ang-DIR4_A[k]); if(e<bd){bd=e;best=k;} }
+      return best;
+    }
+    function gotoSeat(b, d, now){
+      /* Walk to the seat's approach tile, then perch. Returns true when the
+       * walk started; false means unreachable -> caller decides (sit skins
+       * perch in place, standing skins simply stay put). */
+      var ap=approachTile(d)||nearestWalkableNear(d,3);
+      if(ap){
+        var p=bfs(b.tx,b.ty,ap.tx,ap.ty);
+        if(p&&p.length){ b.path=p; b.state='walk'; b.goalDesk=d; return true; }
+      }
+      if(!b.canSit) return false;   // standing skin: no honest perch exists
+      var sp=seatSpot(d);
+      b.tx=sp.tx; b.ty=sp.ty; b.px=sp.px; b.py=sp.py;
+      b.state='sit'; b.dir=sp.face; b.dir8=sp.face;
+      b.faceA=DIR4_A[sp.face]!=null?DIR4_A[sp.face]:-Math.PI/2; b._rA=b.faceA;
+      return false;
+    }
+    /* Home workstation from bot-desks.json — "type@x,y" refs resolved against
+     * level.props, so "eddy sits at his own desk" is data, not seats[i] luck.
+     * Returns {seat, work, app} or null (caller falls back to positional). */
+    function propAtSpot(kind, x, y){
+      var hit=null;
+      (level.props||[]).forEach(function(p){ if(p.t===kind && p.x===x && p.y===y) hit=p; });
+      return hit;
+    }
+    function deskFor(id){
+      var e=(botDesks&&botDesks[id])||null; if(!e||!e.seat) return null;
+      function parse(ref){
+        if(!ref) return null;
+        var m=/^([^@]+)@(-?\d+)\s*,\s*(-?\d+)$/.exec(String(ref));
+        return m ? propAtSpot(m[1], +m[2], +m[3]) : null;
+      }
+      var seat=parse(e.seat);
+      if(!seat) return null;
+      return {seat:seat, work:parse(e.work), app:e.app||null};
+    }
+    function makeBody(a, i){
+      var charId = assignments[a.id] || opts.defaultCharacter || 'approved_android';
+      if(!charsById[charId]) charId = Object.keys(charsById)[0];
+      var sp = (level.spawns && level.spawns[i % level.spawns.length]) || {x:geo.minX+2,y:geo.minY+2};
+      var b = {
+        id:a.id, name:a.name||a.id, accent:a.accent||a.color||'#5ad0ff',
+        charId:charId, px:(sp.x+0.5)*TILE+geo.ox, py:(sp.y+0.5)*TILE+geo.oy,
+        tx:sp.x, ty:sp.y, dir:'south', dir8:'south', faceA:Math.PI/2, _rA:Math.PI/2, _rW:0,
+        state:'idle', odo:0, spd:0, aph:rng()*6.28, pace:0.88+rng()*0.29, // temperament tilt (world.js:3472)
+        path:null, idleUntil:performance.now()+1000+rng()*4000,
+        desk:null, work:null, app:null, sitUntil:0, working:false, _renderFrame:0, _pose:null
+      };
+      // home workstation: bot-desks.json wins; positional seats are the fallback
+      var home=deskFor(a.id);
+      if(home){ b.desk=home.seat; b.work=home.work; b.app=home.app; }
+      else {
+        var seats=(level.props||[]).filter(function(p){ var d=propsById[p.t]; return d&&d.seat; });
+        if(seats.length && i<seats.length){ b.desk=seats[i]; }
+      }
+      /* does this skin actually ship sit/type frames? (industrial sheets are
+       * rotations-only; those bots stand at their desk instead of fake-sitting) */
+      var ch0=charsById[b.charId];
+      b.canSit = !!(ch0 && (ch0.tracks.sit || ch0.tracks.type));
+      /* react to real work: a busy/pending agent goes to its desk and STAYS
+       * there working (no spawn teleport unless the walk is unreachable). */
+      if((a.busy||a.task==='pending') && b.desk){
+        b.mustWork=true;
+        b.working=!!a.busy;
+        b.workSince=null;             // set when they actually reach the desk
+        gotoSeat(b, b.desk, performance.now());
+        if(b.state==='sit'){ b.sitUntil=Number.MAX_SAFE_INTEGER; b.workSince=performance.now(); }
+        else if(b.mustWork){ b.idleUntil=Number.MAX_SAFE_INTEGER; } /* standing skin waits at desk */
+      }
+      loadSet(charId);
+      return b;
+    }
+    function pickTarget(b){
+      // prefer own room, sometimes roam the whole station
+      var keys=Object.keys(geo.walk);
+      var here=geo.floor[b.tx+','+b.ty];
+      var cand=keys.filter(function(k){
+        var rm=geo.floor[k];
+        return here && rm && (rng()<0.65 ? rm.id===here.id : true);
+      });
+      if(!cand.length) cand=keys;
+      var k=cand[Math.floor(rng()*cand.length)].split(',');
+      return [+k[0],+k[1]];
+    }
+    function startWalk(b, tx, ty){
+      var p=bfs(b.tx,b.ty,tx,ty);
+      if(!p||!p.length){ b.idleUntil=performance.now()+1500+rng()*3000; return; }
+      b.path=p; b.state='walk'; b.goalDesk=null;
+    }
+    function updateBody(b, now, dt){
+      var ch=charsById[b.charId];
+      if(b.state==='idle'){
+        if(now>=b.idleUntil){
+          if(b.desk && rng()<0.45){
+            if(gotoSeat(b, b.desk, now)) return;   // stroll over and perch
+          }
+          var t=pickTarget(b); startWalk(b,t[0],t[1]);
+        }
+        // standing facing: occasionally glance around
+        if(rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
+      } else if(b.state==='sit'){
+        if(now>=b.sitUntil && !b.mustWork){ b.state='idle'; b.working=false; b.idleUntil=now+800+rng()*2500;
+          // stand up on the WALKABLE approach tile, never inside the chair
+          var ap=approachTile(b.desk);
+          var ax=ap?ap.tx:b.desk.x+Math.floor(b.desk.w/2), ay=ap?ap.ty:b.desk.y+b.desk.h;
+          b.tx=ax; b.ty=ay; b.px=(ax+0.5)*TILE+geo.ox; b.py=(ay+0.5)*TILE+geo.oy; b.dir='south';
+        }
+      } else if(b.state==='walk'){
+        if(!b.path||!b.path.length){
+          if(b.goalDesk){
+            var sp=seatSpot(b.goalDesk);
+            if(b.canSit){
+              b.tx=sp.tx; b.ty=sp.ty; b.px=sp.px; b.py=sp.py;
+              b.state='sit'; b.dir=sp.face; b.dir8=sp.face;
+              b.faceA=DIR4_A[sp.face]!=null?DIR4_A[sp.face]:-Math.PI/2; b._rA=b.faceA;
+              b.atPost=false;
+              b.working=true; b.sitUntil=b.mustWork?Number.MAX_SAFE_INTEGER:(now+9000+rng()*16000);
+              if(b.mustWork) b.workSince=now;
+            } else {
+              /* no sit/type frames in this skin (industrial rotations-only
+               * sheets): stand AT the desk facing it — never fake-perched. */
+              var gd=b.goalDesk, face=gd?faceToward(b,gd):'north';
+              b.state='idle'; b.dir=face; b.dir8=face;
+              b.faceA=DIR4_A[face]||0; b._rA=b.faceA; b.spd=0;
+              b.working=!!b.mustWork; b.idleUntil=b.mustWork?Number.MAX_SAFE_INTEGER:(now+800+rng()*2500);
+              b.atPost=true;   // survived rebuilds: still on shift at this desk
+              if(b.mustWork) b.workSince=now;
+            }
+            b.goalDesk=null;
+          } else {
+            b.state='idle'; b.idleUntil=now+1800+rng()*7000; b.spd=0;
+          }
+          return;
+        }
+        var wp=b.path[0];
+        var gx=(wp[0]+0.5)*TILE+geo.ox, gy=(wp[1]+0.5)*TILE+geo.oy;
+        var dx=gx-b.px, dy=gy-b.py, dist=Math.hypot(dx,dy);
+        var sec=Math.min(dt,100)/1000;
+        var heading=Math.atan2(dy,dx);
+        // facing slew with accel/brake (world.js stepGait:511-517)
+        var turn=ang(heading-b.faceA), remain=Math.abs(turn);
+        var target=Math.min(TURN_RATE,Math.sqrt(2*TURN_ACCEL*remain));
+        var curW=b.angW||0;
+        b.angW=curW<target?Math.min(target,curW+TURN_ACCEL*sec):Math.max(target,curW-TURN_ACCEL*sec);
+        b.faceA=ang(b.faceA+Math.sign(turn)*Math.min(remain,b.angW*sec));
+        // speed easing (ACCEL 150, top CREW_SPEED x pace)
+        var top=CREW_SPEED*b.pace;
+        var last=b.path.length===1;
+        var want=last?Math.min(top,Math.sqrt(Math.max(0,dist)*2*ACCEL)):top;
+        b.spd=b.spd<want?Math.min(want,b.spd+ACCEL*sec):Math.max(want,b.spd-ACCEL*sec);
+        var step=Math.min(dist,b.spd*sec);
+        if(dist>1e-4){ b.px+=dx/dist*step; b.py+=dy/dist*step; }
+        b.odo+=step;
+        // bucket facing: 4-dir game dir (world.js bucketDir:484-490, hysteresis)
+        var best4='south',bd=1e9;
+        for(var d4 in DIR4_A){var e4=Math.abs(ang(b.faceA-DIR4_A[d4]));if(e4<bd){bd=e4;best4=d4;}}
+        if(b.dir&&DIR4_A[b.dir]!=null&&Math.abs(ang(b.faceA-DIR4_A[b.dir]))<Math.PI/4+DIR8_HYST) best4=b.dir;
+        b.dir=best4;
+        // 8-sector render facing (assets.js renderDir8:428-468)
+        var best8=best4,b8=1e9;
+        for(var d8 in DIR8_A){var e8=Math.abs(ang(b.faceA-DIR8_A[d8]));if(e8<b8){b8=e8;best8=d8;}}
+        if(b.dir8&&DIR8_A[b.dir8]!=null&&Math.abs(ang(b.faceA-DIR8_A[b.dir8]))<Math.PI/8+DIR8_HYST) best8=b.dir8;
+        b.dir8=best8;
+        if(dist<=Math.max(0.5,step+0.01)){
+          b.tx=wp[0]; b.ty=wp[1]; b.path.shift();
+        }
+      }
+    }
+
+    /* ---------- drawing ---------- */
+    function drawBody(g, b, now){
+      var ch=charsById[b.charId];
+      var res=resolvePose(b,now);
+      var im=null, idx=0;
+      if(res && loadedSets[b.charId]){
+        idx=frameIndex(b,res,now);
+        im=imgCache[res.frames[idx]];
+        b._pose=res.key; b._renderFrame=idx;
+      }
+      var scale=(ch&&ch.scale)||2/3;
+      if(!im){ // honest placeholder while frames load (never a fabricated sprite)
+        g.fillStyle=b.accent; g.globalAlpha=0.8;
+        g.fillRect(b.px-3,b.py-12,6,12); g.globalAlpha=1;
+        return;
+      }
+      var src=tinted(im,b.accent);
+      var dw=im.width*scale, dh=im.height*scale;
+      var pad=footPad(im)*scale;   // THIS frame's own bottom padding: sit art carries
+                                   // its own margins (assets.js getTrackPad) — anchoring a
+                                   // sit pose by a standing pad floats or sinks the body.
+      var review=/^(approved|readability|industrial)_/.test(b.charId)||ch.source==='agent-animation-0914';
+      var bite=review?GROUND_BITE:-3;
+      var bob=(b.state==='idle')?Math.sin(now/600+b.aph)*0.7:0; // assets.js:557
+      var seated=b.state==='sit' && res && /^(sit|type)\./.test(res.key);
+      var seatLift=(seated&&review)?7:0;                // assets.js:703
+      var x=b.px-dw/2, y=b.py-dh+bite+bob+pad-seatLift;
+      // contact shadow (assets.js groundShadow:748-765)
+      var shR=Math.max(4.5,dw*0.21);
+      g.save();
+      g.globalAlpha=0.32; g.fillStyle='#000';
+      g.beginPath(); g.ellipse(b.px,b.py+1,shR,shR*0.38,0,0,Math.PI*2); g.fill();
+      g.restore();
+      g.imageSmoothingEnabled=true; // downscale at draw time, smoothing ON (assets.js:44-49,767-770)
+      if('imageSmoothingQuality' in g) g.imageSmoothingQuality='high';
+      g.drawImage(src,x,y,dw,dh);
+      b._drawH=dh; b._drawY=y; b._pad=pad;
+    }
+    function drawNameplate(g,b){
+      if(opts.nameplates===false||!b._drawH) return;
+      var label=(b.name||b.id).toUpperCase();
+      g.font='7px "Courier New",monospace';
+      var w=g.measureText(label).width+6;
+      var x=b.px-w/2, y=b._drawY-9;
+      g.fillStyle='rgba(8,10,12,0.62)'; g.fillRect(x,y,w,9);
+      g.fillStyle=b.accent; g.fillRect(x,y+8,w,1);
+      g.fillStyle=b.accent; g.fillText(label,x+3,y+7);
+    }
+    /* RUN CLOCK — ported from StarNet world.js drawRunClocks (G0.2): a tiny
+     * phosphor elapsed-time tag at each desk with a live run. Time is the one
+     * honest thing a running job knows. Neighbouring tags step up a line so
+     * side-by-side desks never read as one string. */
+    var RUN_FONT='7px "Courier New",monospace';
+    function drawRunClocks(g, now){
+      var placed=[];
+      for(var i=0;i<bodies.length;i++){
+        var b=bodies[i];
+        if(!b.mustWork||!b.workSince||!b.work) continue;
+        var sec=Math.max(0,Math.floor((now-b.workSince)/1000));
+        var mm=Math.floor(sec/60), ss=String(sec%60).padStart(2,'0');
+        var label='RUN '+(mm>=60?Math.floor(mm/60)+':'+String(mm%60).padStart(2,'0')+':'+ss:mm+':'+ss);
+        g.font=RUN_FONT; g.textAlign='left'; g.textBaseline='middle';
+        var tw=g.measureText(label).width;
+        var ax=(b.work.x+b.work.w)*TILE+geo.ox+1, ay=(b.work.y)*TILE+geo.oy+3;
+        for(var step=0;step<6;step++){
+          var clash=false;
+          for(var j=0;j<placed.length;j++){ var t=placed[j];
+            if(Math.abs(t.y-ay)<9 && ax<t.x+t.w+4 && t.x<ax+tw+4){ clash=true; break; } }
+          if(!clash) break; ay-=9;
+        }
+        placed.push({x:ax,y:ay,w:tw});
+        g.shadowBlur=3; g.shadowColor='#62ff9e';
+        g.fillStyle='#9adcb0';
+        g.fillText(label,ax,ay);
+        g.shadowBlur=0; g.shadowColor='transparent';
+      }
+    }
+    function drawProp(g,p){
+      var im=propImgs[p.t]; if(!im) return;
+      var dw=im.width/4, dh=im.height/4;
+      var cx=(p.x+p.w/2)*TILE+geo.ox, by=(p.y+p.h)*TILE+geo.oy;
+      g.imageSmoothingEnabled=true;
+      g.drawImage(im,cx-dw/2,by-dh,dw,dh);
+    }
+    function fitCamera(){
+      var cw=canvas.clientWidth||canvas.width, chh=canvas.clientHeight||canvas.height;
+      var s=opts.zoom!=null?opts.zoom:Math.min(cw/geo.W,chh/geo.H);
+      s=Math.max(0.4,Math.min(opts.maxZoom||3,s));
+      cam.scale=s;
+      cam.panX=(cw-geo.W*s)/2; cam.panY=(chh-geo.H*s)/2;
+    }
+    function makeStars(){
+      var cw=canvas.clientWidth||canvas.width, chh=canvas.clientHeight||canvas.height;
+      starsCv=document.createElement('canvas'); starsCv.width=cw; starsCv.height=chh;
+      var g=starsCv.getContext('2d');
+      g.fillStyle='#070605'; g.fillRect(0,0,cw,chh);
+      var r=mulberry32(99);
+      for(var i=0;i<140;i++){
+        var x=r()*cw,y=r()*chh,a=0.12+r()*0.5;
+        g.fillStyle='rgba(200,215,255,'+a.toFixed(2)+')';
+        g.fillRect(x,y,r()<0.15?2:1,1);
+      }
+    }
+    function paint(now){
+      var dpr=Math.min(global.devicePixelRatio||1,2);
+      var cw=canvas.clientWidth||canvas.width, chh=canvas.clientHeight||canvas.height;
+      if(canvas.width!==Math.round(cw*dpr)||canvas.height!==Math.round(chh*dpr)){
+        canvas.width=Math.round(cw*dpr); canvas.height=Math.round(chh*dpr);
+        fitCamera(); makeStars();
+      }
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.imageSmoothingEnabled=false;
+      if(starsCv) ctx.drawImage(starsCv,0,0);
+      else { ctx.fillStyle='#070605'; ctx.fillRect(0,0,cw,chh); }
+      ctx.setTransform(cam.scale*dpr,0,0,cam.scale*dpr,cam.panX*dpr,cam.panY*dpr);
+      if(baseCv) ctx.drawImage(baseCv,0,0);
+      // y-sorted props + bodies (world.js:7337). Prop items are pre-built and
+      // pre-sorted once; per frame only the few moving bodies merge in — no
+      // per-frame allocation for 71 static props (perf).
+      var items=frameItems; items.length=0;
+      for(var pi=0;pi<propItems.length;pi++) items.push(propItems[pi]);
+      for(var bi=0;bi<bodies.length;bi++){ var bit=bodies[bi]._item; bit.y=bodies[bi].py; items.push(bit); }
+      items.sort(itemCmp);
+      ctx.imageSmoothingEnabled=true;
+      for(var ii=0;ii<items.length;ii++){ var it=items[ii]; if(it.kind==='prop') drawProp(ctx,it.p); else drawBody(ctx,it.b,now); }
+      bodies.forEach(function(b){ drawNameplate(ctx,b); });
+      drawRunClocks(ctx, now);   // G0.2 run clocks over the scene, world-space
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    function frame(now){
+      if(destroyed) return;
+      raf=requestAnimationFrame(frame);
+      if(offline) return; // canvas scrolled out of view: keep the loop, skip the draw
+      var dt=lastT?now-lastT:16; lastT=now;
+      if(dt>250) dt=250;
+      if(opts.wander!==false) bodies.forEach(function(b){ updateBody(b,now,dt); });
+      paint(now);
+    }
+
+    /* ---------- public surface ---------- */
+    function setAgents(list){
+      agents=(list||[]).slice();
+      bodies=agents.map(function(a,i){
+        var old=bodies.filter(function(b){return b.id===a.id;})[0];
+        var nb=makeBody(a,i); nb._item={kind:'body',b:nb};
+        if(old){
+          /* Rebuilds happen every status poll: carry the OLD body's reality
+           * forward so nobody teleports back to spawn and re-walks. */
+          nb.px=old.px; nb.py=old.py; nb.tx=old.tx; nb.ty=old.ty;
+          nb.dir=old.dir; nb.dir8=old.dir8; nb.faceA=old.faceA; nb._rA=old._rA;
+          if(old.path&&old.path.length){
+            nb.state='walk';
+            var ap=approachTile(nb.goalDesk||old.goalDesk)||nearestWalkableNear(old.goalDesk||nb.desk,3);
+            nb.goalDesk=old.goalDesk||nb.goalDesk;
+            var p=ap?bfs(nb.tx,nb.ty,ap.tx,ap.ty):null;
+            nb.path=(p&&p.length)?p:null;
+            if(!nb.path) nb.state='idle';
+          } else if(old.state==='sit' && (a.busy||a.task==='pending')){
+            nb.state='sit'; nb.working=old.working; nb.mustWork=old.mustWork;
+            nb.sitUntil=old.sitUntil; nb.goalDesk=null; nb.atPost=false;
+            nb.workSince=old.workSince||null;
+          } else if(old.atPost && (a.busy||a.task==='pending')){
+            nb.state='idle'; nb.working=!!a.busy; nb.mustWork=true; nb.atPost=true;
+            nb.idleUntil=Number.MAX_SAFE_INTEGER; nb.goalDesk=null;
+            nb.workSince=old.workSince||null;
+          }
+        }
+        return nb;
+      });
+    }
+    function setAssignments(map){
+      assignments=map||{};
+      bodies.forEach(function(b){
+        var cid=assignments[b.id];
+        if(cid&&charsById[cid]&&cid!==b.charId){ b.charId=cid; loadSet(cid); }
+      });
+    }
+    function setAccent(id,color){
+      bodies.forEach(function(b){ if(b.id===id) b.accent=color; });
+    }
+    function debug(){
+      return bodies.map(function(b){
+        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,
+                dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),
+                loaded:!!loadedSets[b.charId]};
+      });
+    }
+    function destroy(){ destroyed=true; cancelAnimationFrame(raf); if(io&&io.disconnect) io.disconnect(); }
+    /* pause drawing when the canvas is scrolled out of view (the office view is
+     * long: crew row + 101-card grid sit below the scene). Measured 60 fps while
+     * visible, dpr 1 — this only saves the redraw when nobody can see it. */
+    var io=null, offline=false;
+    if(global.IntersectionObserver){
+      io=new global.IntersectionObserver(function(es){
+        offline=!es[0].isIntersecting;
+        if(!offline) lastT=0;
+      },{threshold:0.01});
+      io.observe(canvas);
+    }
+    /* A click (no drag) on a bot's work desk opens that bot's app. The office may
+     * be the top document or an iframe inside app.html's openWin(), so try
+     * opts.onOpenApp, then parent.openWin, then window.open. Declared here (not
+     * inside the interact block) because the returned API exposes it. */
+    function openPropApp(p){
+      var bs=bodies.filter(function(b){ return b.work===p; });
+      var app=bs.length?bs[0].app:null;
+      if(!app) return false;
+      try{
+        if(typeof opts.onOpenApp==='function'){ opts.onOpenApp(app, p, bs[0]); return true; }
+        var tgt=(typeof window!=='undefined')?(window.parent||window):null;
+        if(tgt && typeof tgt.openWin==='function'){ tgt.openWin(app); return true; }
+        if(typeof window!=='undefined' && typeof window.open==='function'){ window.open(app,'_blank'); return true; }
+      }catch(e){ /* cross-origin parent: fall through */ }
+      return false;
+    }
+    function appAt(p){ if(!p) return null; var bs=bodies.filter(function(b){ return b.work===p; }); return bs.length?bs[0].app:null; }
+    /* camera + furniture interaction.
+     * - wheel: zoom around the cursor
+     * - drag empty canvas: pan
+     * - drag a prop: move it (tile-snapped); on release the placement is validated
+     *   (floor bounds / solid overlap / spawns / flood-fill walkability) and
+     *   persisted to localStorage; an invalid drop snaps back. */
+    if(opts.interact!==false){
+      var dragging=false, lx=0, ly=0, dragProp=null, dragOff={x:0,y:0}, dragOrig=null;
+      var downProp=null, downX=0, downY=0, moved=false;
+      function toWorld(ev){
+        var r=canvas.getBoundingClientRect();
+        return { x:(ev.clientX-r.left-cam.panX)/cam.scale, y:(ev.clientY-r.top-cam.panY)/cam.scale };
+      }
+      function propAt(wx,wy){
+        var hit=null, hy=-1e9;
+        (level.props||[]).forEach(function(p){
+          var x1=p.x*TILE+geo.ox, y1=p.y*TILE+geo.oy, x2=(p.x+p.w)*TILE+geo.ox, y2=(p.y+p.h)*TILE+geo.oy;
+          if(wx>=x1&&wx<x2&&wy>=y1&&wy<y2){ var ky=(p.y+p.h)*TILE+geo.oy; if(ky>=hy){ hy=ky; hit=p; } }
+        });
+        return hit;
+      }
+      canvas.addEventListener('wheel', function(ev){
+        ev.preventDefault();
+        var r=canvas.getBoundingClientRect();
+        var mx=ev.clientX-r.left, my=ev.clientY-r.top;
+        var f=Math.exp(-ev.deltaY*0.0015);
+        var ns=Math.max(0.4, Math.min(opts.maxZoom||3, cam.scale*f));
+        f=ns/cam.scale;
+        cam.panX=mx-(mx-cam.panX)*f; cam.panY=my-(my-cam.panY)*f; cam.scale=ns;
+        lastT=0;
+      }, {passive:false});
+      canvas.addEventListener('pointerdown', function(ev){
+        var w=toWorld(ev), p=propAt(w.x,w.y);
+        downProp=p; downX=ev.clientX; downY=ev.clientY; moved=false;
+        if(p){
+          dragProp=p; dragOrig={x:p.x,y:p.y};
+          dragOff.x=w.x-(p.x*TILE+geo.ox); dragOff.y=w.y-(p.y*TILE+geo.oy);
+          canvas.style.cursor='grabbing';
+        } else { dragging=true; }
+        lx=ev.clientX; ly=ev.clientY;
+        if(canvas.setPointerCapture) try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+      });
+      canvas.addEventListener('pointermove', function(ev){
+        if(Math.abs(ev.clientX-downX)>5||Math.abs(ev.clientY-downY)>5) moved=true;
+        if(dragProp){
+          var w=toWorld(ev);
+          var nx=Math.round((w.x-dragOff.x-geo.ox)/TILE), ny=Math.round((w.y-dragOff.y-geo.oy)/TILE);
+          nx=Math.max(geo.minX, Math.min(geo.maxX-dragProp.w+1, nx));
+          ny=Math.max(geo.minY, Math.min(geo.maxY-dragProp.h+1, ny));
+          if(nx!==dragProp.x||ny!==dragProp.y){ dragProp.x=nx; dragProp.y=ny; rebuildWalk(); lastT=0; }
+          return;
+        }
+        if(dragging){
+          cam.panX+=ev.clientX-lx; cam.panY+=ev.clientY-ly; lx=ev.clientX; ly=ev.clientY; lastT=0;
+          return;
+        }
+        var w2=toWorld(ev);
+        var hit2=propAt(w2.x,w2.y);
+        canvas.style.cursor=hit2?(appAt(hit2)?'pointer':'grab'):'default';
+      });
+      var endDrag=function(){
+        dragging=false;
+        if(dragProp){
+          if(propValid(dragProp)){ savePropOverride(dragProp); }
+          else { dragProp.x=dragOrig.x; dragProp.y=dragOrig.y; rebuildWalk(); }
+          rebuildPropItems();
+          dragProp=null; canvas.style.cursor='default';
+        }
+      };
+      canvas.addEventListener('pointerup', function(ev){
+        if(downProp && !moved){ openPropApp(downProp); }  // click, not a drag
+        downProp=null; endDrag();
+      });
+      canvas.addEventListener('pointercancel', function(){ downProp=null; endDrag(); });
+      // Fallback for environments that deliver mouse events without pointer
+      // events (some embedded/webview sinks): a plain click on a prop opens it.
+      canvas.addEventListener('click', function(ev){
+        if(moved) return;
+        var w=toWorld(ev), p=propAt(w.x,w.y);
+        if(p) openPropApp(p);
+      });
+    }
+    /* accent preview for a character picker: returns a PNG data-URL of one
+     * recolored frame (or the untouched master when accent is null). */
+    function previewFrame(charId, track, dir, accent){
+      var ch=charsById[charId]; if(!ch) return null;
+      var t=ch.tracks[track]||ch.tracks.rot||ch.tracks.rotations; if(!t) return null;
+      var fr=t[dir]||t.south||t[Object.keys(t)[0]];
+      var im=imgCache[fr[0]]; if(!im) return null;
+      var src=tinted(im,accent);
+      var c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+      c.getContext('2d').drawImage(src,0,0);
+      return c.toDataURL('image/png');
+    }
+
+    var vnow=performance.now();   // virtual clock for step() (hidden-tab testing)
+    var ready = Promise.all([      fetch(url('roster.json')).then(function(r){ if(!r.ok) throw new Error('roster.json HTTP '+r.status); return r.json(); }),
+      opts.level && typeof opts.level==='object' ? Promise.resolve(opts.level)
+        : fetch(url(opts.levelUrl||'level.json')).then(function(r){ if(!r.ok) throw new Error('level.json HTTP '+r.status); return r.json(); }),
+      fetch(url('props.json')).then(function(r){ if(!r.ok) throw new Error('props.json HTTP '+r.status); return r.json(); }),
+      // bot -> {seat, work, app} ("type@x,y"). Optional: a missing/404 file
+      // degrades to the old positional seat fallback instead of killing the scene.
+      fetch(url(opts.desksUrl||'bot-desks.json')).then(function(r){ if(!r.ok) throw new Error('bot-desks.json HTTP '+r.status); return r.json(); })
+        .catch(function(){ return {}; })
+    ]).then(function(all){
+      roster=all[0]; level=all[1]; propCatalog=all[2]; botDesks=all[3]||{};
+      (roster.characters||[]).forEach(function(c){ charsById[c.id]=c; });
+      Object.keys(propCatalog.props||{}).forEach(function(k){ propsById[k]=propCatalog.props[k]; });
+      loadPropOverrides();
+      buildGeo();
+      // load prop art used by the level
+      var needed={};
+      (level.props||[]).forEach(function(p){ needed[p.t]=true; });
+      return Promise.all(Object.keys(needed).map(function(t){
+        var def=propsById[t]; if(!def) return null;
+        return loadImage(url(def.png)).then(function(im){ if(im) propImgs[t]=im; });
+      }));
+    }).then(function(){
+      bake();
+      setAgents(opts.agents||[]);
+      setAssignments(opts.assignments||{});
+      fitCamera(); makeStars();
+      // wait for assigned characters' frames before first honest paint
+      return Promise.all(bodies.map(function(b){ return loadSet(b.charId); }));
+    }).then(function(){
+      raf=requestAnimationFrame(frame);
+      return { setAgents:setAgents, setAssignments:setAssignments, setAccent:setAccent,
+               debug:debug, destroy:destroy, previewFrame:previewFrame, roster:roster, level:level,
+               deskFor:deskFor, openPropApp:openPropApp,
+             /* diagnostics: what would THIS bot's route to its desk resolve to? */
+               approachFor:function(id){
+                 var b=null; bodies.forEach(function(x){ if(x.id===id) b=x; });
+                 if(!b) return null;
+                 var ap=approachTile(b.desk)||nearestWalkableNear(b.desk,3);
+                 return {desk:b.desk, canSit:!!b.canSit, mustWork:!!b.mustWork,
+                         state:b.state, tx:b.tx, ty:b.ty, ap:ap,
+                         pathLen: ap?bfs(b.tx,b.ty,ap.tx,ap.ty).length:-1};
+               },
+             /* Deterministic fixed-step advance for headless/test environments
+              * where requestAnimationFrame is paused (a hidden tab). */
+               step:function(ms){
+                 vnow+=(ms||16);
+                 bodies.forEach(function(b){ updateBody(b,vnow,ms||16); });
+                 paint(vnow);   // render a frame even where rAF is paused (hidden tab)
+               },
+               get bodies(){ return bodies; }, get cam(){ return cam; },
+               get geo(){ return geo; }, get botDesks(){ return botDesks; } };
+    });
+    return ready;
+  }
+
+  global.initOffice = initOffice;
+  if(typeof module!=='undefined'&&module.exports) module.exports={initOffice:initOffice};
+})(typeof window!=='undefined'?window:this);

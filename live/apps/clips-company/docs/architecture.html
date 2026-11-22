@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clips Company — Bot Architecture</title>
+<style>
+:root{
+  --fg:#e6e8ea; --muted:#9aa4af; --accent:#7c5cfa; --accent2:#34d399;
+  --border:#2a2f36; --card:#181c22; --panel:#11141b;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--panel); color:var(--fg); max-width:980px; margin:0 auto; padding:28px 24px 64px; }
+h1{margin:0 0 4px; font-size:22px; letter-spacing:.2px}
+.sub{color:var(--muted); font-size:13px; margin-bottom:20px}
+.grid{display:grid; gap:14px}
+.flow{display:flex; flex-direction:column; gap:12px}
+.panel{background:var(--card); border:1px solid var(--border); border-radius:10px;
+  padding:14px 16px; box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.panel h2{margin:0 0 8px; font-size:15px; color:var(--accent)}
+.panel h2 .tag{color:var(--muted); font-weight:500; font-size:12px; margin-left:6px}
+.panel p{margin:6px 0 0; font-size:13px; line-height:1.5}
+.box{display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:8px;
+  background:#232935; border:1px solid var(--border); font-size:13px; font-weight:600}
+.thr{color:var(--accent2); border-color:#3f5a4a}
+.sam{color:var(--accent); border-color:#3a3f66}
+.ch{color:#f5a623; border-color:#6b5a2a}
+.wat{color:#94a3b8; border-color:#444854}
+.arrow{display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px}
+.arrow::before{content:"→"; color:var(--accent2); font-weight:700}
+.stack{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.kv{display:flex; flex-direction:column; gap:6px; font-size:12px}
+.kv b{color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px}
+code{background:#0b0d12; padding:1px 5px; border-radius:4px; font-size:12px; color:#d4d9e0}
+.small{color:var(--muted); font-size:12px; line-height:1.5}
+.verdict{background:#1c2230; border:1px dashed #4d5f7a; border-radius:8px; padding:12px 16px}
+.verdict b{color:#7c5cfa}
+@media (max-width:640px){ .flow,.stack,.grid{flex-direction:column} }
+</style>
+</head>
+<body>
+<h1>🐈 Clips Kitty — Clips Company (multi-bot automation)</h1>
+<p class="sub">vision &rarr; summerhouse &rarr; local Clips Studio engine (HTTP API) &nbsp;·&nbsp; orchestrator: chief_of_staff</p>
+
+<div class="grid">
+  <div class="panel">
+    <h2>🏛 Chief of Staff <span class="tag">master scheduler / reporter</span></h2>
+    <p class="small">Owns the shared SQLite task queue + state DB. Watches for pending work, dispatches each task to the right bot,
+    appends a timestamped report of everything that happened, accepts ad-hoc tasks and hands them to the right bot,
+    and keeps the company healthy. <b>Runs the other two bots.</b></p>
+    <div class="stack"><span class="box">dispatch</span><span class="box">track state</span><span class="box">append report</span><span class="box">accept task</span></div>
+  </div>
+
+  <div class="panel">
+    <h2>🔭 Vision <span class="tag">researcher</span></h2>
+    <p class="small">Goes around the web (YouTube / Twitch / Kick) hunting GTA 6 streams &amp; VODs, normalizes URLs, scores them
+    (platform + keyword relevance), dedupes, and hands each candidate to summerhouse for editing.</p>
+    <div class="stack"><span class="box">gather (web_search)</span><span class="box">score</span><span class="box">dedupe</span><span class="box">hand off</span></div>
+  </div>
+
+  <div class="panel">
+    <h2>🍳 Summerhouse <span class="tag">editor + poster</span></h2>
+    <p class="small">Takes candidates from the queue and generates clips through the live Clips Studio engine via its local
+    HTTP API (POST /jobs &rarr; GET /videos/{id}/clips). Scores clips, computes an optimal posting window for reach,
+    and posts to platform (credential-gated — dry-run by default).</p>
+    <div class="stack"><span class="box">submit /poll</span><span class="box">edit clips</span><span class="box">schedule post</span><span class="box">post (gated)</span></div>
+  </div>
+
+  <div class="panel">
+    <h2>⚙ Clips Studio engine <span class="tag">local HTTP API :8765</span></h2>
+    <p class="small">The existing Clips Kitty app (v2.1.0, running). No code changes needed — the desktop app is just a window
+    onto this API. summerhouse drives it with <b>POST /jobs</b>, <b>GET /videos/{id}</b>, <b>GET /videos/{id}/clips</b>.</p>
+    <div class="stack"><code>POST /jobs</code><code>GET /videos/{id}</code><code>GET /videos/{id}/clips</code></div>
+  </div>
+
+  <div class="panel">
+    <h2>📋 Shared state (SQLite)</h2>
+    <p class="small">Single source of truth for all three bots.</p>
+    <div class="kv"><b>tasks</b><p>clip_job / poll_job / custom &nbsp;·&nbsp; pending → processing → done/failed</p></div>
+    <div class="kv"><b>state</b><p>durable key/value: cadence, last-run, config snapshot</p></div>
+    <div class="kv"><b>reports</b><p>append-only log of chief_of_staff status reports</p></div>
+  </div>
+</div>
+
+<div class="verdict">
+<b>🔗 Data flow:</b> <span class="small">chief_of_staff &rarr; dispatch &rarr; vision (research) &rarr; summerhouse (edit via engine API) &rarr; clip schedule &rarr; [post hook — requires platform API keys, dry-run by default].</span>
+</div>
+</body>
+</html>

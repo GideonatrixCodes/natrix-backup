@@ -1,0 +1,11 @@
+# Secrets / runtime state – never committed
+.env
+config/.env
+data/
+__pycache__/
+*.pyc
+.clips-company.db
+logs/*.log
+clips/*.mp4
+clips/*.json
+candidates.jsonl

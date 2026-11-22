@@ -1,0 +1,841 @@
+/* office-picker.js — Phase 2: Agents Office scene + character picker + persistence.
+ * Mounts the starnet-office canvas renderer into the dashboard's #office view,
+ * adds a crew "shift" row (on/off + select), a searchable 101-character picker
+ * grid built from REAL roster frames (rot_* preview, walk_* cycle on hover),
+ * and persists assignments/shift state to localStorage.
+ *
+ * Card spec per ed's design pass: sprite frame (92x92 source, scaled) + name +
+ * role/source + status badge. Badges are never painted statically: READY only
+ * after the preview image actually loads; ON DUTY only when assigned.
+ * Art (c) Andrew Sims — personal/non-commercial use per user decision 2026-11-20.
+ */
+(function (global) {
+  'use strict';
+  var BASE = '/starnet-office';
+  var LS_KEY = 'starnetOffice.v1';
+  var ACCENTS = {
+    natrix: '#5ad0ff', ed: '#ffb347', edd: '#7cfc00', eddy: '#ff5ad0',
+    didi: '#b48cff', dexter: '#ff6b57', friday: '#4de3c1', hermes: '#f5d76e'
+  };
+  var DEFAULT_ASSIGN = {
+    /* animated skins only — a static sheet has no walk/sit frames and the body
+       slides in a T-pose (that was ed/friday/natrix on the industrial_* set). */
+    natrix: 'approved_endoskeleton', ed: 'approved_crthead', edd: 'approved_android',
+    eddy: 'approved_capybara', didi: 'approved_animegirl', dexter: 'approved_drevil',
+    friday: 'approved_baddie', hermes: 'approved_station_minion'
+  };
+  var S = { office: null, container: null, bots: [], roster: null, catalog: {},
+            assignments: {}, active: {}, selected: 'dexter',
+            query: '', filter: 'all', collapsed: false, built: false, buildOn: false,
+            flowOn: false, mode: 'characters' };
+
+  function load() {
+    try {
+      var raw = global.localStorage.getItem(LS_KEY);
+      if (raw) { var p = JSON.parse(raw);
+        S.assignments = p.assignments || {}; S.active = p.active || {};
+        S.selected = p.selected || 'dexter'; S.collapsed = !!p.collapsed; }
+    } catch (e) { /* private mode etc. — fall through to defaults */ }
+    Object.keys(DEFAULT_ASSIGN).forEach(function (id) {
+      if (!S.assignments[id]) S.assignments[id] = DEFAULT_ASSIGN[id];
+      if (S.active[id] == null) S.active[id] = true;
+    });
+    /* self-heal: a saved pick on a static skin becomes an animated one (same bot,
+     * deterministic pick) so nobody keeps sliding in a T-pose after an update */
+    var repaired = false;
+    Object.keys(S.assignments).forEach(function (id) {
+      var c = charsById[S.assignments[id]];
+      if (c && !isAnimatedChar(c)) { S.assignments[id] = animatedDefault(id) || S.assignments[id]; repaired = true; }
+    });
+    if (repaired) try { global.localStorage.setItem(LS_KEY, JSON.stringify({
+      assignments: S.assignments, active: S.active, selected: S.selected, collapsed: S.collapsed })); } catch (e) {}
+  }
+  function save() {
+    try { global.localStorage.setItem(LS_KEY, JSON.stringify({
+      assignments: S.assignments, active: S.active,
+      selected: S.selected, collapsed: S.collapsed })); } catch (e) {}
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function agents() {
+    return S.bots.map(function (b) {
+      return { id: b.name, name: cap(b.name), accent: ACCENTS[b.name] || '#9ab0c0',
+               role: b.role || '', busy: !!b.busy, task: b.task || '' };
+    });
+  }
+  function activeAgents() { return agents().filter(function (a) { return S.active[a.id] !== false; }); }
+  function activeAssignments() {
+    var m = {}; activeAgents().forEach(function (a) { if (S.assignments[a.id]) m[a.id] = S.assignments[a.id]; });
+    return m;
+  }
+  function assignedAgent(cid) {
+    var hit = null;
+    Object.keys(S.assignments).forEach(function (aid) {
+      if (S.assignments[aid] === cid && S.active[aid] !== false) hit = aid;
+    });
+    return hit;
+  }
+
+  /* ---------- styles (injected once; keeps app.html edits minimal) ---------- */
+  function css() {
+    if (document.getElementById('sn-office-css')) return;
+    var st = document.createElement('style'); st.id = 'sn-office-css';
+    st.textContent = [
+      '.sn-panel{background:#101418;border:1px solid #232a33;border-radius:12px;overflow:hidden}',
+      '.sn-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0c1014;border-bottom:1px solid #232a33;flex-wrap:wrap}',
+      '.sn-title{font-size:13px;letter-spacing:2px;color:#7dd3fc;font-weight:700;text-shadow:0 0 10px rgba(125,211,252,.5)}',
+      '.sn-logo{height:22px;width:auto;border-radius:5px;background:#000;box-shadow:0 0 12px rgba(90,208,255,.55)}',
+      '.sn-status{font-size:11px;color:#8a8870}',
+      '.sn-head .sp{flex:1}',
+      '.sn-btn{background:#171c22;color:#cfd6dd;border:1px solid #333c47;border-radius:6px;font-size:11px;padding:4px 10px;cursor:pointer}',
+      '.sn-btn:hover{border-color:#5ad0ff;color:#fff}',
+      '.sn-canvaswrap{padding:10px 14px 0}',
+      '.sn-canvas{width:100%;height:430px;display:block;background:#070605;border:1px solid #2b2820;border-radius:8px}',
+      '.sn-crew{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}',
+      '.sn-chip{display:flex;align-items:center;gap:7px;background:#151a20;border:1px solid #2a323d;border-radius:20px;padding:5px 10px;cursor:pointer;font-size:12px;color:#cfd6dd;transition:border-color .15s,transform .15s}',
+      '.sn-chip:hover{transform:translateY(-1px)}',
+      '.sn-chip.sel{border-color:var(--ac,#5ad0ff);box-shadow:0 0 0 1px var(--ac,#5ad0ff)}',
+      '.sn-chip.off{opacity:.45}',
+      '.sn-dot{width:9px;height:9px;border-radius:50%;background:var(--ac,#9ab);box-shadow:0 0 6px var(--ac,#9ab)}',
+      '.sn-chip .who{font-weight:600}',
+      '.sn-chip .as{color:#8a94a0;font-size:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.sn-chip .busy{color:#7dd3fc;font-size:9px}',
+      '.sn-pwr{background:none;border:none;color:#8a94a0;cursor:pointer;font-size:13px;padding:0 2px}',
+      '.sn-pwr:hover{color:#fff}',
+      '.sn-tools{display:flex;gap:8px;padding:0 14px 10px;align-items:center;flex-wrap:wrap}',
+      '.sn-search{flex:1;min-width:160px;background:#0c1014;border:1px solid #2a323d;border-radius:6px;color:#cfd6dd;font-size:12px;padding:6px 10px}',
+      '.sn-sel{background:#0c1014;border:1px solid #2a323d;border-radius:6px;color:#cfd6dd;font-size:12px;padding:5px 8px}',
+      '.sn-count{font-size:11px;color:#8a94a0}',
+      '.sn-gh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;font-size:9px;letter-spacing:.12em;color:#6b7683;padding-top:8px;border-bottom:1px solid #1d242c;margin-bottom:2px}',
+      '.sn-ghc{color:#5ad0ff;letter-spacing:.04em}',
+      '.sn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;padding:0 14px 14px;max-height:340px;overflow-y:auto}',
+      '.sn-card{background:#141920;border:1px solid #262e39;border-radius:10px;padding:8px 6px 7px;text-align:center;cursor:pointer;position:relative;transition:transform .12s,border-color .12s,box-shadow .12s}',
+      '.sn-card:hover{transform:translateY(-3px);border-color:#4a5563;box-shadow:0 6px 16px rgba(0,0,0,.45)}',
+      '.sn-card.duty{border-color:var(--ac,#34d399)}',
+      '.sn-card.static{opacity:.72;border-style:dashed}',
+      '.sn-card img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 4px}',
+      '.sn-card .nm{font-size:11px;color:#e6e8ea;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.sn-card .rl{font-size:9px;color:#7d8794;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.sn-badge{display:inline-block;margin-top:4px;font-size:8px;letter-spacing:1px;border-radius:8px;padding:2px 7px;background:#1c232c;color:#69737f}',
+      '.sn-badge.ready{background:#12241c;color:#34d399}',
+      '.sn-badge.duty{background:#0f2a22;color:#34d399;font-weight:700}',
+      '.sn-badge.noart{background:#2a1414;color:#f87171}',
+      '.sn-hint{font-size:10px;color:#69737f;padding:0 14px 10px}',
+      '.sn-collapsed .sn-canvaswrap,.sn-collapsed .sn-crew,.sn-collapsed .sn-tools,.sn-collapsed .sn-grid,.sn-collapsed .sn-hint{display:none}',
+      /* BUILD MODE palette (station editor) */
+      '.sn-palette{flex-basis:100%;min-width:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 0 8px}',
+      '.sn-palette[hidden]{display:none}',
+      '.sn-pbtn{background:#171c22;color:#cfd6dd;border:1px solid #333c47;border-radius:6px;font-size:11px;padding:4px 9px;cursor:pointer}',
+      '.sn-pbtn:hover{border-color:#5ad0ff;color:#fff}',
+      '.sn-pbtn.on{background:#12241c;border-color:#34d399;color:#34d399}',
+      '.sn-pcount{font-size:10px;color:#69737f;margin-left:auto}',
+      '.sn-strip{display:flex;flex-direction:column;gap:4px;overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-width:0;max-height:190px;padding:2px 4px 2px 0;scrollbar-width:thin}',
+      '.sn-tier{font-size:9px;letter-spacing:.1em;color:#6b7683;padding-top:3px}',
+      '.sn-cat{font-size:9px;letter-spacing:.08em;color:#5ad0ff;padding-top:2px}',
+      '.sn-chiprow{display:flex;flex-wrap:wrap;gap:4px}',
+      '.sn-pchip{display:flex;flex-direction:column;align-items:center;gap:2px;background:#141920;border:1px solid #262e39;border-radius:8px;padding:4px 5px;cursor:pointer;min-width:50px}',
+      '.sn-pchip:hover{border-color:#4a5563}',
+      '.sn-pchip.sel{border-color:#34d399;box-shadow:0 0 0 1px #34d399}',
+      '.sn-pchip img{height:26px;max-width:46px;object-fit:contain;image-rendering:pixelated}',
+      '.sn-pnm{font-size:9px;color:#8a94a0}',
+      '.sn-pbtn.dim{opacity:.4;cursor:default}',
+      '.sn-prow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;flex-basis:100%;padding-top:2px}',
+      '.sn-plab{font-size:9px;color:#7d8794;letter-spacing:1px;text-transform:uppercase;margin-right:2px}',
+      '.sn-swatch{width:16px;height:16px;border-radius:4px;border:1px solid #333c47;cursor:pointer;padding:0}',
+      '.sn-swatch.sel{border-color:#fff;box-shadow:0 0 0 1px #fff}',
+      '.sn-mini{background:#171c22;color:#9aa4af;border:1px solid #2b333d;border-radius:5px;font-size:9px;padding:2px 6px;cursor:pointer}',
+      '.sn-mini.sel{border-color:#34d399;color:#34d399}',
+      '.sn-btn.on{background:#12241c;border-color:#34d399;color:#34d399}',
+      '.sn-topbar{flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-bottom:4px;border-bottom:1px solid #1d242c}',
+      '.sn-btitle{font-size:10px;letter-spacing:.14em;color:#9adcb0;font-weight:700}',
+      '.sn-readout{font-size:9px;letter-spacing:.08em;color:#6b7683}',
+      '.sn-spacer{flex:1}',
+      '.sn-tabs{flex-basis:100%;display:flex;gap:4px;padding:2px 0}',
+      '.sn-tab{background:#10151a;color:#8a94a0;border:1px solid #232b34;border-radius:6px;font-size:10px;letter-spacing:.1em;padding:3px 10px;cursor:pointer}',
+      '.sn-tab.on{background:#12241c;border-color:#34d399;color:#34d399}',
+      '.sn-insp{flex-basis:100%;background:#10151a;border:1px solid #232b34;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px}',
+      '.sn-insp-h{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#e6e8ea}',
+      '.sn-insp-m{font-size:9px;color:#7d8794;line-height:1.35}',
+      '.sn-num{width:44px;background:#0c1014;border:1px solid #2a323d;border-radius:5px;color:#cfd6dd;font-size:10px;padding:3px 5px}',
+      '.sn-note{flex-basis:100%;font-size:9px;color:#69737f;line-height:1.35}',
+      '.sn-psearch{flex:1;min-width:200px}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ---------- picker grid ---------- */
+  function walkFrames(c) {
+    var w = c.tracks && c.tracks.walk; if (!w) return null;
+    var dirs = Object.keys(w); if (!dirs.length) return null;
+    var fr = w.south || w[dirs[0]];
+    return (fr && fr.length > 1) ? fr : null;
+  }
+  function badgeFor(card, c) {
+    var b = card.querySelector('.sn-badge');
+    var aid = assignedAgent(c.id);
+    card.classList.toggle('duty', !!aid);
+    if (aid) {
+      b.className = 'sn-badge duty';
+      b.textContent = 'ON DUTY · ' + cap(aid);
+      card.style.setProperty('--ac', ACCENTS[aid] || '#34d399');
+    } else if (card.dataset.art === 'ok') {
+      b.className = 'sn-badge ready'; b.textContent = 'READY';
+      card.style.removeProperty('--ac');
+    } else if (card.dataset.art === 'bad') {
+      b.className = 'sn-badge noart'; b.textContent = 'NO ART';
+    } else { b.className = 'sn-badge'; b.textContent = '…'; }
+  }
+  /* Lazy-load picker previews: don't set img.src until the card nears the grid
+   * viewport — cold load fetched all 101 up front and saturated the main thread
+   * (~14s to READY). */
+  var gridIO = null;
+  function ensureGridIO(grid) {
+    if (gridIO || !global.IntersectionObserver) return gridIO;
+    gridIO = new global.IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (en.isIntersecting) { var im = en.target; im.src = im.dataset.src; gridIO.unobserve(im); }
+      });
+    }, { root: grid, rootMargin: '240px 0px' });
+    return gridIO;
+  }
+  function buildGrid() {
+    var grid = S.container.querySelector('.sn-grid'); if (!grid) return;
+    grid.innerHTML = '';
+    var io = ensureGridIO(grid);
+    var q = S.query.toLowerCase();
+    /* characters ORGANISED like the original picker: shelves per source, each
+       shelf's cards sorted A→Z, with a live count on the shelf header. */
+    var SHELF_LABEL = {
+      sprites: 'APPROVED · SPRITES', 'agent-animation-0914': 'FULL ANIMATION SETS',
+      demo: 'DEMO SETS', other: 'OTHER'
+    };
+    var matches = S.roster.filter(function (c) {
+      if (q && c.label.toLowerCase().indexOf(q) < 0 && c.id.toLowerCase().indexOf(q) < 0) return false;
+      if (S.filter === 'animated' && !isAnimatedChar(c)) return false;
+      if (S.filter === 'duty' && !assignedAgent(c.id)) return false;
+      return true;
+    });
+    var groups = {};
+    matches.forEach(function (c) { var k = c.source || 'other'; (groups[k] = groups[k] || []).push(c); });
+    var shown = 0;
+    Object.keys(groups).sort().forEach(function (k) {
+      var list = groups[k].slice().sort(function (a, b) { return a.label.localeCompare(b.label); });
+      if (!list.length) return;
+      var h = document.createElement('div'); h.className = 'sn-gh';
+      h.textContent = SHELF_LABEL[k] || String(k).toUpperCase();
+      var hc = document.createElement('span'); hc.className = 'sn-ghc';
+      hc.textContent = list.length + (list.length === 1 ? ' character' : ' characters');
+      h.appendChild(hc); grid.appendChild(h);
+      list.forEach(function (c) {
+      shown++;
+      var card = document.createElement('div'); card.className = 'sn-card' + (isAnimatedChar(c) ? '' : ' static'); card.dataset.cid = c.id;
+      var img = document.createElement('img');
+      img.loading = 'lazy'; img.alt = c.label; img.width = 64; img.height = 64;
+      /* card height keyed off the roster's `scale` (101/101 coverage, hermes's
+       * phase-2 ask) but BOUNDED so the grid stays uniform: 0.25 -> 56px,
+       * mid -> 60px, 0.67 -> 64px. sourceStandingHeight is 63/101 only, so it
+       * is deliberately not used (would silently shrink 38 cards). */
+      var sc = (typeof c.scale === 'number' && c.scale > 0) ? c.scale : 0.25;
+      var ih = sc <= 0.25 ? 56 : (sc <= 0.6 ? 60 : 64);
+      img.style.height = ih + 'px'; img.style.width = 'auto';
+      img.dataset.src = BASE + '/' + c.preview;
+      img.onload = function () { card.dataset.art = 'ok'; badgeFor(card, c); };
+      img.onerror = function () { card.dataset.art = 'bad'; badgeFor(card, c); };
+      if (io) io.observe(img); else img.src = img.dataset.src;
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.label; nm.title = c.id;
+      var rl = document.createElement('div'); rl.className = 'rl';
+      rl.textContent = (c.source === 'agent-animation-0914' ? 'full-anim' : c.source) + (c.animated ? ' · animated' : ' · static');
+      var bd = document.createElement('span'); bd.className = 'sn-badge'; bd.textContent = '…';
+      card.appendChild(img); card.appendChild(nm); card.appendChild(rl); card.appendChild(bd);
+      /* hover: lift (CSS) + walk cycle for animated chars */
+      var wf = c.animated ? walkFrames(c) : null, hv = null, i = 0;
+      if (wf) {
+        var walkStart = 0, walking = true;
+        card.addEventListener('mouseenter', function () {
+          walkStart = performance.now();
+          walking = true;
+          requestAnimationFrame(function tickWalk() {
+            if (!walking) return;
+            var now = performance.now();
+            if (now - walkStart >= 180) {
+              i = (i + 1) % wf.length;
+              img.src = BASE + '/' + wf[i];
+              walkStart = now;
+            }
+            requestAnimationFrame(tickWalk);
+          });
+        });
+        card.addEventListener('mouseleave', function () {
+          walking = false;
+          clearInterval(hv); hv = null;
+          img.src = BASE + '/' + c.preview;
+        });
+      }
+      card.addEventListener('click', function () { assign(c.id); });
+      grid.appendChild(card);
+      if (card.dataset.art) badgeFor(card, c);
+      });
+    });
+    var cnt = S.container.querySelector('.sn-count');
+    if (cnt) cnt.textContent = shown + ' / ' + S.roster.length + ' characters';
+  }
+  function refreshBadges() {
+    var cards = S.container.querySelectorAll('.sn-card');
+    cards.forEach(function (card) {
+      var c = charsById[card.dataset.cid]; if (c) badgeFor(card, c);
+    });
+  }
+  var charsById = {};
+
+  /* ---------- crew row ---------- */
+  function buildCrew() {
+    var row = S.container.querySelector('.sn-crew'); if (!row) return;
+    row.innerHTML = '';
+    agents().forEach(function (a) {
+      var chip = document.createElement('div');
+      chip.className = 'sn-chip' + (S.selected === a.id ? ' sel' : '') + (S.active[a.id] === false ? ' off' : '');
+      chip.style.setProperty('--ac', a.accent);
+      chip.title = a.name + ' — ' + a.role + ' (click to select, ⏻ toggles shift)';
+      var dot = document.createElement('span'); dot.className = 'sn-dot';
+      var who = document.createElement('span'); who.className = 'who'; who.textContent = a.name;
+      var as = document.createElement('span'); as.className = 'as';
+      var cid = S.assignments[a.id];
+      as.textContent = cid ? ((charsById[cid] || {}).label || cid) : 'unassigned';
+      chip.appendChild(dot); chip.appendChild(who); chip.appendChild(as);
+      if (a.busy) { var bz = document.createElement('span'); bz.className = 'busy'; bz.textContent = '● WORKING'; chip.appendChild(bz); }
+      var pwr = document.createElement('button'); pwr.className = 'sn-pwr'; pwr.textContent = '⏻';
+      pwr.title = 'toggle ' + a.name + ' on/off shift';
+      pwr.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        S.active[a.id] = S.active[a.id] === false;
+        save(); syncScene(); buildCrew(); refreshBadges();
+        if (S.filter === 'duty') buildGrid();
+      });
+      chip.appendChild(pwr);
+      chip.addEventListener('click', function () {
+        S.selected = a.id; save(); buildCrew();
+        setHint('Assigning for ' + a.name + ' — click a character card.');
+      });
+      row.appendChild(chip);
+    });
+  }
+  function setHint(t) { var h = S.container.querySelector('.sn-hint'); if (h) h.textContent = t; }
+
+  /* ---------- top-level sections: characters · build · presets · flow ---------- */
+  function setMode(m) {
+    S.mode = m;
+    if (m === 'build') { S.buildOn = true; if (S.office) S.office.setBuildMode(true); }
+    if (m === 'flow') { S.flowOn = true; if (S.office) S.office.setWorkflowPreview(true); }
+    else if (S.office) S.office.setWorkflowPreview(false);
+    applyMode();
+  }
+  function applyMode() {
+    var m = S.mode || 'characters';
+    var c = S.container;
+    function show(sel, on) { var el = c.querySelector(sel); if (el) { el.style.display = on ? '' : 'none'; el.hidden = !on; } }
+    show('.sn-crew', m === 'characters');
+    show('.sn-grid', m === 'characters');
+    show('.sn-search', m === 'characters');
+    show('.sn-sel', m === 'characters');
+    show('.sn-palette', m === 'build');
+    show('.sn-presets', m === 'presets');
+    if (m !== 'build') { var p = c.querySelector('.sn-palette'); if (p) p.hidden = true; }
+    else if (S.buildOn) { var p2 = c.querySelector('.sn-palette'); if (p2) p2.hidden = false; }
+    c.querySelectorAll('.sn-mode').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === m); });
+    var bb = c.querySelector('.sn-build'), fb = c.querySelector('.sn-flow');
+    if (bb) bb.classList.toggle('on', m === 'build');
+    if (fb) fb.classList.toggle('on', m === 'flow');
+    if (m === 'presets') renderPresets();
+    setHint(m === 'characters' ? 'CHARACTERS · pick a crew chip, then a character card. ⏻ toggles a shift.' :
+            m === 'build' ? 'BUILD · choose a section tab below the canvas.' :
+            m === 'presets' ? 'PRESETS · arm a layout kit, then click the deck to stamp it.' :
+            'FLOW · dry-run: INBOX → ENGINEER → TESTER → LOOP (≤3) → OUTBOX. No agent runs, nothing is spent.');
+  }
+  function renderPresets() {
+    var box = S.container.querySelector('.sn-presets'); if (!box || !S.office) return;
+    box.innerHTML = '';
+    var head = document.createElement('div'); head.className = 'sn-ps-head';
+    head.innerHTML = '<strong>LAYOUT PRESETS</strong><span class="sn-ps-sub">stamp a whole kit on clear floor</span>';
+    box.appendChild(head);
+    Object.keys(S.office.presets || {}).forEach(function (name) {
+      var pr = S.office.presets[name] || {};
+      var card = document.createElement('div'); card.className = 'sn-ps-card';
+      var items = document.createElement('div'); items.className = 'sn-ps-items';
+      (pr.items || []).forEach(function (it) {
+        var d = (S.catalog || {})[it[0]] || {};
+        var im = document.createElement('img'); im.src = BASE + '/' + (d.png || ''); im.alt = it[0]; im.title = it[0];
+        items.appendChild(im);
+      });
+      var nm = document.createElement('div'); nm.className = 'sn-ps-nm'; nm.textContent = pr.label || name;
+      var ds = document.createElement('div'); ds.className = 'sn-ps-ds'; ds.textContent = pr.hint || '';
+      var use = document.createElement('button'); use.className = 'sn-pbtn'; use.textContent = 'USE ' + String(pr.label || name).toUpperCase();
+      use.addEventListener('click', function () {
+        S.office.setPresetStamp(name); setMode('build');
+        setHint('PRESET ' + (pr.label || name) + ' armed — click the deck to stamp it (right-click or Esc cancels).');
+      });
+      card.appendChild(items); card.appendChild(nm); card.appendChild(ds); card.appendChild(use);
+      box.appendChild(card);
+    });
+  }
+
+  /* ---------- BUILD MODE (station editor) ----------
+   * The original StarNet's signature verb: drop furniture from the catalog onto
+   * the grid, or pull a placed prop back out. Palette lives inside .sn-tools so
+   * the dock grid CSS in app.html needs no change. */
+  function firstCatalogType() {
+    var k = Object.keys(S.catalog || {}); return k.length ? k[0] : null;
+  }
+  function syncBuildUI() {
+    if (!S.container) return;
+    var btn = S.container.querySelector('.sn-build');
+    if (btn) { btn.classList.toggle('on', !!S.buildOn); btn.textContent = S.buildOn ? 'build ✓' : 'build'; }
+    var bar = S.container.querySelector('.sn-palette');
+    if (!bar) return;
+    if (!S.buildOn || !S.office) { bar.hidden = true; bar.innerHTML = ''; return; }
+    var st = S.office.buildState();
+    bar.hidden = false;
+    bar.innerHTML = '';
+    var tools = S.office.tools || [];
+    var cur = tools.filter(function (t) { return t.id === st.tool; })[0];
+    function mk(label, cls, title, fn) {
+      var b = document.createElement('button');
+      b.className = 'sn-pbtn ' + cls; b.textContent = label; b.title = title || '';
+      b.addEventListener('click', fn); bar.appendChild(b); return b;
+    }
+    if (!S.tab) S.tab = 'props';
+    /* ---- BUILD MODE top bar (StarNet #refit): title · readout · zoom · history · fit · save ---- */
+    var tb = document.createElement('div'); tb.className = 'sn-topbar'; bar.appendChild(tb);
+    var ttl = document.createElement('span'); ttl.className = 'sn-btitle'; ttl.textContent = 'BUILD MODE'; tb.appendChild(ttl);
+    var rooms = Object.keys((S.office.level && S.office.level.rooms) || {}).filter(function (k) {
+        return ((S.office.level.rooms[k].kind) !== 'corridor'); }).length;
+    var halls = Object.keys((S.office.level && S.office.level.rooms) || {}).length - rooms;
+    var tiles = Object.keys(S.office.geo.floor || {}).length;
+    var read = document.createElement('span'); read.className = 'sn-readout';
+    read.textContent = 'OUTPOST · ' + rooms + ' ROOMS · ' + halls + ' HALLS · ' + tiles + ' TILES · ' + st.count + ' OBJECTS';
+    tb.appendChild(read);
+    var zsp = document.createElement('span'); zsp.className = 'sn-spacer'; tb.appendChild(zsp);
+    mk('−', '', 'zoom out (or scroll the wheel)', function () { S.office.zoomBy(1 / 1.25); });
+    var zlvl = mk(Math.round((S.office.cam.scale || 1) * 100) + '%', '', 'reset zoom to 1 tile = 1 tile',
+                  function () { S.office.zoomReset(); });
+    mk('+', '', 'zoom in (or scroll the wheel)', function () { S.office.zoomBy(1.25); });
+    mk('↶ UNDO', st.history.undo ? '' : 'dim', 'Undo · Ctrl+Z', function () { S.office.undo(); });
+    mk('↷ REDO', st.history.redo ? '' : 'dim', 'Redo · Ctrl+Shift+Z', function () { S.office.redo(); });
+    mk('⊹ FIT', '', 'frame the station', function () { S.office.zoomReset(); });
+    mk('SAVE & EXIT', '', 'finish + save (or press Esc twice)', function () {
+      S.buildOn = false; S.office.setBuildMode(false); syncBuildUI();
+      setHint('Saved. Reopen BUILD any time.');
+    });
+
+    /* ---- section tabs (BUILD LIBRARY: Props · Rooms · Surfaces · Conveyors · Edit) ---- */
+    var TABS = [['props', 'Props'], ['rooms', 'Rooms'], ['surfaces', 'Surfaces'], ['conveyors', 'Conveyors'], ['edit', 'Edit']];
+    var trow = document.createElement('div'); trow.className = 'sn-tabs'; bar.appendChild(trow);
+    TABS.forEach(function (tb2) {
+      var t = document.createElement('button');
+      t.className = 'sn-tab' + (S.tab === tb2[0] ? ' on' : '');
+      t.textContent = tb2[1];
+      t.title = 'BUILD LIBRARY · ' + tb2[1];
+      t.addEventListener('click', function () { S.tab = tb2[0]; syncBuildUI(); });
+      trow.appendChild(t);
+    });
+    /* tool row — StarNet's ids, labels and key numbers */
+    tools.forEach(function (t) {
+      mk(t.label, st.tool === t.id ? 'on' : '', t.verb + '  ·  key ' + t.key, function () {
+        S.office.selectTool(t.id);
+        S.tab = (t.id === 'prop') ? 'props' : (t.id === 'room' || t.id === 'hall') ? 'rooms'
+              : (t.id === 'paint') ? 'surfaces' : 'edit';
+        syncBuildUI();
+        setHint('BUILD · ' + t.label + ' — ' + t.hint);
+      });
+    });
+    mk('↶ undo', st.history.undo ? '' : 'dim', 'Undo · Ctrl+Z', function () { S.office.undo(); });
+    mk('↷ redo', st.history.redo ? '' : 'dim', 'Redo · Ctrl+Shift+Z', function () { S.office.redo(); });
+
+    /* workstation PRESETS — Edit tab: arm a kit, then click the deck to stamp it */
+    if (S.tab === 'edit') {
+    var vrow = document.createElement('div'); vrow.className = 'sn-prow'; bar.appendChild(vrow);
+    var vlab = document.createElement('span'); vlab.className = 'sn-plab'; vlab.textContent = 'presets';
+    vrow.appendChild(vlab);
+    Object.keys(S.office.presets || {}).forEach(function (name) {
+      var pr = S.office.presets[name];
+      mk(pr.label || name, '', (pr.hint || name) + ' — click the deck to stamp it', function () {
+        S.office.setPresetStamp(name);
+        setHint('PRESET ' + name + ' armed — click the deck to stamp it (right-click or Esc cancels).');
+      });
+    });
+    }
+
+    /* viewport controls live in the top bar (zoom cluster) */
+
+    /* ---- SELECTION INSPECTOR (StarNet #refit-selection) ---- */
+    var sel = (S.office.selectionDetails ? S.office.selectionDetails() : []);
+    if (sel.length) {
+      var irow = document.createElement('div'); irow.className = 'sn-insp'; bar.appendChild(irow);
+      function mki(row, label, cls, title, fn) {
+        var b = document.createElement('button');
+        b.className = 'sn-pbtn ' + (cls || ''); b.textContent = label; b.title = title || '';
+        b.addEventListener('click', fn); row.appendChild(b); return b;
+      }
+      var ih = document.createElement('div'); ih.className = 'sn-insp-h'; irow.appendChild(ih);
+      var tt = document.createElement('strong'); tt.textContent = sel.length === 1 ? sel[0].label : ('N SELECTED · ' + sel.length);
+      ih.appendChild(tt);
+      mki(ih, '✕', '', 'Deselect · Esc', function () { S.office.clearSelection(); syncBuildUI(); });
+      var meta = document.createElement('div'); meta.className = 'sn-insp-m'; irow.appendChild(meta);
+      if (sel.length === 1) {
+        var s = sel[0], FACE = ['south', 'west', 'north', 'east'];
+        meta.textContent = s.t + ' · ' + s.w + '×' + s.h + ' tiles · facing ' + FACE[s.r & 3] +
+                           (s.m ? ' · flipped' : '') + ' · drag it to move · arrows nudge';
+        var brow = document.createElement('div'); brow.className = 'sn-prow'; irow.appendChild(brow);
+        mki(brow, 'TURN', '', 'Turn clockwise · R', function () { S.office.orientSelection(1); });
+        mki(brow, 'FLIP', '', 'Mirror · M', function () { S.office.mirrorSelection(); });
+        mki(brow, 'DUPLICATE', '', 'Duplicate · Ctrl+D', function () { S.office.duplicateSelection(); syncBuildUI(); });
+        mki(brow, 'COPY', '', 'Copy · Ctrl+C (then COPY tool stamps)', function () { setHint('Copy stored — use COPY (8) to stamp it.'); });
+        mki(brow, 'DELETE', '', 'Delete · Del', function () { S.office.deleteSelection(); syncBuildUI(); });
+        var prow2 = document.createElement('div'); prow2.className = 'sn-prow'; irow.appendChild(prow2);
+        var pl = document.createElement('span'); pl.className = 'sn-plab'; pl.textContent = 'position';
+        prow2.appendChild(pl);
+        var xi = document.createElement('input'); xi.className = 'sn-num'; xi.value = s.x; xi.title = 'X tile';
+        var yi = document.createElement('input'); yi.className = 'sn-num'; yi.value = s.y; yi.title = 'Y tile';
+        prow2.appendChild(xi); prow2.appendChild(yi);
+        mki(prow2, 'APPLY POSITION', '', 'Move the selection to that tile', function () {
+          var r = S.office.moveSelectionTo(xi.value, yi.value);
+          if (!r.ok) setHint(r.reason || 'blocked spot');
+          syncBuildUI();
+        });
+        if (s.workstation) {
+          var wrow = document.createElement('div'); wrow.className = 'sn-prow'; irow.appendChild(wrow);
+          var wl = document.createElement('span'); wl.className = 'sn-plab'; wl.textContent = 'who sits here';
+          wrow.appendChild(wl);
+          mki(wrow, 'NOBODY', '', 'Nobody sits here', function () { S.office.setPropAgent(s.t, s.x, s.y, null); syncBuildUI(); });
+          (S.bots || []).forEach(function (b) {
+            mki(wrow, cap(b.name), s.agentId === b.name ? 'on' : '',
+                'Assign ' + cap(b.name) + ' to this desk', function () {
+                  S.office.setPropAgent(s.t, s.x, s.y, b.name); syncBuildUI();
+                });
+          });
+        }
+      } else {
+        meta.textContent = sel.length + ' selected · Del removes all · arrows nudge (Shift ×5)';
+        var brow2 = document.createElement('div'); brow2.className = 'sn-prow'; irow.appendChild(brow2);
+        mki(brow2, 'DUPLICATE', '', 'Duplicate every selected piece', function () { S.office.duplicateSelection(); syncBuildUI(); });
+        mki(brow2, 'DELETE', '', 'Delete every selected piece', function () { S.office.deleteSelection(); syncBuildUI(); });
+      }
+    }
+
+    /* room / hall panel (Rooms tab) */
+    if (S.tab === 'rooms') {
+      var KIND_LABEL = { hab: 'HAB', bridge: 'BRIDGE', lab: 'LAB', factory: 'FOUNDRY', quarters: 'QUARTERS', storage: 'STORAGE' };
+      var krow = document.createElement('div'); krow.className = 'sn-prow'; bar.appendChild(krow);
+      var klab = document.createElement('span'); klab.className = 'sn-plab'; klab.textContent = 'room ▸ type';
+      krow.appendChild(klab);
+      Object.keys(KIND_LABEL).forEach(function (k) {
+        mk(KIND_LABEL[k], (S.roomKind === k) ? 'on' : '', KIND_LABEL[k] + ' room',
+           function () { S.office.setRoomKind(k); S.roomKind = k; S.office.selectTool('room'); syncBuildUI(); });
+      });
+      var note = document.createElement('div'); note.className = 'sn-note';
+      note.textContent = 'A type is just the deck it starts with — SURFACE (3) re-lays any room later.';
+      bar.appendChild(note);
+      var hrow = document.createElement('div'); hrow.className = 'sn-prow'; bar.appendChild(hrow);
+      var hlab = document.createElement('span'); hlab.className = 'sn-plab'; hlab.textContent = 'hallway ▸ width';
+      hrow.appendChild(hlab);
+      [1, 2, 3].forEach(function (w) {
+        mk(w + (w === 1 ? ' tile' : ' tiles'), (S.hallWidth === w) ? 'on' : '', 'Hallway width',
+           function () { S.office.setHallWidth(w); S.hallWidth = w; S.office.selectTool('hall'); syncBuildUI(); });
+      });
+    }
+
+    /* conveyors tab: hotbar 1–8 machines (the line's parts) */
+    if (S.tab === 'conveyors') {
+      var crow = document.createElement('div'); crow.className = 'sn-prow'; bar.appendChild(crow);
+      var clab = document.createElement('span'); clab.className = 'sn-plab'; clab.textContent = 'machines';
+      crow.appendChild(clab);
+      [['bay', 'BAY', 1], ['intake', 'INBOX', 2], ['outbox', 'OUTBOX', 3], ['splitter', 'SPLITTER', 4],
+       ['merger', 'MERGER', 5], ['joiner', 'JOINER', 6], ['filter', 'FILTER', 7], ['loop', 'LOOP', 8]]
+        .forEach(function (m) {
+          mk(m[1], '', 'key ' + m[2] + ' · place a ' + m[1], function () {
+            S.office.armTool('prop', m[0]); S.tab = 'conveyors'; syncBuildUI();
+            setHint('CONVEYORS · ' + m[1] + ' armed — click clear floor to place it.');
+          });
+        });
+      var cnote = document.createElement('div'); cnote.className = 'sn-note';
+      cnote.textContent = 'Machines link with belts: select a machine and drag onto another to belt them (SELECT tool).';
+      bar.appendChild(cnote);
+    }
+
+    if (S.tab === 'props') {
+      /* search: name / id, like the original's "Search <N> props" */
+      var srow = document.createElement('div'); srow.className = 'sn-prow'; bar.appendChild(srow);
+      var si = document.createElement('input'); si.className = 'sn-search sn-psearch';
+      si.placeholder = 'Search ' + Object.keys(S.catalog || {}).length + ' props · name or category';
+      si.value = S.buildQuery || '';
+      si.addEventListener('input', function () { S.buildQuery = si.value; syncBuildUI(); });
+      srow.appendChild(si);
+      /* StarNet's palette shelves: TIER_LABEL (⚙ SYSTEMS / ✦ DECOR), each holding
+         CAT_LABEL groups (WORKSTATIONS, STORAGE, LOUNGE, …). */
+      var TIER_LABEL = { functional: '⚙ SYSTEMS', cosmetic: '✦ DECOR' };
+      var CAT_LABEL = {
+        workstation: 'WORKSTATIONS', workflow: 'WORKFLOW', capability: 'CAPABILITY',
+        isolation: 'ISOLATION', command: 'COMMAND', screens: 'SCREENS', lab: 'LAB',
+        storage: 'STORAGE', comms: 'COMMS', lounge: 'LOUNGE', decor: 'DECOR'
+      };
+      var bq = (S.buildQuery || '').toLowerCase();
+      var groups = {};
+      Object.keys(S.catalog || {}).forEach(function (t) {
+        var d = S.catalog[t];
+        if (bq && t.toLowerCase().indexOf(bq) < 0 && (d.cat || '').toLowerCase().indexOf(bq) < 0 &&
+            (d.label || '').toLowerCase().indexOf(bq) < 0) return;
+        var k = (d.tier || 'functional') + '|' + (d.cat || 'decor');
+        (groups[k] = groups[k] || []).push(t);
+      });
+      var strip = document.createElement('div'); strip.className = 'sn-strip'; bar.appendChild(strip);
+      ['functional', 'cosmetic'].forEach(function (tier) {
+        var keys = Object.keys(groups).filter(function (k) { return k.indexOf(tier + '|') === 0; });
+        if (!keys.length) return;
+        var th = document.createElement('div'); th.className = 'sn-tier'; th.textContent = TIER_LABEL[tier] || tier.toUpperCase();
+        strip.appendChild(th);
+        keys.forEach(function (k) {
+          var catName = k.slice(k.indexOf('|') + 1);
+          var ch = document.createElement('div'); ch.className = 'sn-cat'; ch.textContent = CAT_LABEL[catName] || catName.toUpperCase();
+          strip.appendChild(ch);
+          var row = document.createElement('div'); row.className = 'sn-chiprow';
+          groups[k].forEach(function (t) {
+            var d = S.catalog[t];
+            var c = document.createElement('button');
+            c.className = 'sn-pchip' + (st.type === t ? ' sel' : '');
+            c.title = t + ' · ' + d.w + '×' + d.h + (d.blocks ? ' · solid' : '') +
+                      (d.seat ? ' · seat' : '') + (d.work ? ' · workstation' : '') +
+                      (d.surface ? ' · surface' : '') + (d.stack ? ' · stacks' : '') +
+                      (d.mount ? ' · mounts ' + d.mount : '');
+            var im = document.createElement('img'); im.src = BASE + '/' + d.png; im.alt = ''; im.loading = 'lazy';
+            var nm = document.createElement('span'); nm.className = 'sn-pnm'; nm.textContent = t;
+            c.appendChild(im); c.appendChild(nm);
+            c.addEventListener('click', function () { S.office.armTool('prop', t); });
+            row.appendChild(c);
+          });
+          strip.appendChild(row);
+        });
+      });
+    }
+
+    if (S.tab === 'surfaces') {
+      if (!S.surfAxis) S.surfAxis = 'deck';
+      var axRow = document.createElement('div'); axRow.className = 'sn-prow'; bar.appendChild(axRow);
+      var axLab = document.createElement('span'); axLab.className = 'sn-plab'; axLab.textContent = 'target';
+      axRow.appendChild(axLab);
+      [['deck', '▧ DECK'], ['wall', '▤ WALLS'], ['shell', '▥ SHELL']].forEach(function (a) {
+        mk(a[1], S.surfAxis === a[0] ? 'on' : '', 'Re-lay the ' + a[0],
+           function () { S.surfAxis = a[0]; S.office.setPaint(a[0], null, null); syncBuildUI(); });
+      });
+      var row = document.createElement('div'); row.className = 'sn-prow'; bar.appendChild(row);
+      var lab = document.createElement('span'); lab.className = 'sn-plab'; lab.textContent = S.surfAxis;
+      row.appendChild(lab);
+      Object.keys(S.office.floorStyles || {}).forEach(function (k) {
+        var s = document.createElement('button'); s.className = 'sn-swatch' + (st.paint.style === k ? ' sel' : '');
+        s.style.background = S.office.floorStyles[k]; s.title = k;
+        s.addEventListener('click', function () { S.office.setPaint(null, k, null); });
+        row.appendChild(s);
+      });
+      var mrow = document.createElement('div'); mrow.className = 'sn-prow'; bar.appendChild(mrow);
+      var mlab = document.createElement('span'); mlab.className = 'sn-plab'; mlab.textContent = 'material';
+      mrow.appendChild(mlab);
+      (S.office.floorMats || []).forEach(function (m) {
+        var b = document.createElement('button');
+        b.className = 'sn-mini' + (st.paint.mat === m ? ' sel' : '');
+        b.textContent = m; b.title = 'floor material ' + m;
+        b.addEventListener('click', function () { S.office.setPaint(null, null, m); });
+        mrow.appendChild(b);
+      });
+    }
+
+    if (st.tool === 'select' || st.tool === 'reclaim') {
+      var info = document.createElement('span'); info.className = 'sn-pcount';
+      info.textContent = st.selection.count
+        ? st.selection.count + ' selected · Del removes · arrows nudge (Shift ×5)'
+        : 'click a machine to select it · drag a box on empty floor for several';
+      bar.appendChild(info);
+    }
+    if (st.tool === 'dupe') {
+      var dinfo = document.createElement('span'); dinfo.className = 'sn-pcount';
+      dinfo.textContent = st.dupe
+        ? 'copying ' + st.dupe + ' — click stamps one · right-click puts it down'
+        : 'click a prop or a room to pick up a copy';
+      bar.appendChild(dinfo);
+    }
+
+    var cnt = document.createElement('span'); cnt.className = 'sn-pcount';
+    cnt.textContent = st.count + ' props · ' + st.rooms + ' rooms';
+    bar.appendChild(cnt);
+    mk('⟲ reset layout', '', 'Discard every edit and reload the shipped level', function () {
+      if (!global.confirm('Reset the whole office to the shipped level?')) return;
+      S.office.resetLayout();
+    });
+    if (st.history.last) {
+      var h = document.createElement('span'); h.className = 'sn-pcount dim';
+      h.textContent = 'last: ' + st.history.last; bar.appendChild(h);
+    }
+    setHint('BUILD · ' + (cur ? cur.label + ' — ' + cur.hint : ''));
+  }
+
+  function isAnimatedChar(c){
+    if (!c || !c.tracks) return false;
+    var wk = c.tracks.walk, sk = c.tracks.sit, tk = c.tracks.type;
+    var w = wk ? Object.keys(wk).length : 0;
+    var s = sk ? Object.keys(sk).length : 0;
+    var t = tk ? Object.keys(tk).length : 0;
+    return w > 1 && (s > 0 || t > 0);
+  }
+  function animatedChars(){ return (S.roster || []).filter(isAnimatedChar); }
+  function animatedDefault(name){
+    var list = animatedChars(); if (!list.length) return null;
+    var h = 0; String(name).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+    return list[h % list.length].id;
+  }
+  function assign(cid) {
+    var aid = S.selected;
+    if (!aid) { setHint('Select a crew member first.'); return; }
+    /* a static skin has no walk/sit/type art: the body would slide in a T-pose and
+       stand on its chair. Refuse it here rather than letting the floor look broken. */
+    var cc = charsById[cid];
+    if (cc && !isAnimatedChar(cc)) {
+      var alt = animatedDefault(aid);
+      setHint((cc.label || cid) + ' ships no walk/sit frames — that is the floating T-pose. ' +
+              (alt ? 'Pick an animated character instead (try ' + ((charsById[alt] || {}).label || alt) + ').' : ''));
+      buildGrid();
+      return;
+    }
+    if (S.active[aid] === false) { S.active[aid] = true; }
+    S.assignments[aid] = cid; save();
+    syncScene(); buildCrew(); refreshBadges();
+    if (S.filter === 'duty') buildGrid();
+    var c = charsById[cid];
+    setHint(cap(aid) + ' is now ' + ((c && c.label) || cid) + '. Saved to this browser.');
+  }
+  function syncScene() {
+    if (!S.office) return;
+    S.office.setAgents(activeAgents());
+    S.office.setAssignments(activeAssignments());
+  }
+
+  /* ---------- mount ---------- */
+  function mount(container, bots) {
+    if (!container) return;
+    css(); load();
+    S.bots = bots || [];
+    /* keep the crew in sync with real bot state (busy -> types, pending -> waits) */
+    function pollStatus(){
+      try{
+        Promise.all([
+          fetch('/bots').then(function(r){return r.json();}).catch(function(){return null;}),
+          fetch('/active-tasks').then(function(r){return r.json();}).catch(function(){return null;})
+        ]).then(function(m){
+          var d=m[0], t=m[1]||{};
+          S.bots=(d&&d.bots)||[];
+          S.bots.forEach(function(b){ b.task=t[b.name]||'idle'; });
+          if(S.office) S.office.setAgents(activeAgents()); buildCrew();
+        }).catch(function(){});
+      }catch(e){}
+    }
+    if (S._poll) clearInterval(S._poll);
+    pollStatus();
+    S._poll = setInterval(pollStatus, 15000);
+    if (S.built && S.container === container && S.office) {
+      /* fast path: scene persists across loadBots() refreshes */
+      syncScene(); buildCrew(); refreshBadges();
+      return;
+    }
+    if (S.office && S.office.destroy) { try { S.office.destroy(); } catch (e) {} }
+    S.container = container; S.built = true;
+    container.innerHTML =
+      '<div class="sn-panel' + (S.collapsed ? ' sn-collapsed' : '') + '">' +
+      '  <div class="sn-head"><img class="sn-logo" src="dock/gideonatrix-office.png" alt=""/><span class="sn-title">GideoNatrix Office</span>' +
+      '    <span class="sn-status">loading station…</span><span class="sp"></span>' +
+      '    <button class="sn-btn sn-reset" title="Restore default crew assignments">reset</button>' +
+      '    <span class="sn-modes" id="snModes">' +
+      '      <button class="sn-btn sn-mode" data-mode="characters" title="Characters: assign skins to your crew">characters</button>' +
+      '      <button class="sn-btn sn-mode" data-mode="build" title="Build mode: place or remove furniture">build</button>' +
+      '      <button class="sn-btn sn-mode" data-mode="presets" title="Layout presets: stamp a whole room kit">presets</button>' +
+      '      <button class="sn-btn sn-mode" data-mode="flow" title="Workflow dry-run: a crate rides the belts (INBOX→ENGINEER→TESTER→LOOP→OUTBOX). No agent runs, nothing is spent.">flow</button>' +
+      '    </span>' +
+      '    <button class="sn-fold">collapse</button></div>' +
+      '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
+      '  <div class="sn-crew"></div>' +
+      '  <div class="sn-tools"><div class="sn-palette" hidden></div><div class="sn-presets" hidden></div><input class="sn-search" placeholder="search 101 characters…">' +
+      '    <select class="sn-sel"><option value="all">all</option><option value="animated">animated</option><option value="duty">on duty</option></select>' +
+      '    <span class="sn-count"></span></div>' +
+      '  <div class="sn-grid"></div>' +
+      '  <div class="sn-hint">Select a crew chip, then click a character to assign. ⏻ toggles an agent\'s shift. Picks persist in this browser.</div>' +
+      '</div>';
+    var panel = container.querySelector('.sn-panel');
+    var status = container.querySelector('.sn-status');
+    var canvas = container.querySelector('.sn-canvas');
+    container.querySelector('.sn-fold').addEventListener('click', function () {
+      S.collapsed = !S.collapsed; save();
+      panel.classList.toggle('sn-collapsed', S.collapsed);
+      this.textContent = S.collapsed ? 'expand' : 'collapse';
+    });
+    if (S.collapsed) container.querySelector('.sn-fold').textContent = 'expand';
+    container.querySelector('.sn-reset').addEventListener('click', function () {
+      if (!global.confirm('Restore default character assignments and shifts?')) return;
+      S.assignments = JSON.parse(JSON.stringify(DEFAULT_ASSIGN));
+      S.active = {}; Object.keys(DEFAULT_ASSIGN).forEach(function (k) { S.active[k] = true; });
+      save(); syncScene(); buildCrew(); buildGrid();
+      setHint('Defaults restored.');
+    });
+    /* top-level section buttons: characters / build / presets / flow */
+    container.querySelectorAll('.sn-mode').forEach(function (btn) {
+      btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
+    });
+    var search = container.querySelector('.sn-search');
+    search.value = S.query;
+    search.addEventListener('input', function () { S.query = this.value; buildGrid(); });
+    var sel = container.querySelector('.sn-sel');
+    sel.value = S.filter;
+    sel.addEventListener('change', function () { S.filter = this.value; buildGrid(); });
+
+    if (typeof global.initOffice !== 'function') {
+      status.textContent = 'FAILED: starnet-office.js not loaded';
+      return;
+    }
+    global.initOffice(canvas, {
+      base: BASE, agents: activeAgents(), assignments: activeAssignments(),
+      seed: 20261120, gesturePeriod: 120000,
+      // desk click -> open that bot's app window in THIS dashboard (works the
+      // same as a top document or an iframe: always resolve the real parent).
+      onOpenApp: function(app, prop, body){
+        try{
+          var tgt=(window.parent&&window.parent!==window)?window.parent:window;
+          if(tgt&&typeof tgt.openWin==='function'){ tgt.openWin(app); return; }
+        }catch(e){}
+        try{ if(typeof window.openWin==='function'){ window.openWin(app); return; } }catch(e){}
+      },
+      // build mode (station editor): the renderer is the source of truth for
+      // which tool/prop is armed — mirror it into the palette.
+      onBuildChange: function(){ if (S.buildOn) syncBuildUI(); },
+      onLayoutChange: function(){ if (S.buildOn) syncBuildUI(); },
+      onHistoryChange: function(){ if (S.buildOn) syncBuildUI(); },
+      onSelectionChange: function(){ if (S.buildOn) syncBuildUI(); }
+    }).then(function (o) {
+      S.office = o;
+      S.roster = o.roster.characters || [];
+      S.catalog = o.catalog || {};
+      if (S.buildOn) { o.setBuildMode(true); syncBuildUI(); }
+      charsById = {}; S.roster.forEach(function (c) { charsById[c.id] = c; });
+      /* roster is known only now: repair any saved pick still sitting on a static skin */
+      var fix = false;
+      Object.keys(S.assignments).forEach(function (id) {
+        var c = charsById[S.assignments[id]];
+        if (c && !isAnimatedChar(c)) { S.assignments[id] = animatedDefault(id) || S.assignments[id]; fix = true; }
+      });
+      if (fix) { save(); o.setAssignments(activeAssignments()); buildCrew(); }
+      /* the first pollStatus() can resolve before the scene is ready; re-apply
+       * the crew now so task state (busy/pending/idle) is never lost to the race */
+      o.setAgents(activeAgents());
+      status.textContent = 'READY — ' + S.roster.length + ' characters · ' +
+        activeAgents().length + ' crew on shift';
+      buildCrew(); buildGrid();
+    }).catch(function (e) {
+      status.textContent = 'FAILED: ' + e.message;
+      if (global.console) console.error('[starnet-office]', e);
+    });
+  }
+
+  global.StarnetOffice = { mount: mount, state: S, setMode: setMode, applyMode: applyMode, renderPresets: renderPresets };
+})(typeof window !== 'undefined' ? window : this);

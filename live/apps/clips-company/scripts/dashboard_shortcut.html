@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Clips Dashboard Shortcut</title>
+<style>
+:root{--fg:var(--foreground,#e6e8ea);--mut:var(--muted-foreground,#9aa4af);
+--acc:var(--accent,#7c5cfa);--bd:var(--border,#2a2f36);--card:var(--card,#181c22);}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg)}
+.wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 2px}
+.open{display:inline-flex;align-items:center;gap:9px;cursor:pointer;border:1px solid var(--bd);
+background:linear-gradient(135deg,var(--acc),#5b3fd4);color:#fff;font-weight:700;font-size:14px;
+padding:11px 18px;border-radius:11px;transition:transform .12s,box-shadow .12s;box-shadow:0 4px 16px rgba(124,92,250,.35)}
+.open:hover{transform:translateY(-1px);box-shadow:0 7px 22px rgba(124,92,250,.5)}
+.open:active{transform:translateY(0)}
+.meta{font-size:12px;color:var(--mut);line-height:1.4}
+.meta code{background:#0b0d12;padding:1px 6px;border-radius:5px;font-size:11px;color:#d4d9e0}
+.dot{width:8px;height:8px;border-radius:50%;background:#34d399;display:inline-block;animation:p 1.6s infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.3}}
+</style></head><body>
+<div class="wrap">
+  <button class="open" data-hermes-send="Open the Clips Company live dashboard in the preview pane (http://127.0.0.1:8766/)">
+    🐈 Open Live Dashboard
+  </button>
+  <div class="meta"><span class="dot"></span> bots working live · <code>127.0.0.1:8766</code><br/>
+  click to pop the dashboard open beside the chat</div>
+</div>
+</body></html>
