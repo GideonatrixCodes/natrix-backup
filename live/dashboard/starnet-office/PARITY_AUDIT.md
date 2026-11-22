@@ -90,3 +90,9 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Seven test agents loaded; zero page errors; Node syntax check passed.
 - All tests ran in a temporary browser tab with test-only agents. No Hermes roster, task database, persistent layout or real agent records were changed.
 - Backup before social changes: starnet-office.js.bak-20261123-before-social-awareness.
+
+## Hermes dashboard mount smoke test — 2026-11-23
+- Loaded `http://127.0.0.1:8768/app.html?dock=bots` in a fresh headless Chromium session using `networkidle2`.
+- Dashboard title resolved to GideoNatrix Office; visible page content reported 101 characters and 7 crew on shift; six canvas elements were present.
+- `window.makeBrain`, `window.makeOrb` and `window.initOffice` were all available; no page JavaScript errors were reported.
+- One sprite request transiently returned connection refused during the first browser pass; a direct follow-up request for the exact PNG returned HTTP 200, so this was not a missing asset.
