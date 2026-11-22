@@ -258,7 +258,8 @@
     var LAYOUT_LS='starnetOffice.layout.v1';
     var baseSig=null, layoutDirty=false;
     var build={active:false, tool:'select', type:null, ghost:null, hover:null, flash:null,
-               drag:null, hoverTile:null, move:null};
+               drag:null, hoverTile:null, move:null, stampRect:null, paintRun:null,
+               paintRoom:null, reclaimRun:null, tip:null};
     function snapshotBase(){
       baseSig=JSON.stringify({
         props:(level.props||[]).map(function(p){return [p.t,p.x,p.y];}),
