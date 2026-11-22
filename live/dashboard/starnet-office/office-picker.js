@@ -116,7 +116,10 @@
       '.sn-pbtn:hover{border-color:#5ad0ff;color:#fff}',
       '.sn-pbtn.on{background:#12241c;border-color:#34d399;color:#34d399}',
       '.sn-pcount{font-size:10px;color:#69737f;margin-left:auto}',
-      '.sn-strip{display:flex;gap:6px;overflow-x:auto;flex:1 1 auto;min-width:0;padding:2px 0;scrollbar-width:thin}',
+      '.sn-strip{display:flex;flex-direction:column;gap:4px;overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-width:0;max-height:190px;padding:2px 4px 2px 0;scrollbar-width:thin}',
+      '.sn-tier{font-size:9px;letter-spacing:.1em;color:#6b7683;padding-top:3px}',
+      '.sn-cat{font-size:9px;letter-spacing:.08em;color:#5ad0ff;padding-top:2px}',
+      '.sn-chiprow{display:flex;flex-wrap:wrap;gap:4px}',
       '.sn-pchip{display:flex;flex-direction:column;align-items:center;gap:2px;background:#141920;border:1px solid #262e39;border-radius:8px;padding:4px 5px;cursor:pointer;min-width:50px}',
       '.sn-pchip:hover{border-color:#4a5563}',
       '.sn-pchip.sel{border-color:#34d399;box-shadow:0 0 0 1px #34d399}',
@@ -293,18 +296,47 @@
     mk('↷ redo', st.history.redo ? '' : 'dim', 'Redo · Ctrl+Shift+Z', function () { S.office.redo(); });
 
     if (st.tool === 'prop') {
-      var strip = document.createElement('div'); strip.className = 'sn-strip'; bar.appendChild(strip);
+      /* StarNet's palette shelves: TIER_LABEL (⚙ SYSTEMS / ✦ DECOR), each holding
+         CAT_LABEL groups (WORKSTATIONS, STORAGE, LOUNGE, …). */
+      var TIER_LABEL = { functional: '⚙ SYSTEMS', cosmetic: '✦ DECOR' };
+      var CAT_LABEL = {
+        workstation: 'WORKSTATIONS', workflow: 'WORKFLOW', capability: 'CAPABILITY',
+        isolation: 'ISOLATION', command: 'COMMAND', screens: 'SCREENS', lab: 'LAB',
+        storage: 'STORAGE', comms: 'COMMS', lounge: 'LOUNGE', decor: 'DECOR'
+      };
+      var groups = {};
       Object.keys(S.catalog || {}).forEach(function (t) {
         var d = S.catalog[t];
-        var c = document.createElement('button');
-        c.className = 'sn-pchip' + (st.type === t ? ' sel' : '');
-        c.title = t + ' · ' + d.w + '×' + d.h + (d.blocks ? ' · solid' : '') +
-                  (d.seat ? ' · seat' : '') + (d.work ? ' · workstation' : '');
-        var im = document.createElement('img'); im.src = BASE + '/' + d.png; im.alt = ''; im.loading = 'lazy';
-        var nm = document.createElement('span'); nm.className = 'sn-pnm'; nm.textContent = t;
-        c.appendChild(im); c.appendChild(nm);
-        c.addEventListener('click', function () { S.office.armTool('prop', t); });
-        strip.appendChild(c);
+        var k = (d.tier || 'functional') + '|' + (d.cat || 'decor');
+        (groups[k] = groups[k] || []).push(t);
+      });
+      var strip = document.createElement('div'); strip.className = 'sn-strip'; bar.appendChild(strip);
+      ['functional', 'cosmetic'].forEach(function (tier) {
+        var keys = Object.keys(groups).filter(function (k) { return k.indexOf(tier + '|') === 0; });
+        if (!keys.length) return;
+        var th = document.createElement('div'); th.className = 'sn-tier'; th.textContent = TIER_LABEL[tier] || tier.toUpperCase();
+        strip.appendChild(th);
+        keys.forEach(function (k) {
+          var catName = k.slice(k.indexOf('|') + 1);
+          var ch = document.createElement('div'); ch.className = 'sn-cat'; ch.textContent = CAT_LABEL[catName] || catName.toUpperCase();
+          strip.appendChild(ch);
+          var row = document.createElement('div'); row.className = 'sn-chiprow';
+          groups[k].forEach(function (t) {
+            var d = S.catalog[t];
+            var c = document.createElement('button');
+            c.className = 'sn-pchip' + (st.type === t ? ' sel' : '');
+            c.title = t + ' · ' + d.w + '×' + d.h + (d.blocks ? ' · solid' : '') +
+                      (d.seat ? ' · seat' : '') + (d.work ? ' · workstation' : '') +
+                      (d.surface ? ' · surface' : '') + (d.stack ? ' · stacks' : '') +
+                      (d.mount ? ' · mounts ' + d.mount : '');
+            var im = document.createElement('img'); im.src = BASE + '/' + d.png; im.alt = ''; im.loading = 'lazy';
+            var nm = document.createElement('span'); nm.className = 'sn-pnm'; nm.textContent = t;
+            c.appendChild(im); c.appendChild(nm);
+            c.addEventListener('click', function () { S.office.armTool('prop', t); });
+            row.appendChild(c);
+          });
+          strip.appendChild(row);
+        });
       });
     }
 

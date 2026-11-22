@@ -1,456 +1,566 @@
 {
- "props": {
-  "bigscreen": {
-   "id": "bigscreen",
-   "png": "assets/furniture/bigscreen.png",
-   "w": 8,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "consoleL": {
-   "id": "consoleL",
-   "png": "assets/furniture/consoleL.png",
-   "w": 3,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "work": true
-  },
-  "holotable": {
-   "id": "holotable",
-   "png": "assets/furniture/holotable.png",
-   "w": 4,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "screens": {
-   "id": "screens",
-   "png": "assets/furniture/screens.png",
-   "w": 2,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "tank": {
-   "id": "tank",
-   "png": "assets/furniture/tank.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "whiteboard": {
-   "id": "whiteboard",
-   "png": "assets/furniture/whiteboard.png",
-   "w": 4,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "rack": {
-   "id": "rack",
-   "png": "assets/furniture/rack.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "rackV": {
-   "id": "rackV",
-   "png": "assets/furniture/rackV.png",
-   "w": 1,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "bench": {
-   "id": "bench",
-   "png": "assets/furniture/bench.png",
-   "w": 4,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": true,
-   "sit": {
-    "dx": 0.5,
-    "dy": -0.9,
-    "face": "north"
-   }
-  },
-  "desk": {
-   "id": "desk",
-   "png": "assets/furniture/desk.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "work": true
-  },
-  "desk2": {
-   "id": "desk2",
-   "png": "assets/furniture/desk2.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "work": true
-  },
-  "pixelrig": {
-   "id": "pixelrig",
-   "png": "assets/furniture/pixelrig.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "work": true
-  },
-  "coffee": {
-   "id": "coffee",
-   "png": "assets/furniture/coffee.png",
-   "w": 1,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "plant": {
-   "id": "plant",
-   "png": "assets/furniture/plant.png",
-   "w": 1,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "cans": {
-   "id": "cans",
-   "png": "assets/furniture/cans.png",
-   "w": 1,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false,
-   "note": "footprint not in CATALOG; derived from art"
-  },
-  "commswall": {
-   "id": "commswall",
-   "png": "assets/furniture/commswall.png",
-   "w": 6,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "console": {
-   "id": "console",
-   "png": "assets/furniture/console.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "work": true
-  },
-  "crate": {
-   "id": "crate",
-   "png": "assets/furniture/crate.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "fabricator": {
-   "id": "fabricator",
-   "png": "assets/furniture/fabricator.png",
-   "w": 3,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "vat": {
-   "id": "vat",
-   "png": "assets/furniture/vat.png",
-   "w": 3,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "easel": {
-   "id": "easel",
-   "png": "assets/furniture/easel.png",
-   "w": 3,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "beltH": {
-   "id": "beltH",
-   "png": "assets/furniture/beltH.png",
-   "w": 2,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false,
-   "note": "footprint not in CATALOG; derived from art"
-  },
-  "boxes": {
-   "id": "boxes",
-   "png": "assets/furniture/boxes.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "poster": {
-   "id": "poster",
-   "png": "assets/furniture/poster.png",
-   "w": 1,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false,
-   "note": "footprint not in CATALOG; derived from art"
-  },
-  "djbooth": {
-   "id": "djbooth",
-   "png": "assets/furniture/djbooth.png",
-   "w": 4,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "speaker": {
-   "id": "speaker",
-   "png": "assets/furniture/speaker.png",
-   "w": 1,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "vault": {
-   "id": "vault",
-   "png": "assets/furniture/vault.png",
-   "w": 3,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "ticker": {
-   "id": "ticker",
-   "png": "assets/furniture/ticker.png",
-   "w": 4,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "safe": {
-   "id": "safe",
-   "png": "assets/furniture/safe.png",
-   "w": 1,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "goldcrate": {
-   "id": "goldcrate",
-   "png": "assets/furniture/goldcrate.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "chartwall": {
-   "id": "chartwall",
-   "png": "assets/furniture/chartwall.png",
-   "w": 3,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "wartable": {
-   "id": "wartable",
-   "png": "assets/furniture/wartable.png",
-   "w": 5,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "calwall": {
-   "id": "calwall",
-   "png": "assets/furniture/calwall.png",
-   "w": 6,
-   "h": 1,
-   "blocks": false,
-   "flat": false,
-   "seat": false
-  },
-  "tube": {
-   "id": "tube",
-   "png": "assets/furniture/tube.png",
-   "w": 2,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "parcels": {
-   "id": "parcels",
-   "png": "assets/furniture/parcels.png",
-   "w": 1,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false,
-   "note": "footprint not in CATALOG; derived from art"
-  },
-  "core": {
-   "id": "core",
-   "png": "assets/furniture/core.png",
-   "w": 1,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "shelf": {
-   "id": "shelf",
-   "png": "assets/furniture/shelf.png",
-   "w": 4,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "bar": {
-   "id": "bar",
-   "png": "assets/furniture/bar.png",
-   "w": 4,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "stool": {
-   "id": "stool",
-   "png": "assets/furniture/stool.png",
-   "w": 1,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": true,
-   "sit": {
-    "dx": 0.5,
-    "dy": -0.33,
-    "face": "north"
-   }
-  },
-  "tv": {
-   "id": "tv",
-   "png": "assets/furniture/tv.png",
-   "w": 3,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "couch": {
-   "id": "couch",
-   "png": "assets/furniture/couch.png",
-   "w": 5,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "arcade": {
-   "id": "arcade",
-   "png": "assets/furniture/arcade.png",
-   "w": 1,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "arcade2": {
-   "id": "arcade2",
-   "png": "assets/furniture/arcade2.png",
-   "w": 1,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "jukebox": {
-   "id": "jukebox",
-   "png": "assets/furniture/jukebox.png",
-   "w": 1,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "bunk": {
-   "id": "bunk",
-   "png": "assets/furniture/bunk.png",
-   "w": 2,
-   "h": 2,
-   "blocks": true,
-   "flat": false,
-   "seat": false
-  },
-  "rug": {
-   "id": "rug",
-   "png": "assets/furniture/rug.png",
-   "w": 4,
-   "h": 3,
-   "blocks": false,
-   "flat": true,
-   "seat": false
-  },
-  "chair": {
-   "id": "chair",
-   "png": "assets/furniture/chair.png",
-   "w": 1,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": true,
-   "sit": {
-    "dx": 0.5,
-    "dy": -0.3,
-    "face": "north"
-   }
-  },
-  "chairbig": {
-   "id": "chairbig",
-   "png": "assets/furniture/chairbig.png",
-   "w": 1,
-   "h": 1,
-   "blocks": true,
-   "flat": false,
-   "seat": false,
-   "note": "footprint not in CATALOG; derived from art"
+  "props": {
+    "bigscreen": {
+      "id": "bigscreen",
+      "png": "assets/furniture/bigscreen.png",
+      "w": 8,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "consoleL": {
+      "id": "consoleL",
+      "png": "assets/furniture/consoleL.png",
+      "w": 3,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "work": true,
+      "cat": "workstation",
+      "tier": "functional",
+      "seat": true
+    },
+    "holotable": {
+      "id": "holotable",
+      "png": "assets/furniture/holotable.png",
+      "w": 4,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "screens": {
+      "id": "screens",
+      "png": "assets/furniture/screens.png",
+      "w": 2,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "tank": {
+      "id": "tank",
+      "png": "assets/furniture/tank.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "whiteboard": {
+      "id": "whiteboard",
+      "png": "assets/furniture/whiteboard.png",
+      "w": 4,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "rack": {
+      "id": "rack",
+      "png": "assets/furniture/rack.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "capability",
+      "tier": "functional"
+    },
+    "rackV": {
+      "id": "rackV",
+      "png": "assets/furniture/rackV.png",
+      "w": 1,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "storage",
+      "tier": "cosmetic"
+    },
+    "bench": {
+      "id": "bench",
+      "png": "assets/furniture/bench.png",
+      "w": 4,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": true,
+      "sit": {
+        "dx": 0.5,
+        "dy": -0.9,
+        "face": "north"
+      },
+      "cat": "workstation",
+      "tier": "functional"
+    },
+    "desk": {
+      "id": "desk",
+      "png": "assets/furniture/desk.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "work": true,
+      "cat": "workstation",
+      "tier": "functional",
+      "seat": true
+    },
+    "desk2": {
+      "id": "desk2",
+      "png": "assets/furniture/desk2.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "work": true,
+      "cat": "workstation",
+      "tier": "functional",
+      "seat": true
+    },
+    "pixelrig": {
+      "id": "pixelrig",
+      "png": "assets/furniture/pixelrig.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "work": true,
+      "cat": "workstation",
+      "tier": "functional",
+      "seat": true
+    },
+    "coffee": {
+      "id": "coffee",
+      "png": "assets/furniture/coffee.png",
+      "w": 1,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "decor",
+      "tier": "cosmetic",
+      "stack": true
+    },
+    "plant": {
+      "id": "plant",
+      "png": "assets/furniture/plant.png",
+      "w": 1,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "decor",
+      "tier": "cosmetic",
+      "stack": true
+    },
+    "cans": {
+      "id": "cans",
+      "png": "assets/furniture/cans.png",
+      "w": 1,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "note": "footprint not in CATALOG; derived from art",
+      "cat": "storage",
+      "tier": "functional",
+      "_note": "not in StarNet CATALOG; cat assigned by art/role"
+    },
+    "commswall": {
+      "id": "commswall",
+      "png": "assets/furniture/commswall.png",
+      "w": 6,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "comms",
+      "tier": "cosmetic"
+    },
+    "console": {
+      "id": "console",
+      "png": "assets/furniture/console.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "work": true,
+      "cat": "workstation",
+      "tier": "functional",
+      "seat": true
+    },
+    "crate": {
+      "id": "crate",
+      "png": "assets/furniture/crate.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "storage",
+      "tier": "cosmetic"
+    },
+    "fabricator": {
+      "id": "fabricator",
+      "png": "assets/furniture/fabricator.png",
+      "w": 3,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lab",
+      "tier": "cosmetic"
+    },
+    "vat": {
+      "id": "vat",
+      "png": "assets/furniture/vat.png",
+      "w": 3,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lab",
+      "tier": "cosmetic"
+    },
+    "easel": {
+      "id": "easel",
+      "png": "assets/furniture/easel.png",
+      "w": 3,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lab",
+      "tier": "cosmetic"
+    },
+    "beltH": {
+      "id": "beltH",
+      "png": "assets/furniture/beltH.png",
+      "w": 2,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "note": "footprint not in CATALOG; derived from art",
+      "cat": "decor",
+      "tier": "cosmetic",
+      "_note": "not in StarNet CATALOG; cat assigned by art/role"
+    },
+    "boxes": {
+      "id": "boxes",
+      "png": "assets/furniture/boxes.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "storage",
+      "tier": "cosmetic",
+      "stack": true
+    },
+    "poster": {
+      "id": "poster",
+      "png": "assets/furniture/poster.png",
+      "w": 1,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "note": "footprint not in CATALOG; derived from art",
+      "cat": "screens",
+      "tier": "cosmetic",
+      "_note": "not in StarNet CATALOG; cat assigned by art/role"
+    },
+    "djbooth": {
+      "id": "djbooth",
+      "png": "assets/furniture/djbooth.png",
+      "w": 4,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "speaker": {
+      "id": "speaker",
+      "png": "assets/furniture/speaker.png",
+      "w": 1,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic",
+      "stack": true
+    },
+    "vault": {
+      "id": "vault",
+      "png": "assets/furniture/vault.png",
+      "w": 3,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "capability",
+      "tier": "functional"
+    },
+    "ticker": {
+      "id": "ticker",
+      "png": "assets/furniture/ticker.png",
+      "w": 4,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "safe": {
+      "id": "safe",
+      "png": "assets/furniture/safe.png",
+      "w": 1,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "capability",
+      "tier": "functional"
+    },
+    "goldcrate": {
+      "id": "goldcrate",
+      "png": "assets/furniture/goldcrate.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "storage",
+      "tier": "cosmetic"
+    },
+    "chartwall": {
+      "id": "chartwall",
+      "png": "assets/furniture/chartwall.png",
+      "w": 3,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "wartable": {
+      "id": "wartable",
+      "png": "assets/furniture/wartable.png",
+      "w": 5,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "calwall": {
+      "id": "calwall",
+      "png": "assets/furniture/calwall.png",
+      "w": 6,
+      "h": 1,
+      "blocks": false,
+      "flat": false,
+      "seat": false,
+      "cat": "screens",
+      "tier": "cosmetic"
+    },
+    "tube": {
+      "id": "tube",
+      "png": "assets/furniture/tube.png",
+      "w": 2,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lab",
+      "tier": "cosmetic"
+    },
+    "parcels": {
+      "id": "parcels",
+      "png": "assets/furniture/parcels.png",
+      "w": 1,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "note": "footprint not in CATALOG; derived from art",
+      "cat": "storage",
+      "tier": "functional",
+      "_note": "not in StarNet CATALOG; cat assigned by art/role"
+    },
+    "core": {
+      "id": "core",
+      "png": "assets/furniture/core.png",
+      "w": 1,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "capability",
+      "tier": "functional"
+    },
+    "shelf": {
+      "id": "shelf",
+      "png": "assets/furniture/shelf.png",
+      "w": 4,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "capability",
+      "tier": "functional"
+    },
+    "bar": {
+      "id": "bar",
+      "png": "assets/furniture/bar.png",
+      "w": 4,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "stool": {
+      "id": "stool",
+      "png": "assets/furniture/stool.png",
+      "w": 1,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": true,
+      "sit": {
+        "dx": 0.5,
+        "dy": -0.33,
+        "face": "north"
+      },
+      "cat": "decor",
+      "tier": "cosmetic"
+    },
+    "tv": {
+      "id": "tv",
+      "png": "assets/furniture/tv.png",
+      "w": 3,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "couch": {
+      "id": "couch",
+      "png": "assets/furniture/couch.png",
+      "w": 5,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "arcade": {
+      "id": "arcade",
+      "png": "assets/furniture/arcade.png",
+      "w": 1,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "arcade2": {
+      "id": "arcade2",
+      "png": "assets/furniture/arcade2.png",
+      "w": 1,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "jukebox": {
+      "id": "jukebox",
+      "png": "assets/furniture/jukebox.png",
+      "w": 1,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "bunk": {
+      "id": "bunk",
+      "png": "assets/furniture/bunk.png",
+      "w": 2,
+      "h": 2,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "cat": "lounge",
+      "tier": "cosmetic"
+    },
+    "rug": {
+      "id": "rug",
+      "png": "assets/furniture/rug.png",
+      "w": 4,
+      "h": 3,
+      "blocks": false,
+      "flat": true,
+      "seat": false,
+      "cat": "decor",
+      "tier": "cosmetic"
+    },
+    "chair": {
+      "id": "chair",
+      "png": "assets/furniture/chair.png",
+      "w": 1,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": true,
+      "sit": {
+        "dx": 0.5,
+        "dy": -0.3,
+        "face": "north"
+      },
+      "cat": "decor",
+      "tier": "cosmetic"
+    },
+    "chairbig": {
+      "id": "chairbig",
+      "png": "assets/furniture/chairbig.png",
+      "w": 1,
+      "h": 1,
+      "blocks": true,
+      "flat": false,
+      "seat": false,
+      "note": "footprint not in CATALOG; derived from art",
+      "cat": "lounge",
+      "tier": "cosmetic",
+      "_note": "not in StarNet CATALOG; cat assigned by art/role"
+    }
   }
- }
 }
