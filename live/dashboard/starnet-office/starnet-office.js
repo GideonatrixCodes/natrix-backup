@@ -1046,7 +1046,11 @@
       }
       return null;
     }
-    function isWorkstation(t){ var d=propsById[t]; return !!(d && d.seat && d.cat==='workstation'); }
+    /* A WORKSTATION is a desk-like prop with NO authored sit offset: StarNet draws
+     * those with IndustrialTextures.workstationFit() and derives the chair at the
+     * front edge. Leisure seats (bench/stool/chair, which carry a "sit" offset)
+     * keep their own sprite and perch point. */
+    function isWorkstation(t){ var d=propsById[t]; return !!(d && d.seat && d.cat==='workstation' && !d.sit); }
     /* Seat anchor: where a body's feet go when it sits on prop d.
      * Workstation -> StarNet's derived anchor (deskSeat/seatFoot): feet on the SOUTH
      * edge line of the approach tile, x nudged toward the desk's true centre.
