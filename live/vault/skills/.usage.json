@@ -198,14 +198,14 @@
     "first_seen_at": null,
     "last_patched_at": null,
     "last_reused_patch_generation": 0,
-    "last_used_at": "2026-11-22T07:54:33.929881+00:00",
-    "last_viewed_at": "2026-11-22T07:54:33.868478+00:00",
+    "last_used_at": "2026-11-22T07:58:42.138611+00:00",
+    "last_viewed_at": "2026-11-22T07:58:42.086893+00:00",
     "patch_count": 0,
     "patch_generation": 0,
     "pinned": false,
     "state": "active",
-    "use_count": 1,
-    "view_count": 1
+    "use_count": 2,
+    "view_count": 2
   },
   "local-llm-engines": {
     "archived_at": null,
