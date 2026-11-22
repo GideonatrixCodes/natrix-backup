@@ -32,6 +32,22 @@ When a user types any prompt in Hermes (even unclassified), the intent router fa
 - `clips-company/data/company.db` — task database read by both server endpoints
 - `clips-company/config.yaml` — bot configuration, upstream settings
 
+## Load-time paint race (fixed 2026-11-22, Dexter)
+`starnet-office.js` `stallWatch` (the 250 ms interval that drives the sim when
+rAF is paused — hidden tab / headless / occluded iframe) called `paint()` even
+before `roster/level/props` resolved. `paint()` dereferences `geo.W`
+(`fitCamera`, ~line 1990) and `level.belts` (`drawBelts`, ~line 1956), so a
+stall tick landing in the first ~600 ms of a slow load threw uncaught
+`TypeError: Cannot read properties of null`. Repro: throttle the network
+(CDP `Network.emulateNetworkConditions` latency 400 / 200 KB/s) and reload
+`app.html?dock=bots` → ~30 uncaught errors per load; a normal cached load is
+fast enough to hide it. Fix = bail out of `stallWatch` until the data exists:
+`if(!geo||!level) return;`. Verify with an error trap installed via
+`Page.addScriptToEvaluateOnNewDocument` (`window.__errs` + `error` /
+`unhandledrejection` listeners) — assert `window.__errs.length === 0` on BOTH a
+normal and a throttled load. Mount normally takes ~0.5 s warm; a >5 s mount
+means the hub is serving a stale/empty file (check the two-listener round-robin).
+
 ## Pitfalls to remember
 - Per-card setInterval on hover animations = UI choking (fixed with rAF)
 - Individual button listeners break on DOM re-render (fixed with .sn-mode delegation)
