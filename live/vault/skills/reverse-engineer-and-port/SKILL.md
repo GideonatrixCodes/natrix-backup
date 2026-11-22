@@ -99,7 +99,11 @@ server before the team accepts any claim of done.
    extraction briefs (editor mechanics / data model + bake pipeline / domain
    semantics), each returning exact identifiers and NO file dumps, and
    synthesize the design from those. State the parity target up front so the
-   children extract the behaviour, not just the structure.
+   children extract the behaviour, not just the structure. SPOT-CHECK the
+  identifiers they return against the real source (`grep <symbol>`) before
+  designing against them: a child's "no such field anywhere" is a finding
+  about the source, and building around an unverified identifier (or inventing
+  a replacement for one it could not find) costs a whole build cycle.
 2. **Enumerate the asset library.** Walk canonical dirs; record the character
    set, animated chars, and prop counts. Cross-check any prior inventory
    claim.
@@ -120,6 +124,17 @@ server before the team accepts any claim of done.
    screenshot or file read for each claim.
 
 ## Common pitfalls
+- Tightening a placement/validation rule can invalidate state that ALREADY
+  exists, and a rule that refuses everything is indistinguishable from a broken
+  rule. Roll a new rule out in three steps: (a) PROBE THE SHIPPED DATASET -
+  count how many existing records would now fail it, by evaluating the same
+  predicate over the live level/state; if any do, gate the rule to NEW
+  placements only or soften it, because pre-existing objects suddenly read as
+  invalid and their drag/delete paths start snapping back or refusing;
+  (b) prove REFUSAL on a constructed failing case through the app's OWN
+  placement API, asserting the state did NOT change; (c) prove ACCEPTANCE on a
+  near-miss control (the same call one tile away, or one field changed).
+  Report the probe count with the two test results.
 - A blank/crummy tab title is not an HTTP status - it can be 200, 404, or
   connection refused. Read the status code and body.
 - Hand-killing a supervisor-managed process does not prove the new code is
