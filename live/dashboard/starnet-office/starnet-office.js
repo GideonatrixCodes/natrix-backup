@@ -1158,6 +1158,48 @@
       }
       return null;
     }
+    /* ---------- workstation PRESETS (one-click kits, StarNet's stamp sets) ----------
+       A preset is a list of [type, dx, dy] stamped around the clicked tile; every
+       piece is validated before anything is committed, so a blocked kit places
+       nothing rather than half a desk. */
+    var PRESETS={
+      'desk':        {label:'DESK',        hint:'a 2×1 desk — its chair is derived automatically',
+                      items:[['desk',0,0]]},
+      'desk pair':   {label:'DESK PAIR',   hint:'two desks side by side', items:[['desk',0,0],['desk2',3,0]]},
+      'console row': {label:'CONSOLE ROW', hint:'console L + console', items:[['consoleL',0,0],['console',4,0]]},
+      'workshop':    {label:'WORKSHOP',    hint:'workbench + desk + server cart', items:[['workbench',0,0],['desk',3,0],['gigs_servercart',6,0]]},
+      'studio':      {label:'STUDIO',      hint:'media studio + intel cab', items:[['studio',0,0],['war_intelcab',3,0]]},
+      'line':        {label:'FLOW LINE',   hint:'INBOX + BAY + BAY + LOOP + OUTBOX', items:[['intake',0,0],['bay',3,0],['bay',6,0],['loop',8,0],['outbox',3,2]]}
+    };
+    function presetStamp(name, tx, ty){
+      var pr=PRESETS[name]; if(!pr) return {ok:false, reason:'no preset'};
+      var items=pr.items, i, trial=[];
+      for(i=0;i<items.length;i++){
+        var t=items[i][0], x=tx+items[i][1], y=ty+items[i][2];
+        var cand={t:t,x:x,y:y,w:(propsById[t]||{}).w||1,h:(propsById[t]||{}).h||1};
+        if(!propValid(cand)) return {ok:false, reason:'blocked spot'};
+        trial.push(cand);
+      }
+      pushUndo('preset '+name);
+      var placed=[];
+      trial.forEach(function(c){
+        c._id='p'+level.props.length;
+        level.props.push(c); placed.push(c.t);
+        var def=propsById[c.t]; if(def&&!propImgs[c.t]) loadImage(url(def.png)).then(function(im){ if(im) propImgs[c.t]=im; });
+      });
+      layoutDirty=true; rebuildWalk(); rebuildPropItems(); saveLayout(); setAgents(agents);
+      build.flash={ok:true, at:nowMs()};
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+      return {ok:true, placed:placed};
+    }
+    function setPresetStamp(name){ build.preset=(name&&PRESETS[name])?name:null; if(opts.onBuildChange) opts.onBuildChange(buildState()); return build.preset; }
+    function zoomBy(f){
+      var cw=canvas.clientWidth||canvas.width, chh=canvas.clientHeight||canvas.height;
+      var mx=cw/2, my=chh/2;
+      var ns=Math.max(0.4, Math.min(opts.maxZoom||3, cam.scale*f)), fr=ns/cam.scale;
+      cam.panX=mx-(mx-cam.panX)*fr; cam.panY=my-(my-cam.panY)*fr; cam.scale=ns; lastT=0;
+      return cam.scale;
+    }
     function nearestWalkableNear(d, maxR){
       /* Chairs tucked flush between desks can have NO walkable adjacent tile;
        * walk to the closest walkable tile within maxR rings instead of giving
