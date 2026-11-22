@@ -485,13 +485,14 @@ class-level rules, not a substitute for a live probe.
   one"): a PRESETS strip (DESK / DESK PAIR / CONSOLE ROW / WORKSHOP / STUDIO /
   FLOW LINE) where arming a kit then CLICKING THE DECK stamps every piece at once
   (`presetStamp(name,tx,ty)` validates all pieces BEFORE committing, one
-  `pushUndo('preset '+name)`, `setAgents(agents)` re-seats); a VIEW strip
-  (− / + / ⤢ reset) calling `zoomBy(f)` / `zoomReset()` because wheel-zoom is
-  undiscoverable; and a selection card (turn / anticlockwise / flip buttons that
-  call `orientSelection(±1)` / `mirrorSelection()`) shown whenever the SELECT tool
-  has a non-empty `selProps`. Mirror is DATA (`m:1`) and MUST be honoured by the
-  draw path too - `drawProp` flips about the prop's own centre line when `p.m`,
-  otherwise the button appears to do nothing.
+  `pushUndo('preset '+name)`, `setAgents(agents)` re-seats); a top-bar zoom
+  cluster (− / % / +) calling `zoomBy(f)` / `zoomReset()` because wheel-zoom is
+  undiscoverable; and a selection inspector with turn/flip/duplicate/copy/delete,
+  POSITION X/Y and WHO SITS HERE, shown whenever `selProps` is non-empty (not only
+  under the SELECT tool). See "Build-mode chrome parity" below for the full
+  chrome. Mirror is DATA (`m:1`) and MUST be honoured by the draw path too -
+  `drawProp` flips about the prop's own centre line when `p.m`, otherwise the
+  button appears to do nothing.
 - SURFACE click: room rim tile → `wallStyle`/`wallMat`, interior →
   `floorStyle`/`floorMat`; drag paints per-tile `room.floorPaint[...]`, which
   `bake()` draws as a flat swatch + hairline cell edge.
