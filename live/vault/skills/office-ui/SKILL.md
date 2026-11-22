@@ -15,6 +15,10 @@ This skill governs the office dashboard UI parity with StarNet office build mode
 - **Profile persistence** — new bot profiles auto-appear; on delete, remove the profile folder so the bot vanishes from all surfaces.
 - **Intent router fallback** — when a prompt has no matching keyword, the router dispatches a natrix task, causing the office UI to show Natrix as working via the 45-second `bots_office()` timer. This ensures Natrix reflects user activity even for unclassified prompts.
 - **Watchdog file-write pitfall** — if a watchdog script needs updating, create a new filename (e.g. `intent_watchdog_v2.py`) rather than overwriting the existing file; the new file can then be launched as a persistent background process. This pitfall generalizes: any skill that reads a file with read_file/patch and later tries to overwrite it will collide with the pagination guard. Never overwrite a file that was previously read with offset/limit pagination without using a new filename.
+- **Stale processing-row pinning** — old code treated ANY `processing` task row as `busy=True` forever (comparing local time vs UTC made the 45s dispatch TTL never fire). Patched `bots_office()` in `server.py` to expire `processing` rows after 60 seconds via SQL age check (`updated_at >= datetime('now','-60 seconds')`), and use a separate 45-second SQL TTL for Natrix dispatch rows. Leaves `busy=False` after silence, matching Option A intent.
+
+## Option A: Intent router → Natrix busy
+When a user types any prompt in Hermes (even unclassified), the intent router falls back to `intent_key="direct"`, `bot_name="natrix"`, inserting a natrix dispatch → processing row into `company.db`. The `bots_office()` 45-second timer marks Natrix busy, resetting if a new prompt arrives within the window. After 45s idle, Natrix reverts to idle. This was the core fix for "Natrix stays idle when user prompts."
 
 ## Commands (run from jarvis-network root)
 - `rm -rf "$LOCALAPPDATA/hermes/profiles/<name>"` — delete a bot profile so it vanishes from /bots, office, and workflow
