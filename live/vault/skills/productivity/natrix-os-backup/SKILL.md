@@ -39,6 +39,10 @@ hermes:
 
 `scripts/verify_backup.sh` runs all four checks in one shot and prints local vs remote SHA, watchdog port state and the last log lines.
 
+**A matching SHA is necessary, not sufficient.** GitHub's repo `size` field stays `0` long after a real push, so `size: 0` is not evidence the push failed — prove content with the trees API instead: `GET /repos/OWNER/REPO/git/trees/SHA?recursive=1` and count the `path` entries, plus `GET /repos/OWNER/REPO/contents/PATH` for the key files. Treat `size` as a lower bound only once it is non-zero.
+
+**Privacy proof (standing user requirement):** authenticated `GET /repos/OWNER/REPO` must return `private: true` and `visibility: private`, and the same URL unauthenticated must return **404**. An unauthenticated 200 means the repo is public.
+
 ## Procedure — force a sync now
 ```bash
 python C:/Users/GideoNatrix/natrix-backup/tools/natrix_backup_sync.py   # or wait <= 60 s
@@ -46,7 +50,7 @@ python C:/Users/GideoNatrix/natrix-backup/tools/natrix_backup_sync.py   # or wai
 
 ## Procedure — add a folder to the backup
 1. Edit `tools/natrix_backup_sync.py`: add the dir name to `HERMES_DIRS`, `PROFILE_DIRS`, `VAULT_DIRS` or `DASH_DIRS` (or add a `mirror(...)` call in `sync_all()`).
-2. Restart the watchdog: kill the PID holding port 8772, respawn `pythonw` on the script with `creationflags=0x08000000`, confirm the port is held again.
+2. Restart the watchdog: kill the PID holding port 8772 (`MSYS_NO_PATHCONV=1 cmd /c "taskkill /F /PID <pid>"`), then relaunch the Startup launcher — `MSYS_NO_PATHCONV=1 /c/Windows/System32/wscript.exe "C:/Users/GideoNatrix/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/NatrixBackup.vbs"` — and confirm port 8772 is LISTENING again under a new PID. The launcher selects `pythonw` itself; do not hand-spawn it.
 3. Wait one cycle and confirm a `pushed:` line in the log.
 
 ## Procedure — restore on a new PC
@@ -60,7 +64,9 @@ python C:/Users/GideoNatrix/natrix-backup/tools/natrix_backup_sync.py   # or wai
 - **GCM hangs without a tty.** `git credential fill` blocks on `/dev/tty` and never returns. Always use `git -c credential.helper= -c credential.helper="manager --no-ui" credential fill`. The repo sets `credential.helper "manager --no-ui"` locally for the same reason — keep it.
 - `git push` from the watchdog must not prompt: `GIT_TERMINAL_PROMPT=0` is set in `git_run()`.
 - A push that fails leaves the commit local; it retries on the next change. Check the log, don't assume.
+- **`changes mirrored (N), push coalesced` is not a failure.** Inside `MIN_PUSH_GAP` the watchdog mirrors files but defers commit+push to a later cycle; the line means *deferred*, not *unsynced*. Wait for a `pushed:` line before reporting status.
 - mtime-only edits produce no git change — `commit_and_push()` re-checks `git status --porcelain` after `git add`, so it logs `clean` instead of failing.
 - **A watchdog's `git` calls fail with `WinError 5: Access is denied`.** The Hermes-bundled python resolves `git` to the WindowsApps execution alias, which `CreateProcess` refuses — `git_exe()` in the sync script pins `C:\Program Files\Git\cmd\git.exe` and rejects any `WindowsApps` candidate. See the `hermes-agent` skill's Windows-quirks reference.
 - MSYS mangles `//`-style flags on native Windows binaries (`taskkill //PID`, `tasklist //FI`) — kill via `python -c` with `subprocess.run(["taskkill","/F","/PID",pid])`, and run `tasklist` unfiltered then grep.
 - The mirror is a **mirror**: deleting a live file deletes it from `live/`. Never point `LIVE` at a directory you can't afford to lose.
+- **Bare `git` from bash can hang on credentials and fake an empty remote.** The Hermes-bundled `git` earlier on PATH resolves a credential helper that blocks, so `git ls-remote origin HEAD` times out and looks like nothing was pushed. Pin `C:/Program Files/Git/cmd/git.exe` for ad-hoc verification, or put that directory first on PATH.

@@ -122,6 +122,13 @@
       '.sn-pchip.sel{border-color:#34d399;box-shadow:0 0 0 1px #34d399}',
       '.sn-pchip img{height:26px;max-width:46px;object-fit:contain;image-rendering:pixelated}',
       '.sn-pnm{font-size:9px;color:#8a94a0}',
+      '.sn-pbtn.dim{opacity:.4;cursor:default}',
+      '.sn-prow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;flex-basis:100%;padding-top:2px}',
+      '.sn-plab{font-size:9px;color:#7d8794;letter-spacing:1px;text-transform:uppercase;margin-right:2px}',
+      '.sn-swatch{width:16px;height:16px;border-radius:4px;border:1px solid #333c47;cursor:pointer;padding:0}',
+      '.sn-swatch.sel{border-color:#fff;box-shadow:0 0 0 1px #fff}',
+      '.sn-mini{background:#171c22;color:#9aa4af;border:1px solid #2b333d;border-radius:5px;font-size:9px;padding:2px 6px;cursor:pointer}',
+      '.sn-mini.sel{border-color:#34d399;color:#34d399}',
       '.sn-btn.on{background:#12241c;border-color:#34d399;color:#34d399}'
     ].join('\n');
     document.head.appendChild(st);

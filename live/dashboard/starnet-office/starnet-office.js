@@ -743,9 +743,17 @@
           for(var ty=rc.y1;ty<=rc.y2;ty++)for(var tx=rc.x1;tx<=rc.x2;tx++){
             var x=tx*TILE+geo.ox, y=ty*TILE+geo.oy;
             var hv=hash2(tx,ty);
+            /* SURFACE tool per-tile override (room.floorPaint) */
+            var painted=(rm.floorPaint&&rm.floorPaint[tx+','+ty])||null;
+            var cellCol=painted?(FLOOR_STYLES[painted]||baseCol):baseCol;
             var tone=((hv%7)-3)*0.008;
-            g.fillStyle=shade(baseCol,tone);
+            g.fillStyle=shade(cellCol,tone);
             g.fillRect(x,y,TILE,TILE);
+            if(painted){
+              g.fillStyle=shade(cellCol,-0.30); g.fillRect(x,y,TILE,1); g.fillRect(x,y,1,TILE);
+              g.fillStyle=shade(cellCol,0.12);  g.fillRect(x,y+TILE-1,TILE,1); g.fillRect(x+TILE-1,y,1,TILE);
+              continue;
+            }
             // plate seams on the material pitch
             var seam=shade(baseCol,-0.34), hi=shade(baseCol,0.10);
             if((tx-rc.x1)%pitch[0]===0){ g.fillStyle=seam; g.fillRect(x,y,1,TILE); g.fillStyle=hi; g.fillRect(x+1,y,1,TILE); }
@@ -1764,9 +1772,16 @@
       return { setAgents:setAgents, setAssignments:setAssignments, setAccent:setAccent,
                debug:debug, destroy:destroy, previewFrame:previewFrame, roster:roster, level:level,
                deskFor:deskFor, openPropApp:openPropApp,
-             /* BUILD MODE (station editor): place / remove furniture */
-               setBuildMode:setBuildMode, armTool:armTool, buildState:buildState,
-               placeProp:placeProp, removePropAtTile:removePropAtTile, resetLayout:resetLayout,
+             /* BUILD MODE (station editor, ported from StarNet build.js) */
+               setBuildMode:setBuildMode, armTool:armTool, selectTool:selectTool,
+               buildState:buildState, placeProp:placeProp, removePropAtTile:removePropAtTile,
+               resetLayout:resetLayout,
+               undo:undo, redo:redo, historyState:historyState,
+               selectionState:selectionState, clearSelection:clearSelection, deleteSelection:deleteSelection,
+               setPaint:function(axis, style, mat){ if(axis) paintSel.axis=axis;
+                 if(style) paintSel.style=style; if(mat) paintSel.mat=mat;
+                 if(opts.onBuildChange) opts.onBuildChange(buildState()); return buildState(); },
+               get tools(){ return TOOLS; }, get canUndo(){ return undoStack.length>0; },
                get catalog(){ return propCatalog ? (propCatalog.props||{}) : {}; },
              /* diagnostics: what would THIS bot's route to its desk resolve to? */
                approachFor:function(id){
