@@ -415,24 +415,32 @@ def ensure_desks(bots):
 
     taken = set()
     refs = {f'{p.get("t")}@{p.get("x")},{p.get("y")}' for p in lv.get("props", [])}
+    workstation_refs = {ref(w) for w in ws}
     for name, e in desks.items():
         if name.startswith("_") or not isinstance(e, dict):
             continue
-        r = e.get("seat") or e.get("work")
-        if r and r in refs:                 # only a seat that still EXISTS is taken
-            taken.add(r)
+        work_ref = e.get("work")
+        # A chair/stool is a valid seat, but it is not a workstation. Only reserve
+        # actual workstation props here; legacy entries may use seat for both.
+        if work_ref not in workstation_refs and e.get("seat") in workstation_refs:
+            work_ref = e.get("seat")
+        if work_ref in workstation_refs:
+            taken.add(work_ref)
     for b in bots:
         name = b["name"]
         e = desks.get(name)
         if isinstance(e, dict):
-            r = e.get("seat") or e.get("work")
-            if r and r in refs:             # dangling ref (prop removed/renamed) -> re-seat
+            work_ref = e.get("work")
+            if work_ref not in workstation_refs and e.get("seat") in workstation_refs:
+                work_ref = e.get("seat")
+            if work_ref in workstation_refs:
                 continue
         free = [w for w in ws if ref(w) not in taken]
         app = e.get("app") if isinstance(e, dict) else None
+        seat_ref = e.get("seat") if isinstance(e, dict) and e.get("seat") in refs else None
         if free:
             w = free[0]
-            desks[name] = {"seat": ref(w), "work": ref(w), "app": app}
+            desks[name] = {"seat": seat_ref or ref(w), "work": ref(w), "app": app}
             taken.add(ref(w))
             changed = True
             continue
@@ -444,8 +452,9 @@ def ensure_desks(bots):
                                            "w": 2, "h": 1, "room": None})
         (STARNET_OFFICE / "level.json").write_text(json.dumps(lv, indent=1), encoding="utf-8")
         ws.append({"t": "desk", "x": spot[0], "y": spot[1], "w": 2, "h": 1})
-        desks[name] = {"seat": f"desk@{spot[0]},{spot[1]}", "work": f"desk@{spot[0]},{spot[1]}", "app": app}
-        taken.add(f'desk@{spot[0]},{spot[1]}')          # never hand the same new desk out twice
+        new_ref = f'desk@{spot[0]},{spot[1]}'
+        desks[name] = {"seat": seat_ref or new_ref, "work": new_ref, "app": app}
+        taken.add(new_ref)          # never hand the same new desk out twice
         changed = True
     if changed:
         _save_desks(desks)
