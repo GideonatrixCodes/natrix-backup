@@ -630,22 +630,12 @@
        hint:'click a prop or room to pick up a copy · every later click stamps one', cursor:'copy',}
       {id:'conveyorLine', key:'9', label:'CONVEYOR LINE', verb:'place a conveyor line segment',
        hint:'click to place a conveyor line segment · shift+click to extend the line', cursor:'crosshair'}
+        ];
     var toolById={}; TOOLS.forEach(function(t){ toolById[t.id]=t; });
     var STAMP={ room:{w:7,h:5}, hall:{len:8,width:2,vert:true} };
     var PAINT_STYLES=Object.keys(FLOOR_STYLES), PAINT_KEYS={
       deck:PAINT_STYLES.slice(), mat:Object.keys(FLOOR_PITCH),
       wall:['hull','cobalt','rust','sterile','oak','ash','concrete','bone','white']
-,
-      'software_studio': {label:'SOFTWARE STUDIO', hint:'5 ROOMS · 2-STEP LINE\\nA workshop, a Build & Test room, a review room and a library. A Builder makes each change and a Tester sends it back until it passes.',
-        items:[['desk',0,0],['desk2',3,0],['console',6,0]]},
-      'research_station': {label:'RESEARCH STATION', hint:'3 ROOMS · 2-STEP LINE\\nAn analysis lab with a Research → Write line, and a reference archive. One agent digs up sources, the next writes the brief.',
-        items:[['workbench',0,0],['vat',3,0],['easel',6,0]]},
-      'creative_studio': {label:'CREATIVE STUDIO', hint:'3 ROOMS · 2-STEP LINE\\nA design studio and a Draft & Review room. A Drafter writes it, and a Reviewer sends it back until it meets your brief.',
-        items:[['couch',0,0],['tv',3,0],['stool',6,0]]},
-      'operations_station': {label:'OPERATIONS STATION', hint:'5 ROOMS · 3-STEP LINE\\nDispatch, comms, archive and review rooms. Each incoming request is sorted to a code, research or general.',
-        items:[['workbench',0,0],['desk',3,0],['gigs_servercart',6,0]]},
-      'cozy_workshop': {label:'COZY WORKSHOP', hint:'3 ROOMS · 1-STEP LINE\\nWarm wood floors, a furnished lounge, and a front desk where one agent handles any job within a $5-a-day cap.',
-        items:[['couch',0,0],['desk',3,0],['lamp',6,0]]}
     };
     var paintSel={axis:'deck', style:'oak', mat:'plank'};
     var undoStack=[], redoStack=[], UNDO_CAP=120;
