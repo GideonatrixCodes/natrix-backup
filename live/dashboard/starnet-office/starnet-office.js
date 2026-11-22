@@ -1479,6 +1479,154 @@
       g.imageSmoothingEnabled=true;
       g.drawImage(im,cx-dw/2,by-dh,dw,dh);
     }
+    /* ---------- WORKFLOW PREVIEW (StarNet routing diagram made live) ----------
+       The station's belts (level.belts: kind feed/build/verify/retry/ship) are the
+       routing plan. A crate rides them: INBOX -> ENGINEER builds -> TESTER tests ->
+       on a fail it rides VERIFY to the LOOP and RETRY back to the ENGINEER (until
+       approved, 3 tries max), on a pass it rides SHIP to the OUTBOX. Machines keep
+       their role plates; the crate is the only thing that moves. No agent runs,
+       nothing is spent — exactly the dry-run the original draws. */
+    var WF_SPECS={intake:'INBOX',bay:'BAY',loop:'LOOP',outbox:'OUTBOX'};
+    function wfMachines(){
+      var m={};
+      (level.props||[]).forEach(function(p){
+        if(WF_SPECS[p.t]) m[WF_PROPS_LBL(p)]=p;
+      });
+      return m;
+    }
+    function WF_PROPS_LBL(p){ return p.label || WF_SPECS[p.t] || p.t; }
+    function wfLeg(kind){
+      var b=(level.belts||[]).filter(function(x){ return x.kind===kind; })[0];
+      return b ? b.pts : null;
+    }
+    function wfLegLen(pts){
+      var L=0;
+      for(var i=1;i<pts.length;i++) L+=Math.abs(pts[i][0]-pts[i-1][0])+Math.abs(pts[i][1]-pts[i-1][1]);
+      return Math.max(1,L);
+    }
+    function wfPointAt(pts, d){
+      var i, seg, total=wfLegLen(pts);
+      d=Math.max(0,Math.min(total,d));
+      for(i=1;i<pts.length;i++){
+        seg=Math.abs(pts[i][0]-pts[i-1][0])+Math.abs(pts[i][1]-pts[i-1][1]);
+        if(d<=seg && seg>0){
+          var t=d/seg;
+          return [ (pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t+0.5)*TILE+geo.ox,
+                   (pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t+0.5)*TILE+geo.oy ];
+        }
+        d-=seg;
+      }
+      var last=pts[pts.length-1];
+      return [(last[0]+0.5)*TILE+geo.ox,(last[1]+0.5)*TILE+geo.oy];
+    }
+    var wfOn=false, wfReset=0, wfTries=0, wfLog=[];
+    function setWorkflowPreview(on){
+      wfOn=!!on; wfReset=performance.now(); wfTries=0; wfLog=[];
+      if(opts.onBuildChange) opts.onBuildChange(buildState());
+      return wfOn;
+    }
+    function workflowPlan(){
+      var m=wfMachines();
+      if(!m.INBOX||!m.ENGINEER||!m.TESTER||!m.OUTBOX) return null;
+      var legs=[['feed',m.ENGINEER,'ENGINEER · builds the job'],
+                ['build',m.TESTER,'TESTER · tests it']];
+      return {m:m, legs:legs};
+    }
+    function wfTick(now){
+      var plan=workflowPlan(); if(!plan) return;
+      var m=plan.m, el=(now-wfReset)/1000, SPEED=3.2, DWELL=0.9;
+      /* script: [legKind, fromMachine, toMachine, caption] — built lazily so the
+         retry loop can repeat without pre-computing a fixed count */
+      var script=[], tries=0, done=false;
+      script.push(['feed','INBOX','ENGINEER','INBOX · the job arrives by hand']);
+      var guard=0;
+      while(!done && guard++<12){
+        script.push(['build','ENGINEER','TESTER','ENGINEER · builds the job']);
+        var approved = (rng()<0.5) || tries>=2;      // 3 tries max, then it ships anyway
+        if(approved){ script.push(['ship','TESTER','OUTBOX','TESTER · approved — ships the result']); done=true; }
+        else {
+          tries++;
+          script.push(['verify','TESTER','LOOP','TESTER · failed — sends it back  ·  try '+tries+'/3']);
+          script.push(['retry','LOOP','ENGINEER','LOOP · back to the ENGINEER']);
+        }
+      }
+      /* run the script against elapsed time */
+      var t=0, idx=0;
+      while(idx<script.length){
+        var kind=script[idx][0], pts=wfLeg(kind);
+        if(!pts){ idx++; continue; }
+        var dur=wfLegLen(pts)/SPEED+DWELL;
+        if(el < t+dur){
+          var d=(el-t)*SPEED;
+          var pos=wfPointAt(pts,d);
+          wfDrawCrate(pos);
+          wfCaption(script[idx][3], plan.m[script[idx][2]]);
+          wfStatus('step '+(idx+1)+'/'+script.length+' · tries '+tries+'/3 · no agent runs · nothing spent');
+          return;
+        }
+        t+=dur; idx++;
+      }
+      /* finished: park on the outbox */
+      var o=m.OUTBOX;
+      wfDrawCrate([(o.x+o.w/2)*TILE+geo.ox,(o.y+o.h+0.2)*TILE+geo.oy]);
+      wfCaption('OUTBOX · the result shipped', o);
+      wfStatus('route complete · tries '+tries+'/3 · no agent runs · nothing spent');
+    }
+    function wfDrawCrate(pos){
+      var g=ctx, s=7;
+      g.save();
+      g.fillStyle='#7a5a2c'; g.strokeStyle='#3a2a14'; g.lineWidth=1;
+      g.fillRect(pos[0]-s/2,pos[1]-s/2,s,s); g.strokeRect(pos[0]-s/2,pos[1]-s/2,s,s);
+      g.beginPath(); g.moveTo(pos[0]-s/2,pos[1]); g.lineTo(pos[0]+s/2,pos[1]); g.stroke();
+      g.restore();
+    }
+    function wfCaption(text, prop){
+      if(!prop) return;
+      var g=ctx, x=(prop.x+prop.w/2)*TILE+geo.ox, y=(prop.y-0.35)*TILE+geo.oy;
+      g.font='8px "Courier New",monospace'; g.textAlign='center'; g.textBaseline='middle';
+      var w=g.measureText(text).width+8;
+      g.fillStyle='rgba(8,10,12,0.78)'; g.fillRect(x-w/2,y-7,w,12);
+      g.fillStyle='#ffd08a'; g.fillText(text,x,y-1);
+      g.textAlign='left';
+    }
+    function wfStatus(text){
+      var g=ctx; g.font='8px "Courier New",monospace'; g.textBaseline='top';
+      g.fillStyle='rgba(8,10,12,0.7)'; g.fillRect(4,4,g.measureText(text).width+10,13);
+      g.fillStyle='#9adcb0'; g.fillText(text,9,7);
+    }
+    function drawBelts(g, now){
+      (level.belts||[]).forEach(function(b){
+        var pts=b.pts||[]; if(pts.length<2 && !(pts.length===1)) return;
+        g.save();
+        g.lineWidth=3; g.strokeStyle='rgba(20,22,26,0.9)';
+        g.beginPath();
+        pts.forEach(function(p,i){ var x=(p[0]+0.5)*TILE+geo.ox, y=(p[1]+0.5)*TILE+geo.oy; if(i)g.lineTo(x,y); else g.moveTo(x,y); });
+        g.stroke();
+        /* direction dashes crawling toward the next machine */
+        g.lineWidth=1.4; g.strokeStyle='#5f7a8c';
+        g.setLineDash([3,4]); g.lineDashOffset=-(now/60)%7;
+        g.stroke();
+        g.setLineDash([]);
+        if(pts.length===1){ var x=(pts[0][0]+0.5)*TILE+geo.ox, y=(pts[0][1]+0.5)*TILE+geo.oy;
+          g.fillStyle='rgba(20,22,26,0.9)'; g.fillRect(x-4,y-4,8,8);
+          g.strokeStyle='#5f7a8c'; g.lineWidth=1.2; g.strokeRect(x-4,y-4,8,8); }
+        g.restore();
+      });
+    }
+    function drawWorkflowRoles(g){
+      var m=wfMachines(); if(!m.INBOX) return;
+      var roles={INBOX:'INBOX · work arrives', ENGINEER:'ENGINEER · builds', TESTER:'TESTER · tests',
+                 LOOP:'LOOP · retry ≤3', OUTBOX:'OUTBOX · ships'};
+      Object.keys(roles).forEach(function(k){
+        var p=m[k]; if(!p) return;
+        var x=(p.x+p.w/2)*TILE+geo.ox, y=(p.y+p.h)*TILE+geo.oy+4;
+        g.font='7px "Courier New",monospace'; g.textAlign='center'; g.textBaseline='top';
+        var w=g.measureText(roles[k]).width+6;
+        g.fillStyle='rgba(8,10,12,0.66)'; g.fillRect(x-w/2,y,w,9);
+        g.fillStyle='#9adcb0'; g.fillText(roles[k],x,y+1);
+        g.textAlign='left';
+      });
+    }
     function fitCamera(){
       var cw=canvas.clientWidth||canvas.width, chh=canvas.clientHeight||canvas.height;
       var s=opts.zoom!=null?opts.zoom:Math.min(cw/geo.W,chh/geo.H);
