@@ -23,6 +23,37 @@ Research-gating rule (user requirement, Nov 2026): Edd only hands Eddy downloads
 - Eddy attaches the brief to every engine job as `research_context`, and its `clip_focus` becomes the editing sections. `edd.research_brief` is written by `build_brief()`, which emits `brief` (string) + `clip_focus` (list) alongside `trends/grounded/all_ranked`, so Eddy's reader (`brief['brief']`/`brief['clip_focus']`) is satisfied. The engine still drops `research_context` — it is not in the Clips Studio `JobIn` schema, which accepts-and-ignores unknown fields — so to actually steer the scorer, set the supported `focus` field from the brief (details: `references/research-brief-schema.md`). Eddy's caption/title path is unaffected: it uses the per-task `payload.research`, which does carry `clip_focus`.
 - Didi reads the brief from edd.research_brief (fallback payload research) and injects it into viral titles/captions.
 
+# Chat-to-dispatch intent router (Nov 2026)
+
+When a user types a prompt in the Hermes chat, the intent router watches the Hermes `state.db` messages table, reads the latest user message, classifies intent via keyword matching, and dispatches processing tasks into `clips-company/data/company.db`. This causes the office crew chips and workflow role plates to update automatically — the selected bot shows `● WORKING`, the `#workmode` widget switches to `⚡ WORK MODE`, and the workflow plates light up with the bot's task.
+
+## Procedure
+
+1. **Read latest user message** — query Hermes `state.db` messages table for `role='user'` ordered by `timestamp DESC LIMIT 1`.
+2. **Classify intent** — match message content against keyword sets (see `references/intent-router.md` for the canonical mapping). Each intent key maps to a specific bot:
+   - `gta / thumbnail` → Ed (Artist) — generates GTA thumbnails via `image-gen` + `meshy:meshy-3d` / `blender:blender`
+   - `reverse engineer / game / rom / mario / level` → Dexter (Developer) — starts reverse-engineering research
+   - `research / news / campaign` → Edd (Researcher) — research candidates for clips
+   - `post / upload / publish / youtube / tiktok / shorts` → Didi (Poster) — schedules platform posting
+   - `security / audit` → Friday (Security) — runs security audit cadence
+3. **Dispatch tasks** — insert two rows into `company.db` tasks table:
+   - `natrix` dispatch: `kind='dispatch'`, `payload={"to": "<bot_name>", "job": "<intent_key>", "from": "intent_router"}`
+   - Target bot `processing`: `kind='processing'`, `status='processing'`, `payload={"target": "<intent_key>", "by": "natrix"}`
+4. **Idempotency** — store the last-routed message timestamp per intent in `dispatch_state.json`. Skip re-dispatch if the same message timestamp is already routed.
+5. **UI sync** — the `/bots` endpoint reflects `busy=True` for both natrix and the target bot; the office crew chips flip to `● WORKING`; workflow role plates light up with the bot's task; `#workmode` widget shows `⚡ WORK MODE`.
+
+## Pitfalls
+
+- **Without tasks in `company.db`, all bots appear idle** — the dashboard `#workmode` shows `STANDBY`, crew chips show no badge, workflow plates show idle. Inserting processing tasks is the only way to make bots show as working.
+- **Duplicate dispatches if idempotency is bypassed** — re-typing the same prompt without the dispatch_state.json guard creates duplicate `processing` tasks in `company.db`, cluttering the queue and causing confusing UI state.
+- **Keyword matching is prefix/substring, not exact** — ensure keyword sets are specific enough to avoid false matches; longer keywords take priority in the mapping dict order.
+- **The `/bots` poll cycle is 8 seconds** — after dispatch, the office UI updates on the next poll; do not expect instant reflection.
+
+## Triggers
+
+This router runs as a manual script (`python scripts/intent_router.py`) or as a background watchdog (cron every 30s). Each run is idempotent — one dispatch per unique user message timestamp.
+
+
 **ContentRewards streamer watchlist.** `edd.load_watchlist()` derives the creators to watch from the campaign NAMES in `Clips/contentrewards_campaigns.json` (the Discover export has no streamer column — parse it: split on `/` and ` x `, drop GTA/campaign noise and brand partners). Persisted as `edd.watchlist` (streamer/campaign/url/model/tags/joined). `gather_candidates` appends a `<streamer> GTA 6 VOD stream` query per watched creator so new VODs get caught. Joined filter: list the user's campaigns in `Clips/contentrewards_joined.json` (`{"joined":[campaign names]}`) → those flip to `joined:true`, the rest `false`, and gather skips `false`; until the file exists `joined` is `null` and all are watched. Weigh `model` (pool vs cpm) when ranking — raw pool size is not automatically the best target. Recipe + parser: `references/contentrewards-watchlist.md`.
 
 Freshness: trendsautorefresh (didi.ensure_fresh_trends -> edd.trend_research task) runs per post. Keep it fresh.
