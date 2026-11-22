@@ -1235,6 +1235,8 @@
       return {ok:true, placed:placed};
     }
     function setPresetStamp(name){ build.preset=(name&&PRESETS[name])?name:null; if(opts.onBuildChange) opts.onBuildChange(buildState()); return build.preset; }
+    function setRoomKind(k){ build.roomKind=k||'hab'; return build.roomKind; }
+    function setHallWidth(w){ STAMP.hall.width=Math.max(1,Math.min(3,+w||2)); return STAMP.hall.width; }
     function zoomBy(f){
       var cw=canvas.clientWidth||canvas.width, chh=canvas.clientHeight||canvas.height;
       var mx=cw/2, my=chh/2;
@@ -2278,6 +2280,7 @@
               setWorkflowPreview:setWorkflowPreview, workflowPlan:workflowPlan,
               get wfDebug(){ return {on:wfOn, pos:wfLast, caption:wfLastCap}; },
               presets:PRESETS, setPresetStamp:setPresetStamp, presetStamp:presetStamp,
+              setRoomKind:setRoomKind, setHallWidth:setHallWidth,
               orientSelection:orientSelection, mirrorSelection:mirrorSelection,
               selectionDetails:selectionDetails, duplicateSelection:duplicateSelection,
               moveSelectionTo:moveSelectionTo, setPropAgent:setPropAgent,

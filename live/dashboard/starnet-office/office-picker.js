@@ -316,17 +316,56 @@
       b.className = 'sn-pbtn ' + cls; b.textContent = label; b.title = title || '';
       b.addEventListener('click', fn); bar.appendChild(b); return b;
     }
+    if (!S.tab) S.tab = 'props';
+    /* ---- BUILD MODE top bar (StarNet #refit): title · readout · zoom · history · fit · save ---- */
+    var tb = document.createElement('div'); tb.className = 'sn-topbar'; bar.appendChild(tb);
+    var ttl = document.createElement('span'); ttl.className = 'sn-btitle'; ttl.textContent = 'BUILD MODE'; tb.appendChild(ttl);
+    var rooms = Object.keys((S.office.level && S.office.level.rooms) || {}).filter(function (k) {
+        return ((S.office.level.rooms[k].kind) !== 'corridor'); }).length;
+    var halls = Object.keys((S.office.level && S.office.level.rooms) || {}).length - rooms;
+    var tiles = Object.keys(S.office.geo.floor || {}).length;
+    var read = document.createElement('span'); read.className = 'sn-readout';
+    read.textContent = 'OUTPOST · ' + rooms + ' ROOMS · ' + halls + ' HALLS · ' + tiles + ' TILES · ' + st.count + ' OBJECTS';
+    tb.appendChild(read);
+    var zsp = document.createElement('span'); zsp.className = 'sn-spacer'; tb.appendChild(zsp);
+    mk('−', '', 'zoom out (or scroll the wheel)', function () { S.office.zoomBy(1 / 1.25); });
+    var zlvl = mk(Math.round((S.office.cam.scale || 1) * 100) + '%', '', 'reset zoom to 1 tile = 1 tile',
+                  function () { S.office.zoomReset(); });
+    mk('+', '', 'zoom in (or scroll the wheel)', function () { S.office.zoomBy(1.25); });
+    mk('↶ UNDO', st.history.undo ? '' : 'dim', 'Undo · Ctrl+Z', function () { S.office.undo(); });
+    mk('↷ REDO', st.history.redo ? '' : 'dim', 'Redo · Ctrl+Shift+Z', function () { S.office.redo(); });
+    mk('⊹ FIT', '', 'frame the station', function () { S.office.zoomReset(); });
+    mk('SAVE & EXIT', '', 'finish + save (or press Esc twice)', function () {
+      S.buildOn = false; S.office.setBuildMode(false); syncBuildUI();
+      setHint('Saved. Reopen BUILD any time.');
+    });
+
+    /* ---- section tabs (BUILD LIBRARY: Props · Rooms · Surfaces · Conveyors · Edit) ---- */
+    var TABS = [['props', 'Props'], ['rooms', 'Rooms'], ['surfaces', 'Surfaces'], ['conveyors', 'Conveyors'], ['edit', 'Edit']];
+    var trow = document.createElement('div'); trow.className = 'sn-tabs'; bar.appendChild(trow);
+    TABS.forEach(function (tb2) {
+      var t = document.createElement('button');
+      t.className = 'sn-tab' + (S.tab === tb2[0] ? ' on' : '');
+      t.textContent = tb2[1];
+      t.title = 'BUILD LIBRARY · ' + tb2[1];
+      t.addEventListener('click', function () { S.tab = tb2[0]; syncBuildUI(); });
+      trow.appendChild(t);
+    });
     /* tool row — StarNet's ids, labels and key numbers */
     tools.forEach(function (t) {
       mk(t.label, st.tool === t.id ? 'on' : '', t.verb + '  ·  key ' + t.key, function () {
         S.office.selectTool(t.id);
+        S.tab = (t.id === 'prop') ? 'props' : (t.id === 'room' || t.id === 'hall') ? 'rooms'
+              : (t.id === 'paint') ? 'surfaces' : 'edit';
+        syncBuildUI();
         setHint('BUILD · ' + t.label + ' — ' + t.hint);
       });
     });
     mk('↶ undo', st.history.undo ? '' : 'dim', 'Undo · Ctrl+Z', function () { S.office.undo(); });
     mk('↷ redo', st.history.redo ? '' : 'dim', 'Redo · Ctrl+Shift+Z', function () { S.office.redo(); });
 
-    /* workstation PRESETS — arm a kit, then click the deck to stamp it */
+    /* workstation PRESETS — Edit tab: arm a kit, then click the deck to stamp it */
+    if (S.tab === 'edit') {
     var vrow = document.createElement('div'); vrow.className = 'sn-prow'; bar.appendChild(vrow);
     var vlab = document.createElement('span'); vlab.className = 'sn-plab'; vlab.textContent = 'presets';
     vrow.appendChild(vlab);
@@ -338,13 +377,7 @@
       });
     });
 
-    /* viewport controls (the wheel zooms, these make it discoverable) */
-    var zrow = document.createElement('div'); zrow.className = 'sn-prow'; bar.appendChild(zrow);
-    var zlab = document.createElement('span'); zlab.className = 'sn-plab'; zlab.textContent = 'view';
-    zrow.appendChild(zlab);
-    mk('−', '', 'Zoom out', function () { S.office.zoomBy(1 / 1.25); });
-    mk('+', '', 'Zoom in', function () { S.office.zoomBy(1.25); });
-    mk('⤢ reset', '', 'Reset the viewport', function () { S.office.zoomReset(); });
+    /* viewport controls live in the top bar (zoom cluster) */
 
     if (st.tool === 'select' && st.selection && st.selection.count) {
       var srow = document.createElement('div'); srow.className = 'sn-prow'; bar.appendChild(srow);
