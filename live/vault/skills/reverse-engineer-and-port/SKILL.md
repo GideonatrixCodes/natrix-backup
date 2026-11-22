@@ -82,6 +82,15 @@ server before the team accepts any claim of done.
    duplicate `function <name>` declarations: the last one wins at runtime, so a
    stale copy from an earlier insertion silently overrides the edit you just
    made and the page keeps serving old behavior.
+9. **Port a field only where something consumes it.** Before mapping a source
+   system's data layer (capability grants, toolset gating, conveyor routing,
+   mount/stack axes), find the HOST app's consumer first. If nothing reads it,
+   either build that consumer or name the gap plainly - inert schema in the
+   ported file looks shipped and misleads the next session into thinking the
+   feature exists. The same rule for mechanics: a behaviour that needs a
+   renderer axis the port lacks (a z-layer for stacked furniture, a baked
+   routing graph for belts) is reported as UNBUILT with the missing piece
+   identified, never approximated with a flag that no code honours.
 
 ## Procedure
 1. **Read, do not guess.** Paginate read_file until you have exact markup and
@@ -301,5 +310,10 @@ server before the team accepts any claim of done.
 - `references/dashboard-embed-electron.md` — embedding a real Electron app's
   renderer inside the dashboard: engine CORS allowlist, serving the built
   `out/renderer`, iframe wiring, and the `/launch` desktop-app spawn endpoint.
-- `references/starnet-office-port.md` — concrete integration map: files, routes, roster.json shape, seat/`sit` anchoring + draw order, the faithful BUILD MODE toolset (rooms/hallways/surfaces/select/copy/undo) + layout persistence, and the still-unported parity target (equipment-as-capability).
+- `references/starnet-office-port.md` — concrete integration map: files, routes,
+  roster.json shape, seat/`sit` anchoring + draw order, the faithful BUILD MODE
+  toolset (rooms/hallways/surfaces/select/copy/undo) + layout persistence, the
+  equipment catalog shelves (`cat`/`tier`/`surface`/`stack`/`mount`), scraping a
+  JS catalog with a tolerant regex, and the two honestly-unported pieces
+  (capability gating, stacking z-layer).
 - `references/service-engine-re.md` — mapping/corroborating an HTTP service or engine (openapi contract, read-only state DB, per-job logs, state-machine trace, editing-surface pass) and extracting a competitor's render contract (crop/caption/layout constants) as data.

@@ -320,9 +320,28 @@ class-level rules, not a substitute for a live probe.
     `rects / floorStyle / floorMat / wallStyle / tier / floorPaint`; the renderer
     consumes all of them (`FLOOR_STYLES` / `FLOOR_PITCH`), including per-tile
     `floorPaint` overrides drawn as flat swatches.
-  - EQUIPMENT/DESK semantics are still NOT modelled: `props.json` carries only
-    `{w,h,blocks,flat,seat,sit,work,png}`. The original's catalog adds `cat`,
-    `cl`, `pw`, `grants`, which drive toolset/capability gating, and agent-desk
-    binding is DERIVED there rather than hand-listed in a json file. Porting
-    "equipment with the desks" therefore means porting that field set plus the
-    derivation, not merely more prop art.
+  - Equipment/catalog semantics: `props.json` now carries the source's
+    `cat`/`tier` (plus `surface`/`stack`/`mount` where the CATALOG has them).
+    Still absent: CAPABILITY GATING (`grants` -> toolset -> capGate / withheld /
+    capsSummary). Nothing in this dashboard reads capability data, so porting
+    those fields would be inert - build the consumer first, or name the gap.
+    `cl` does not exist anywhere upstream and `pw` survives only as a v7 window
+    tag in design docs, so neither is worth mapping. Agent->desk binding upstream
+    is `prop.agentId` + `assignDesk` (one desk per agent, derived room/tools);
+    here it stays `bot-desks.json` because that file is the hub's source of
+    truth for crew placement.
+
+## Scraping a JS catalog/table out of a source file
+- Match the ROW OPENING tolerantly: `\{\s*id:\s*["']([^"']+)["']\s*,(.*?)\},?\n`.
+  Requiring exactly `{ id:` (single space) or single-quoted strings silently
+  returns ZERO rows on double-quoted sources, and an empty parse reads as "the
+  field does not exist" rather than "my regex missed". Always print the row
+  count and compare it to the number of `id:` occurrences before trusting a
+  zero/empty result.
+- Parse scalars per-row with `key:\s*['"]([^'"]*)['"]` OR `(true|false)` - a
+  missing key must default to null, never crash the loop.
+- Python on this host needs native paths (`C:/Users/...`); `/c/Users/...`
+  raises FileNotFoundError even though the same path works in bash.
+- Cross-check footprints/fields against the HOST copy after merging: a
+  catalog id present in both is a match, ids only in one are either local
+  additions or renamed - assign them deliberately instead of dropping them.

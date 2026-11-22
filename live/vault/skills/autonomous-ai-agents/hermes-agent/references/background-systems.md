@@ -20,6 +20,17 @@ Spawn a subagent with an isolated context + terminal session.
   parent process exits, the child is lost. For work that must outlive
   the process, use `cronjob` or
   `terminal(background=True, notify_on_complete=True)`.
+- **Delivery model:** a completed child's result comes back as a NEW turn,
+  so you cannot wait for it inline. Do the work that does not depend on it,
+  then END your turn with a one-line status; act on the result when it lands.
+  Batch siblings report SEPARATELY — do not treat one task's completion notice
+  as the whole batch finishing.
+- **A sibling that never reports is not "still running".** Check
+  `delegate_task(action='list')` (shows live children only); if it is gone
+  and its result never arrived, re-dispatch a NARROWER brief rather than
+  re-running the original wide one — a broad extraction brief over many files
+  is the most likely to die silently. Same for steering mid-run:
+  `action='steer'` redirects a live child without stopping it.
 
 Config: `delegation.*` in `config.yaml`.
 

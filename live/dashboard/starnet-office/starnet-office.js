@@ -199,7 +199,23 @@
     }
     /* A candidate placement is valid when: every footprint tile is floor, it does
      * not overlap another solid prop, it does not seal a spawn, and every spawn
-     * still reaches every other spawn (flood fill over the walk map). */
+     * still reaches every other spawn (flood fill over the walk map).
+     * StarNet adds a seat rule for workstations: deskSeatFree(x,y,w) — the row
+     * SOUTH of a seat/work prop must leave at least one deck tile clear for the
+     * chair, so a desk pushed against another desk/rack has nowhere to sit. */
+    function deskSeatFree(f){
+      var x, y=f.y2+1, free=0;
+      for(x=f.x1;x<=f.x2;x++){
+        if(!geo.floor[x+','+y]) continue;
+        var occ=false, i;
+        for(i=0;i<level.props.length;i++){
+          var q=level.props[i], qd=propsById[q.t]; if(!qd) continue;
+          if(q.x<=x&&x<q.x+q.w&&q.y<=y&&y<q.y+q.h){ occ=qd.blocks&&!qd.flat; break; }
+        }
+        if(!occ) free++;
+      }
+      return free>0;
+    }
     function propValid(p){
       var f=propFootprint(p), x, y, i;
       for(y=f.y1;y<=f.y2;y++)for(x=f.x1;x<=f.x2;x++) if(!geo.floor[x+','+y]) return false;
@@ -212,6 +228,8 @@
         if(candFlat||qd.flat) continue;
         if(footprintsOverlap(f, propFootprint(q))) return false;
       }
+      var pd=propsById[p.t];
+      if(pd&&(pd.seat||pd.work)&&!deskSeatFree(f)) return false;
       var sp=level.spawns||[];
       for(i=0;i<sp.length;i++)
         if(sp[i].x>=f.x1&&sp[i].x<=f.x2&&sp[i].y>=f.y1&&sp[i].y<=f.y2) return false;
