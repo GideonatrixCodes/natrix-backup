@@ -15,6 +15,19 @@ Version note: This skill targets StarNet 0.15.0 conventions; the downloaded sour
 - **Verify visually** at `http://127.0.0.1:8768/app.html?dock=bots` (the `?dock=office` mode is a different :4890 iframe path). Check `.sn-status` = `READY — N characters`.
 - **Real station presets** (SOFTWARE STUDIO etc.) are room+hollow+line compositions in `frontend/app/stationtemplates.js`; the office renderer's `PRESETS` only stamp prop rows, so don't invent kit item lists.
 
+## Walls (visible height)
+- Walls are a STANDING face + lit crown, ported from `stationbake.js` (`bakeTallNorthFace`, `faceGrade`, `crownPlate`, `bakeWallCastShadow`): north faces rise `WALL_UP=30` (corridors `WALL_CORUP=30`) with a 4-step graded face, 2-tile panel frame, dark hull lip, bright `wallCap` crown, floor-contact seam, and a stepped cast shadow on the deck.
+- **`PAD` must exceed `WALL_UP+capH`** (now 46, was 7) or the tall faces clip off the bake canvas.
+- Verify by sampling pixels: above the topmost room's floor line you should see space, then hull lip, then a BRIGHT crown row (~dy-34), then graded face down to the contact seam.
+
+## Crew must stay inside after a layout switch
+- `makeBody` used to fall back to `{x:geo.minX+2,y:geo.minY+2}` — outside the hull whenever a template moved rooms, so crew stood in space.
+- Use `spawnTile(i)` (level.spawns → first non-corridor room centre → nearest walkable to the station centroid) and `snapInside(b)` after any dirty rebuild in `setAgents`.
+- Soak-test: apply a preset, let crew roam 12 s, assert every body's `geo.walk[tx,ty]` is true.
+
+## Preset card thumbnails
+- `templateThumb(id,W,H)` draws the template DOC (rooms tinted by FLOOR_STYLES, prop footprints, belt path) to a data URL; cards show it via `.sn-ps-thumb`. Verify `naturalWidth>0` (not a broken-image icon).
+
 ## Station layout templates (change-layout verb)
 - `STATION_TEMPLATES` / `TEMPLATE_ROOMS` / `TEMPLATE_SLOTS` / `TEMPLATE_LINES` in starnet-office.js are a port of StarNet `frontend/app/stationtemplates.js` + `worldmodel.js BLUEPRINTS`.
 - **Every template is built on `starterDoc()`'s seeded 18x11 HOME room** at (0,0)-(17,10) plus its five essentials; wing rooms attach to it via the slot hallways. Omitting the base room leaves wings disconnected.
