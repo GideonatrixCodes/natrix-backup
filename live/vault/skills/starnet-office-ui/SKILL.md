@@ -15,6 +15,18 @@ Version note: This skill targets StarNet 0.15.0 conventions; the downloaded sour
 - **Verify visually** at `http://127.0.0.1:8768/app.html?dock=bots` (the `?dock=office` mode is a different :4890 iframe path). Check `.sn-status` = `READY — N characters`.
 - **Real station presets** (SOFTWARE STUDIO etc.) are room+hollow+line compositions in `frontend/app/stationtemplates.js`; the office renderer's `PRESETS` only stamp prop rows, so don't invent kit item lists.
 
+## Station layout templates (change-layout verb)
+- `STATION_TEMPLATES` / `TEMPLATE_ROOMS` / `TEMPLATE_SLOTS` / `TEMPLATE_LINES` in starnet-office.js are a port of StarNet `frontend/app/stationtemplates.js` + `worldmodel.js BLUEPRINTS`.
+- **Every template is built on `starterDoc()`'s seeded 18x11 HOME room** at (0,0)-(17,10) plus its five essentials; wing rooms attach to it via the slot hallways. Omitting the base room leaves wings disconnected.
+- `applyLayoutPreset(id)` replaces order/rooms/props/belts wholesale, pushes undo, reseats crew, persists. Exposed as `stationTemplates` + `applyLayoutPreset`.
+- Picker (`renderPresets`) lists the 5 WORK templates with real names/descriptions and USE buttons; head bar has `SET UP SOFTWARE STUDIO` + `RESTORE LAST SAVED`. The old `choosePreset`/`restorePreset` inline onclick handlers were dead (ReferenceError) — don't reintroduce inline handlers that don't exist.
+- `saveLayout`/`loadLayout` must include `belts`, or a template's line vanishes on reload.
+- Five original props had no office sprite (`bookshelf`, `industrial_drawerbank`, `industrial_roundtable`, `dinerchair`, `research_samplecart`) — they are procedural in StarNet; added to props.json with original sizes and nearest existing art.
+
+## First paint latency
+- `initOffice` used to await EVERY assigned character's full frame set before starting rAF → ~20s blank `loading station…` on the python dev server.
+- Start `requestAnimationFrame(frame)` right after bake/fitCamera; `drawBody` already draws an honest placeholder until frames land. Measured ~2s to first paint.
+
 ## Dock mode toggles
 - Three top-level sections: **characters**, **build**, **presets**, **flow** (toggle from dock header)
 - `setMode(m)` / `applyMode()` / `renderPresets()` exposed via `window.StarnetOffice`
