@@ -542,7 +542,7 @@
       /* room / hallway stamp or drag */
       var rg = build.drag ? roomGhost() : build.stampRect;
       if(rg){
-        var v=canPlaceRoom(rg, build.tool==='hall'?'corridor':'hab');
+        var v=canPlaceRoom(rg, build.tool==='hall'?'corridor':(build.roomKind||'hab'));
         var box=ghostRectTint(g, rg, v.ok, refsUnder(rg).length>0, 0.8);
         g.globalAlpha=0.95; g.fillStyle=v.ok?'#dff3ff':'#ffd9d4';
         g.font='10px monospace';
@@ -2034,8 +2034,9 @@
                      if(opts.onHistoryChange) opts.onHistoryChange(historyState()); }
         } else if(dupeHand.rc){
           var rc=dupeHand.rc, nr=normRect(t.tx, t.ty, t.tx+(rc.x2-rc.x1), t.ty+(rc.y2-rc.y1));
-          var v=canPlaceRoom(nr, 'hab');
-          if(v.ok){ pushUndo('copy room'); addRoom(nr,'hab'); applyLayout(true); build.flash={ok:true,at:nowMs()}; }
+          var rk=(build.roomKind||'hab');
+          var v=canPlaceRoom(nr, rk);
+          if(v.ok){ pushUndo('copy room'); addRoom(nr,rk); applyLayout(true); build.flash={ok:true,at:nowMs()}; }
           else { build.flash={ok:false, at:nowMs()}; flashTip(v.reason); }
         }
         if(opts.onBuildChange) opts.onBuildChange(buildState());
@@ -2158,10 +2159,10 @@
         if(build.drag){
           var rg=roomGhost(); build.drag=null; build.stampRect=null;
           if(rg){
-            var v=canPlaceRoom(rg, build.tool==='hall'?'corridor':'hab');
+            var v=canPlaceRoom(rg, build.tool==='hall'?'corridor':(build.roomKind||'hab'));
             if(v.ok){
               pushUndo((build.tool==='hall'?'hallway ':'room ')+(rg.x2-rg.x1+1)+'×'+(rg.y2-rg.y1+1));
-              addRoom(rg, build.tool==='hall'?'corridor':'hab');
+              addRoom(rg, build.tool==='hall'?'corridor':(build.roomKind||'hab'));
               applyLayout(true); build.flash={ok:true,at:nowMs()};
             } else { build.flash={ok:false, at:nowMs()}; flashTip(v.reason); }
           }
@@ -2278,6 +2279,8 @@
               get wfDebug(){ return {on:wfOn, pos:wfLast, caption:wfLastCap}; },
               presets:PRESETS, setPresetStamp:setPresetStamp, presetStamp:presetStamp,
               orientSelection:orientSelection, mirrorSelection:mirrorSelection,
+              selectionDetails:selectionDetails, duplicateSelection:duplicateSelection,
+              moveSelectionTo:moveSelectionTo, setPropAgent:setPropAgent,
               zoomBy:zoomBy, zoomReset:function(){ fitCamera(); return cam.scale; },
                resetLayout:resetLayout,
                undo:undo, redo:redo, historyState:historyState,
