@@ -196,6 +196,18 @@ server before the team accepts any claim of done.
   callbacks, which looks exactly like a heavy frame loop or a broken lazy
   loader. Call `Page.bringToFront` before measuring frame rate or IO-driven
   loading, and re-measure with the tab in front before reporting a perf bug.
+- An rAF-driven canvas SIMULATION (not just its animation) freezes wholesale
+  when the page is occluded: no frames are delivered at all, so bodies halt
+  mid-path with a non-empty path and `spd=0`, `odo` frozen, and NO exception -
+  it reads as a state-machine bug, not a stopped clock. Diagnose with
+  `new Promise(r=>requestAnimationFrame(()=>r(1)))`: an eval timeout means no
+  frames are arriving. Fix it in the renderer with a STALL WATCHDOG (timestamp
+  each frame; a timer advances the same update path when frames stop, skipping
+  only the paint, cleared in destroy), and verify by driving the module's own
+  deterministic `step(ms)` in a loop instead of waiting on wall clock. When you
+  must hold a pose for a screenshot, pin it against the SIM's virtual clock
+  (`Number.MAX_SAFE_INTEGER`), never `performance.now()+N`. Recipe incl. the
+  world->canvas pixel-parity mapping: `references/starnet-office-port.md`.
 - A canvas that PAUSES DRAWING while offscreen (IntersectionObserver gating)
   keeps its last painted frame, so a screenshot taken after you dispatch events
   shows the PRE-event scene and reads as "the overlay never rendered". Force a

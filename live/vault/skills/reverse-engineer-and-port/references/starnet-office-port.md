@@ -177,6 +177,42 @@ class-level rules, not a substitute for a live probe.
   `wx = tile*TILE + geo.ox` — forgetting the `geo.ox/oy` origin offset misses
   the footprint by a few px, and the "drag" silently pans instead.
 
+## Occluded tab = frozen sim: drive it, and pin state on ITS clock
+- `requestAnimationFrame` is PAUSED ENTIRELY (not merely throttled) whenever the
+  tab/window is hidden or occluded, including the headless harness page. An
+  rAF-driven state machine then never advances: bodies halt mid-path with a
+  non-empty `path`, `spd=0`, `odo=0` frozen, no exception thrown, `__errs`
+  empty - it reads like a logic bug, not a stopped clock. Distinguish by
+  evaluating `new Promise(r=>requestAnimationFrame(()=>r(1)))`: if the eval
+  TIMES OUT, frames are not arriving at all.
+- Durable fix in the renderer: a STALL WATCHDOG. Timestamp every frame; a 250ms
+  interval that finds >600ms since the last frame advances the SAME update path
+  from a timer. Keep simulating while occluded (state must not desync from the
+  visible world) and skip only the paint. Clear the interval in `destroy()`.
+- Verify without rAF via the module's own deterministic `step(ms)` when it
+  exposes one: `for (var k=0;k<N;k++) office.step(50)` advances the sim AND
+  paints in one call. Note the watchdog still interleaves real-time advances
+  between your calls, so wall-clock independence is not guaranteed.
+- PIN state for a proof frame against the SIM's clock, never the wall clock:
+  `updateBody` compares `sitUntil` with the virtual clock that `step()` passes,
+  so `sitUntil = performance.now()+600000` expires instantly once you drive
+  with `step()`. Use `sitUntil = Number.MAX_SAFE_INTEGER` (plus `mustWork=true`
+  when standing up is gated on `!mustWork`).
+- PIXEL PARITY against the source texture beats an off/on region diff when the
+  question is "which sprite is this": pin the camera
+  (`cam.scale=1; cam.panX=0; cam.panY=0`), then map world->canvas as
+  `px = world*cam.scale*dpr + cam.panX*dpr` with
+  `dpr = canvas.width / canvas.getBoundingClientRect().width`. `TILE` is a
+  module constant (`geo` carries `ox/oy` but NOT `tile`), and the office canvas
+  is NOT the first `querySelector('canvas')` - pick the largest backing store.
+  Compare `getImageData(rect)` with the source PNG re-drawn at the SAME
+  computed fit (bottom-aligned, centred): the mean-abs-diff against the LIVE
+  texture should be roughly half the MAD against the retired sprite (measured
+  22-38 vs 42-54 across six desks). Pitfalls: `await` inside a `forEach`
+  callback is a SyntaxError - use a `for` loop; bodies/nameplates overlapping
+  the rect inflate MAD, so sample an unoccupied desk; copy the screenshot out
+  of the shared `capture_screenshot()` tmp path immediately.
+
 ## Frame-cost rules (canvas scene)
 - One static bake: floors + walls + light/darkness overlays drawn into a single
   offscreen canvas at init; per frame draw it once, then props + bodies only.
@@ -222,12 +258,15 @@ class-level rules, not a substitute for a live probe.
   renderer anchors a prop's art at `(x + w/2, y + h)` and treats
   `blocks && !flat` as occupied tiles; `flat` (rugs) render under bodies and do
   not block. `w`/`h` in the level must equal the catalog def's.
-- Seat anchoring: `chair`/`stool`/`bench` are authored leisure seats with
-  `sit:{dx,dy,face}` in `props.json`; `py=(d.y+d.h+dy)*TILE+geo.oy`, SIGN from the
-  prop's BOTTOM edge (negative = up into the art: chair -0.30, stool -0.33,
-  bench -0.90, read off the sprite). Workstations (`desk`, `desk2`, `pixelrig`,
-  `console`, `consoleL`, `bench` as `cat:"workstation"`) are a DIFFERENT case:
-  the desk IS the seat and its chair is DERIVED, so they carry NO `sit` offset.
+- Seat anchoring has ONE discriminator: does the catalog def carry an authored
+  `sit:{dx,dy,face}`? YES = leisure seat (`chair`, `stool`, `bench`), NO =
+  WORKSTATION (`desk`, `desk2`, `pixelrig`, `console`, `consoleL`). Do NOT use
+  `cat` alone - `bench` is `cat:"workstation"` yet ships a `sit` offset, and
+  treating it as a workstation paints remaster desk art over its own sprite.
+  Leisure seats: `py=(d.y+d.h+dy)*TILE+geo.oy`, SIGN from the
+  bottom edge (negative = up into the art: chair -0.30, stool -0.33,
+  bench -0.90, read off the sprite). Workstations are the OTHER case: the desk
+  IS the seat and its chair is DERIVED, so they carry NO `sit` offset.
 - Each seat carries `sit: {dx, dy, face}` in `props.json`, consumed by
   `seatSpot(d)` in starnet-office.js. `dx`/`dy` are TILE units relative to the
   prop's own box; `py = (d.y + d.h + dy) * TILE + geo.oy`. SIGN: `dy` is
