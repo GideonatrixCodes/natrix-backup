@@ -7881,7 +7881,7 @@
     "platform": "local",
     "chat_type": "dm",
     "metadata": {
-      "terminal_cwd": "C:\\Users\\GideoNatrix\\jarvis-network\\starnet-office"
+      "terminal_cwd": "C:\\Users\\GideoNatrix\\AppData\\Local\\hermes\\cache\\scratch"
     },
     "input_tokens": 0,
     "output_tokens": 0,
