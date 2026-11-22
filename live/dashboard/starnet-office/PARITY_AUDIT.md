@@ -77,3 +77,4 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 ## Change log
 - 2026-11-23: Added leisure selection, approach navigation, per-prop claims, activity labels, seat use/exit, roster-poll continuity and busy-task pre-emption to `starnet-office.js`.
 - Backup before renderer changes: `starnet-office.js.bak-20261123-before-leisure-behaviours`.
+- 2026-11-23: Leisure reservation guard also excludes every other agent's assigned desk/seat, not only already-active leisure claims, so ambient visits cannot steal a teammate's workstation.
