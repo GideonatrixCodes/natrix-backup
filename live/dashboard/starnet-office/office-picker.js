@@ -48,12 +48,12 @@
       if (c && !isAnimatedChar(c)) { S.assignments[id] = animatedDefault(id) || S.assignments[id]; repaired = true; }
     });
     if (repaired) try { global.localStorage.setItem(LS_KEY, JSON.stringify({
-      assignments: S.assignments, active: S.active, selected: S.selected, collapsed: S.collapsed, theme: S.theme })); } catch (e) {}
+      assignments: S.assignments, active: S.active, selected: S.selected, collapsed: S.collapsed, theme: S.theme, focusMode: S.focusMode })); } catch (e) {}
   }
   function save() {
     try { global.localStorage.setItem(LS_KEY, JSON.stringify({
       assignments: S.assignments, active: S.active,
-      selected: S.selected, collapsed: S.collapsed, theme: S.theme })); } catch (e) {}
+      selected: S.selected, collapsed: S.collapsed, theme: S.theme, focusMode: S.focusMode })); } catch (e) {}
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function agents() {
@@ -807,7 +807,7 @@
         ]).then(function(m){
           var d=m[0], t=m[1]||{};
           if(d&&Array.isArray(d.bots))S.bots=d.bots;
-          if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ if(Object.prototype.hasOwnProperty.call(t,b.name))b.task=t[b.name]; });
+          if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ b.task=Object.prototype.hasOwnProperty.call(t,b.name)?t[b.name]:'idle'; });
           if(S.office) S.office.setAgents(activeAgents()); buildCrew();
         }).catch(function(){});
       }catch(e){}

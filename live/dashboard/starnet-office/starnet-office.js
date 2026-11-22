@@ -2310,11 +2310,11 @@
             nb.path=(p&&p.length)?p:null;
             if(!nb.path) nb.state='idle';
           } else if(old.state==='sit' && nb.mustWork){
-            nb.state='sit'; nb.working=old.working; nb.mustWork=old.mustWork;
-            nb.sitUntil=old.sitUntil; nb.goalDesk=null; nb.atPost=false;
+            nb.state='sit'; nb.working=!!nb._agentBusy; nb.mustWork=old.mustWork;
+            nb.sitUntil=Number.MAX_SAFE_INTEGER; nb.goalDesk=null; nb.atPost=false;
             nb.workSince=old.workSince||null;
           } else if(old.atPost && nb.mustWork){
-            nb.state='idle'; nb.working=!!a.busy; nb.mustWork=true; nb.atPost=true;
+            nb.state='idle'; nb.working=!!nb._agentBusy; nb.mustWork=true; nb.atPost=true;
             nb.idleUntil=Number.MAX_SAFE_INTEGER; nb.goalDesk=null;
             nb.workSince=old.workSince||null;
           }
