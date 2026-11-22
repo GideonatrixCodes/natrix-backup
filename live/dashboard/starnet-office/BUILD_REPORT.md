@@ -206,6 +206,12 @@ approximated).
   reload (rooms 12, floor tiles 780).
 - SURFACE: LOUNGE oak/plank → teal/plank, history 'surface LOUNGE'.
 - Keyboard: `1` arms ROOM, `6` arms PROPS (palette re-rendered with chips).
+- Catalog port: `props.json` gained StarNet's `cat`/`tier` (43/48 matched by id;
+  the 5 local-only props get an assigned cat) and the equipment browser now
+  renders the original shelves — ⚙ SYSTEMS / ✦ DECOR over WORKSTATIONS ·
+  CAPABILITY · STORAGE · SCREENS · COMMS · LAB · LOUNGE · DECOR, 48 thumbs,
+  scrolls inside the rail (239×190), no clipping. `stack` on
+  coffee/plant/boxes/speaker is carried into the data + tooltip.
 - Restored to shipped layout afterwards (75 props, 10 rooms, 746 floor tiles).
 
 

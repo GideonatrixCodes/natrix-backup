@@ -270,6 +270,14 @@ class-level rules, not a substitute for a live probe.
   carry `min-width:0` and `.sn-strip` must be `min-width:0`, or the flex item
   blows out to min-content (~2846px) and `.sn-panel`'s `overflow:hidden` hides
   every button past the first three.
+- Equipment browser = StarNet's shelves: `TIER_LABEL` (⚙ SYSTEMS / ✦ DECOR) over
+  `CAT_LABEL` groups; `props.json` now carries `cat`/`tier` copied from the real
+  CATALOG (43 of 48 ids matched by name; `cans/beltH/poster/parcels/chairbig`
+  are local-only and get an assigned `cat`). `surface`/`stack`/`mount` are also
+  carried where the source has them (`stack` on coffee/plant/boxes/speaker) —
+  the editor's tooltips advertise them, but placement does NOT yet resolve a
+  stacked host (no z-layer in the renderer): that is the one unported mechanic,
+  not a stubbed one.
 - Undo history is worldmodel-shaped: one deep snapshot per mutation
   (`{order,rooms,props}`), cap 120, redo stack cleared on a new edit. Push BEFORE
   mutating; a refused/invalid drag pops its own no-op entry. Both stacks hold
