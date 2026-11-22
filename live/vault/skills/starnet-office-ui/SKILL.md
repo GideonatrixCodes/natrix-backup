@@ -13,6 +13,7 @@ Version note: This skill targets StarNet 0.15.0 conventions; the downloaded sour
 - **`else if(build.tool===...)` chain**: the previous block's closing `}` doubles as the separator, so the FIRST new block starts with bare `else if(...)`; subsequent ones use `} else if(...)`.
 - **Bump the cache-buster** in app.html (`starnet-office/*.js?v=YYYYMMMDa`) after any edit, or browsers keep serving the stale broken file.
 - **Verify visually** at `http://127.0.0.1:8768/app.html?dock=bots` (the `?dock=office` mode is a different :4890 iframe path). Check `.sn-status` = `READY — N characters`.
+- **CRLF discipline**: starnet-office.js / office-picker.js are CRLF — edit with binary reads and `\r\n` anchors. A Python text-mode write silently doubles every newline (`\r\r\n`); normalise with `raw.replace('\r\n','\n').replace('\r','\n').replace('\n','\r\n')` before writing back.
 - **Real station presets** (SOFTWARE STUDIO etc.) are room+hollow+line compositions in `frontend/app/stationtemplates.js`; the office renderer's `PRESETS` only stamp prop rows, so don't invent kit item lists.
 
 ## Walls (visible height)
@@ -39,6 +40,7 @@ Version note: This skill targets StarNet 0.15.0 conventions; the downloaded sour
 ## First paint latency
 - `initOffice` used to await EVERY assigned character's full frame set before starting rAF → ~20s blank `loading station…` on the python dev server.
 - Start `requestAnimationFrame(frame)` right after bake/fitCamera; `drawBody` already draws an honest placeholder until frames land. Measured ~2s to first paint.
+- **Fast boot vs. mount-time state**: when `initOffice` resolves before the first `/bots` poll returns, anything derived from `activeAgents()` at mount (e.g. the `.sn-status` crew count) is written as 0 and never refreshed — re-set the status once bots land. Never gate first paint on sprite loads; the canvas fills in from the image caches.
 
 ## Dock mode toggles
 - Three top-level sections: **characters**, **build**, **presets**, **flow** (toggle from dock header)
@@ -51,7 +53,7 @@ Version note: This skill targets StarNet 0.15.0 conventions; the downloaded sour
 - **Props** — search box over tier/category shelves (⚙ SYSTEMS / ✦ DECOR → WORKSTATIONS, WORKFLOW, CAPABILITY…)
 - **Rooms** — ROOM ▸ TYPE chips (HAB/BRIDGE/LAB/FOUNDRY/QUARTERS/STORAGE) + HALLWAY ▸ WIDTH (1/2/3 tiles), note that SURFACE re-lays any room later
 - **Surfaces** — target tiers ▧ DECK / ▤ WALLS / ▥ SHELL, then hue swatches and material chips
-- **Conveyors** — 1–8 hotbar: BAY INBOX OUTBOX SPLITTER MERGER JOINER FILTER LOOP. **Belt** (key 7) and **Conveyor Line** (key 9) were re-added as build‑mode tools in starnet-office.js (mirroring build.js); they allow placing/connecting belt segments and conveyor‑line segments on the deck, with shift‑drag to lay a path. The original StarNet 0.15.4 also includes these as editor tools; the office UI now provides limited data‑only preview of belt routing rather than full placement.
+- **Conveyors** — 1–8 hotbar: BAY INBOX OUTBOX SPLITTER MERGER JOINER FILTER LOOP. **BELT** (key 7) and **CONVEYOR LINE** (key 9) are present in `TOOLS` and arm correctly, but placement is a stub (tip only) — belts are currently data-driven: `level.belts` polylines are drawn, and template lines come from `TEMPLATE_LINES`.
 - **Edit** — presets + tool verbs (TURN FLIP DUPLICATE COPY DELETE POSITION X/Y WHO SITS HERE)
 
 ## Character organisation
@@ -60,13 +62,15 @@ Version note: This skill targets StarNet 0.15.0 conventions; the downloaded sour
 - Searchable: `Search N props · name or category`
 - Walk-cycle: rAF-driven per-card scheduler (see *Walk-cycle scheduler* below), no per-card setInterval
 
-## Preset layout kits
-- Four kits defined in `PRESETS` (starnet-office.js:1215–1219): OFFICE ROW, LOUNGE KIT, LAB KIT, STORAGE KIT
-- **Five GideoNatrix parity kits** (added 2026-11-22): SOFTWARE STUDIO, RESEARCH STATION, CREATIVE STUDIO, OPERATIONS STATION, COZY WORKSHOP — these map to the original StarNet station preset names shown in the dashboard UI (see `office-picker.js` preset card names and `app.html` status bar with `0 RUNS / 0 SHIPPED / 0 FAILED`). The original six kits also present (desk, desk pair, console row, workshop, studio, flow line)
-- `renderPresets()` in office-picker.js reads `S.office.presets` and displays cards with USE buttons
-- USE arms the kit; click deck to stamp via `S.office.setPresetStamp(name)`
-- **Preset card name mapping**: `desk` → SOFTWARE STUDIO, `desk pair` → RESEARCH STATION, `console row` → CREATIVE STUDIO, `workshop` → OPERATIONS STATION, `studio` → COZY WORKSHOP. Cards 1–5 display the original StarNet names and descriptive hints; cards 6–10 retain their original names.
-- **Top preset bar**: `SET UP SOFTWARE STUDIO / RESTORE PREVIOUS / CHOOSE A PRESET` buttons displayed above the preset card grid, matching the original StarNet Office dashboard UI.
+## Crew desks + work posts
+- `assignCrewDesks()` gives every crew member exactly ONE desk (a still-valid bot-desks.json binding wins, else next free workstation, then any free seat) and sets `b.work` for workstation props. Call it after EVERY body rebuild, not only dirty ones — `makeBody` resets `work` to null, so the periodic status poll would otherwise clear everyone's work post.
+- Idle crew spend most of their time AT their own desk working: high pull-back probability (~0.97) and a short post-return delay; only crew without a desk wander.
+- Verify: `deskAssignments()` ids must all be distinct (no shared desks) and `dexter` must keep a workstation with `work:true`.
+
+## Layout preset picker
+- `renderPresets()` lists the five station templates with a `templateThumb` mini-map, name, room count, description and a USE button that calls `applyLayoutPreset(id)` (whole-layout replace). Head bar: `SET UP SOFTWARE STUDIO` + `RESTORE LAST SAVED`.
+- Wire buttons with `addEventListener`; a dead inline `onclick` surfaces only as a ReferenceError when clicked.
+- The legacy prop-stamp kits (`desk`, `desk pair`, `console row`, `workshop`, `studio`, `line`, `office row`, `lounge kit`, `lab kit`, `storage kit`) remain in `PRESETS` and are armed from the build-mode **Edit** tab via `setPresetStamp(name)`.
 
 ## Walk-cycle scheduler
 - **Pitfall** — per-card `setInterval(function(){img.src=...}, 180)` on 101 cards = ~555 timer callbacks/sec + 101 image reflows, choking the UI

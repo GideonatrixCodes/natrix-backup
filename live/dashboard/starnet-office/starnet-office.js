@@ -2521,32 +2521,19 @@
       Object.keys(propCatalog.props||{}).forEach(function(k){ propsById[k]=propCatalog.props[k]; });
       snapshotBase(); loadLayout();
       buildGeo();
-      /* FAST BOOT: geometry, desks and crew placeholders are enough to paint a
-       * usable station immediately.  Art downloads continue in the background
-       * and naturally appear on later frames from the existing image caches. */
-      bake();
-      setAgents(opts.agents||[]);
-      setAssignments(opts.assignments||{});
-      fitCamera(); makeStars();
-      raf=requestAnimationFrame(frame);
-      // Load the larger art set after first paint; never hold the Office UI.
+      // Load the complete StarNet art set before exposing the scene. This is
+      // deliberately blocking: it keeps furniture, desks and crew consistent.
       var needed={};
       (level.props||[]).forEach(function(p){ needed[p.t]=true; });
-      Promise.all(Object.keys(needed).map(function(t){
+      return Promise.all(Object.keys(needed).map(function(t){
         var def=propsById[t]; if(!def) return null;
         return loadImage(url(def.png)).then(function(im){ if(im) propImgs[t]=im; });
       })).then(function(){
         return Promise.all(REMASTER_TEX.map(function(n){
           return loadImage(url('assets/furniture/'+n+'.png')).then(function(im){ if(im) remasterImgs[n]=im; });
         }));
-      }).then(function(){
-        return Promise.all(bodies.map(function(b){ return loadSet(b.charId); }));
-      }).then(function(){
-        if(!destroyed) paint(performance.now());
-      }).catch(function(){ /* placeholders remain usable if an art file is missing */ });
-      return {fast:true};
-    }).then(function(fast){
-      if(fast && fast.fast) return;
+      });
+    }).then(function(){
       bake();
       setAgents(opts.agents||[]);
       setAssignments(opts.assignments||{});

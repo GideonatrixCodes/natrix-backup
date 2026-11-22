@@ -41,6 +41,13 @@ hermes:
 
 `scripts/verify_backup.sh` runs all four checks in one shot and prints local vs remote SHA, watchdog port state and the last log lines.
 
+## Procedure — audit who changed a dashboard file
+The mirror includes `live/dashboard/**` and the watchdog commits every few minutes, so the repo doubles as a change log (useful when an external coding agent edits files alongside you):
+1. `git -C C:/Users/GideoNatrix/natrix-backup log --oneline -- live/dashboard/<path>` — one commit per snapshot, newest first.
+2. `git -C C:/Users/GideoNatrix/natrix-backup show <sha> -- live/dashboard/<path>` — the exact diff of that snapshot; `--stat` first to see which files moved.
+3. Diff two SHAs (`show <newer> -- <path>` after reading the older one) to attribute a change to a specific editing session rather than guessing from mtimes.
+4. Reconstruct history from the mirrored copy in `live/` — it is the committed source of truth, while the working tree may be ahead or locally edited.
+
 **A matching SHA is necessary, not sufficient.** GitHub's repo `size` field stays `0` long after a real push, so `size: 0` is not evidence the push failed — prove content with the trees API instead: `GET /repos/OWNER/REPO/git/trees/SHA?recursive=1` and count the `path` entries, plus `GET /repos/OWNER/REPO/contents/PATH` for the key files. Treat `size` as a lower bound only once it is non-zero.
 
 **Privacy proof (standing user requirement):** authenticated `GET /repos/OWNER/REPO` must return `private: true` and `visibility: private`, and the same URL unauthenticated must return **404**. An unauthenticated 200 means the repo is public.

@@ -1,0 +1,20 @@
+{
+  "id": "e0a6b5c9",
+  "subsystem": "memory",
+  "action": "batch",
+  "summary": "background review consolidation (batch on memory): - patch span 'Natrix OS backup: private repo GideonatrixCodes/natrix-backup; local mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror). Watchdog",
+  "origin": "background_review",
+  "created_at": 1795382070.066227,
+  "payload": {
+    "action": "batch",
+    "target": "memory",
+    "operations": [
+      {
+        "action": "patch",
+        "content": "Natrix OS backup: private repo GideonatrixCodes/natrix-backup; mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror, committed every few min — `git log/show -- live/dashboard/<file>` audits changes). Watchdog tools/natrix_backup_sync.py lock 8772 (60s). Restore: restore/restore.ps1. Videos + .env/auth.json excluded. Drive watchdog 8771. See 'natrix-os-backup' skill.",
+        "old_text": "Natrix OS backup: private repo GideonatrixCodes/natrix-backup; local mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror). Watchdog tools/natrix_backup_sync.py lock 8772 (60s commit+push); Startup vbs NatrixBackup.vbs. Restore: restore/restore.ps1 (rebuilds junctions). Videos + .env/auth.json excluded. Drive watchdog 8771 covers hermes. See 'natrix-os-backup' skill.",
+        "matched_entry": "Natrix OS backup: private repo GideonatrixCodes/natrix-backup; local mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror). Watchdog tools/natrix_backup_sync.py lock 8772 (60s commit+push); Startup vbs NatrixBackup.vbs. Restore: restore/restore.ps1 (rebuilds junctions). Videos + .env/auth.json excluded. Drive watchdog 8771 covers hermes. See 'natrix-os-backup' skill."
+      }
+    ]
+  }
+}
