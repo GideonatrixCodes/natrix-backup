@@ -53,7 +53,7 @@ Log: `C:\Users\GideoNatrix\natrix-backup\backup_sync.log`
 Force a sync now: `python tools/natrix_backup_sync.py` (or just wait ≤ 60 s).
 
 Google Drive is a **separate** watchdog (`C:\Users\GideoNatrix\jarvis-network\drive_backup_watchdog.py`,
-lock port 8771) that mirrors the raw live folders to `gdrive:JarvisBackup/…` every 45 s.
+lock port 8771) that mirrors the raw live folders to `gdrive:JarvisBackup/…` every 45 s — including the Hermes profile itself at `gdrive:JarvisBackup/hermes` (same secret / cache / runtime excludes; videos still never uploaded).
 
 ---
 
@@ -83,7 +83,7 @@ the three directory junctions. Safe to re-run; it never deletes anything that is
 
 ### 4. Re-enter your secrets
 
-`restore/SECRETS.md` lists every key. Copy them into `%LOCALAPPDATA%\hermes\.env`
+`SECRETS.md` (repo root) lists every key. Copy them into `%LOCALAPPDATA%\hermes\.env`
 (and each profile's `.env` if you use one), then sign back in:
 
 ```powershell
