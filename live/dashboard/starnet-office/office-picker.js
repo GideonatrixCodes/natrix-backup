@@ -764,7 +764,7 @@
     }
     if (S._poll) clearInterval(S._poll);
     pollStatus();
-    S._poll = setInterval(pollStatus, 15000);
+    S._poll = setInterval(pollStatus, 3000);
     if (S.built && S.container === container && S.office) {
       /* fast path: scene persists across loadBots() refreshes */
       syncScene(); buildCrew(); refreshBadges();

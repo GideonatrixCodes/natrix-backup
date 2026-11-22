@@ -16,6 +16,9 @@ HERE = Path(__file__).resolve().parent
 HTML = HERE / "app.html"
 OJS = HERE / "obsidian.js"
 CLIPS_DB = Path("C:/Users/GideoNatrix/clips-company/data/company.db")
+COMPANY_ROOT = Path("C:/Users/GideoNatrix/clips-company")
+INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
+NATRIX_BOT = COMPANY_ROOT / "bots" / "natrix.py"
 
 # Static files: confinement + content-type mapping. Files may live in
 # subdirectories (e.g. starnet-office/), but MUST resolve inside HERE,
@@ -1255,7 +1258,27 @@ def workflows():
                 {"stage": "Eddy", "desc": "edit clips (engine)", "bot": "eddy"},
                 {"stage": "Didi", "desc": "viral titles + schedule posts", "bot": "didi"},
                 {"stage": "Natrix", "desc": "orchestrate + report", "bot": "natrix"}]
-    return {"cron": jobs, "pipeline": pipeline}
+    live = []
+    sources = {"dexter": "bots/dexter.py", "ed": "bots/ed.py", "edd": "bots/edd.py",
+               "eddy": "bots/eddy.py", "didi": "bots/didi.py", "friday": "bots/friday.py",
+               "natrix": "bots/natrix.py"}
+    try:
+        crew = {b["name"]: b for b in _crew_all()}
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute("SELECT id,bot,kind,status,payload,updated_at FROM tasks "
+                            "ORDER BY CASE status WHEN 'processing' THEN 0 WHEN 'pending' THEN 1 WHEN 'failed' THEN 2 ELSE 3 END, id DESC LIMIT 40").fetchall()
+        conn.close()
+        for row in rows:
+            try: payload = json.loads(row["payload"] or "{}")
+            except Exception: payload = {}
+            who = crew.get(row["bot"], {})
+            live.append({"id": row["id"], "bot": row["bot"], "role": who.get("role", row["bot"].title()),
+                         "kind": row["kind"], "status": row["status"], "summary": _task_brief(payload),
+                         "at": row["updated_at"], "source": sources.get(row["bot"])})
+    except Exception:
+        pass
+    return {"cron": jobs, "pipeline": pipeline, "live": live}
 
 
 def brain_files():
@@ -1478,6 +1501,30 @@ def _act(msg):
     _ACTIVITY["done"] = False
 
 
+def route_dashboard_task(text, session_id):
+    """Ask the shared intent router to queue work, then wake Natrix once.
+    The router owns idempotency; this endpoint never pretends a bot is working.
+    """
+    if not text or not INTENT_ROUTER.is_file():
+        return None
+    try:
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        proc = subprocess.run([os.sys.executable, str(INTENT_ROUTER), "--text", text,
+                               "--source", "hermes-dashboard", "--session-id", str(session_id or "")],
+                              cwd=str(COMPANY_ROOT), capture_output=True, text=True, timeout=15,
+                              creationflags=flags)
+        result = json.loads((proc.stdout or "{}").strip().splitlines()[-1])
+        if result.get("queued"):
+            _act("Natrix assigned this to %s and sent them to their desk…" % result["bot"].title())
+            # One safe dispatch pass is enough to start the queued task; long work stays in its bot worker.
+            subprocess.Popen([os.sys.executable, str(NATRIX_BOT), "dispatch", "--bot", result["bot"]], cwd=str(COMPANY_ROOT),
+                             creationflags=flags | getattr(subprocess, "DETACHED_PROCESS", 0),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return result
+    except Exception as exc:
+        return {"error": "routing unavailable: " + str(exc)}
+
+
 def jarvis_chat(message, session_id=None):
     qtext = message if isinstance(message, str) else " ".join(
         p.get("text", "") for p in message if isinstance(p, dict) and p.get("type") == "text")
@@ -1491,6 +1538,7 @@ def jarvis_chat(message, session_id=None):
         unique_title = f"{qtext[:48]} (api_{int(time.time()*1000)%1000000}_{uuid.uuid4().hex[:4]})"
         s = _japi("POST", "/api/sessions", {"title": unique_title})
         session_id = (s.get("session") or {}).get("id")
+    route = route_dashboard_task(qtext, session_id)
     # FAST PATH: weather — answer instantly from Open-Meteo, no slow model round-trip
     if re.search(r"\bweather\b|\bforecast\b|\btemperature\b|how (hot|cold)|will it rain", qtext, re.I):
         _act("Fetching live weather from Open-Meteo…")
@@ -1509,7 +1557,7 @@ def jarvis_chat(message, session_id=None):
         d["active"] = session_id
         _conv_save(d)
         _ACTIVITY["done"] = True
-        return {"reply": reply, "session_id": session_id, "brain_hits": [], "fast": "weather"}
+        return {"reply": reply, "session_id": session_id, "brain_hits": [], "fast": "weather", "route": route}
     # Fast scoped brain retrieval: pull the right section's notes so Jarvis answers
     # from them directly instead of searching everything (emails/plugins/etc).
     brain_hits, send_msg = [], message
@@ -1547,7 +1595,7 @@ def jarvis_chat(message, session_id=None):
     entry["ts"] = datetime.now().isoformat(timespec="seconds")
     d["active"] = session_id
     _conv_save(d)
-    return {"reply": reply, "session_id": session_id, "brain_hits": brain_hits}
+    return {"reply": reply, "session_id": session_id, "brain_hits": brain_hits, "route": route}
 
 def jarvis_history():
     """Bidirectional sync: the gateway session store is the source of truth, so

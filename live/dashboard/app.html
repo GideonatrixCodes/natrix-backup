@@ -379,6 +379,7 @@ table.vt{width:100%;border-collapse:collapse;font-size:12px}
     <div class="asec"><h4>&#128640; Viral Studio — thumbnails, titles &amp; captions</h4><div id="vstudio"></div></div>
   </div></section>
   <section class="view" id="view-workflows"><div class="awrap">
+    <div class="asec"><h4>&#9889; Live office tasks</h4><div id="wtasks"></div></div>
     <div class="asec"><h4>&#9201; Scheduled jobs &mdash; Hermes cron</h4><div id="wcron"></div></div>
     <div class="asec"><h4>&#128257; Clips pipeline</h4><div id="wpipe"></div></div>
   </div></section>
@@ -502,7 +503,10 @@ async function loadAnalytics(){try{const d=await jfetch(BASE+'/analytics');
  document.getElementById('avideos').innerHTML=d.videos.length?`<table class="vt"><tr><th>Video</th><th>Creator</th><th>Length</th><th>Clips</th><th>Status</th></tr>${d.videos.map(v=>`<tr><td>${v.title}</td><td>${v.creator}</td><td>${fmt(v.duration)}</td><td class="cl">${v.clips}</td><td>${v.status}</td></tr>`).join('')}</table>`:'<div class="perfbox">No videos in the engine yet.</div>';
  loadPlatforms();loadStudio();loadChannels();
 }catch(e){document.getElementById('asvc').innerHTML='<div class="perfbox">analytics offline</div>';}}
+const hesc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function openWorkflowSource(encoded){const rel=decodeURIComponent(encoded||'');if(!rel)return;fstate={root:'workspace',rel};showView('files');}
 async function loadWorkflows(){try{const d=await jfetch(BASE+'/workflows');
+ document.getElementById('wtasks').innerHTML=(d.live||[]).length?(d.live||[]).map(t=>`<div class="wjob"><div class="nm">${hesc(t.bot)} <span class="rl">${hesc(t.role)}</span><div class="sch">${hesc(t.kind)} · ${hesc(t.summary||'No task detail')} · ${(t.at||'').replace('T',' ').slice(0,16)}</div></div><span class="wstat ${hesc(t.status)}">${hesc(t.status)}</span>${t.source?`<button class="pbtn" onclick="openWorkflowSource('${encodeURIComponent(t.source)}')">source</button>`:''}</div>`).join(''):'<div class="perfbox">No live office tasks.</div>';
  document.getElementById('wcron').innerHTML=d.cron.length?d.cron.map(j=>`<div class="wjob"><div class="nm">${j.name}<div class="sch">${j.schedule} · ${j.runs} runs · next ${(j.next_run||'').slice(11,16)}</div></div><span class="wstat ${j.enabled?'ok':'off'}">${j.enabled?(j.last_status||'active'):'paused'}</span></div>`).join(''):'<div class="perfbox">No scheduled jobs.</div>';
  document.getElementById('wpipe').innerHTML=d.pipeline.map(p=>`<div class="pstage"><div class="nm">${p.stage}</div><div class="ds">${p.desc}</div><span class="wstat ok">${p.bot}</span></div>`).join('');
 }catch(e){}}
@@ -613,7 +617,7 @@ async function sendTalk(){const inp=document.getElementById('talkinput');const t
   if(d.error){clearInterval(actTimer);addMsg('sys','⚠ '+d.error);setJarvisState('idle',true);return;}
   curSession=d.session_id;
   if(pendingModel){try{await fetch(BASE+'/jarvis-model',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:curSession,model:pendingModel})});}catch(e){}pendingModel=null;}
-  if(d.brain_hits&&d.brain_hits.length)addMsg('sys','📚 from your brain: '+d.brain_hits.join(' · '));addMsg('jarvis',d.reply);loadHistory();
+  if(d.route&&d.route.queued){addMsg('sys','🏛 Natrix assigned this to '+d.route.bot.charAt(0).toUpperCase()+d.route.bot.slice(1)+' — task '+d.route.task_id+' is queued.');loadWorkflows();loadBots();}if(d.brain_hits&&d.brain_hits.length)addMsg('sys','📚 from your brain: '+d.brain_hits.join(' · '));addMsg('jarvis',d.reply);loadHistory();
   if(voiceOn&&d.reply){setJarvisState('speaking',true);
    try{const vr=await fetch(BASE+'/jarvis-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:d.reply,voice:curVoice})});
     if(vr.ok){const blob=await vr.blob();const url=URL.createObjectURL(blob);if(jarvisAudio)jarvisAudio.pause();jarvisAudio=new Audio(url);attachSpeechAnalyser(jarvisAudio);jarvisAudio.onended=()=>setJarvisState('idle',true);jarvisAudio.play().catch(()=>setJarvisState('idle',true));}
