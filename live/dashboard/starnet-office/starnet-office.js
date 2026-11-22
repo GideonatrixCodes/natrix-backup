@@ -2108,7 +2108,24 @@
            * forward so nobody teleports back to spawn and re-walks. */
           nb.px=old.px; nb.py=old.py; nb.tx=old.tx; nb.ty=old.ty;
           nb.dir=old.dir; nb.dir8=old.dir8; nb.faceA=old.faceA; nb._rA=old._rA;
-          if(old.path&&old.path.length){
+          if(nb.mustWork && !old.mustWork){
+            /* A newly assigned Hermes task interrupts leisure and routes from the CURRENT tile. */
+            releaseLeisure(nb);nb.path=null;nb.goalDesk=null;nb.state='idle';
+            if(nb.desk){gotoSeat(nb,nb.desk,performance.now());if(nb.state==='sit'){nb.mustWork=true;nb.sitUntil=Number.MAX_SAFE_INTEGER;nb.workSince=performance.now();}}
+          } else if(!nb.mustWork && old.mustWork){
+            /* Task completion releases the workstation perch instead of leaving a stale work pose. */
+            if(old.state==='sit'){var exitTile=approachTile(old.desk||nb.desk);if(exitTile){nb.tx=exitTile.tx;nb.ty=exitTile.ty;nb.px=(exitTile.tx+0.5)*TILE+geo.ox;nb.py=(exitTile.ty+0.5)*TILE+geo.oy;}}
+            nb.path=null;nb.goalDesk=null;nb.mustWork=false;nb.working=false;nb.sitting=false;nb.seated=false;nb.seatLift=0;nb.state='idle';nb.idleUntil=performance.now()+500;
+          } else if(old.goalProp && old.path && old.path.length){
+            nb.goalProp=old.goalProp;nb.activityKind=old.activityKind;nb.activityLabel=old.activityLabel;
+            var leisureTile=activityApproach(old.goalProp),leisurePath=leisureTile?bfs(nb.tx,nb.ty,leisureTile.tx,leisureTile.ty):null;
+            nb.path=leisurePath&&leisurePath.length?leisurePath:null;nb.state=nb.path?'walk':'idle';
+            if(!nb.path){nb.goalProp=null;nb.idleUntil=performance.now()+800;}
+          } else if(old.activityProp && old.activityUntil>performance.now()){
+            nb.activityProp=old.activityProp;nb.activityKind=old.activityKind;nb.activityLabel=old.activityLabel;nb.activityUntil=old.activityUntil;
+            nb.goalProp=null;nb.goalDesk=null;nb.path=null;nb.state=old.state;nb.working=false;nb.mustWork=false;
+            nb.sitting=!!old.sitting;nb.seated=!!old.seated;nb.seatLift=old.seatLift||0;nb.sitUntil=old.sitUntil;nb.idleUntil=old.activityUntil;
+          } else if(old.path&&old.path.length){
             nb.state='walk';
             var ap=approachTile(nb.goalDesk||old.goalDesk)||nearestWalkableNear(old.goalDesk||nb.desk,3);
             nb.goalDesk=old.goalDesk||nb.goalDesk;
