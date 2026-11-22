@@ -289,7 +289,11 @@ class-level rules, not a substitute for a live probe.
 - Ghost tints: green legal / red refused / amber = the footprint touches a seat
   or work desk a bot is assigned to (`refsUnder`). Rooms also refuse <3×3,
   corridors <2 tiles or shorter than 3, anything overlapping an existing room,
-  and anything covering a solid machine.
+  and anything covering a solid machine. Workstations add StarNet's
+  `deskSeatFree(x,y,w)`: the row SOUTH of a seat/work prop must leave >=1 clear
+  deck tile for the chair, so a desk pushed flush against another solid prop has
+  nowhere to sit (refused at 2,0 with a desk filling the south row; accepted at
+  1,0; all 19 shipped seats pass).
 - Keyboard: 0/1/2/3/5/6/8 tools, Esc (drag→hand→tool→selection→exit),
   Ctrl/Cmd+Z, Ctrl+Shift+Z / Ctrl+Y, Del/Backspace deletes the selection, arrows
   nudge ×1 (Shift ×5). Guard `ev.target` against INPUT/TEXTAREA so the picker's
