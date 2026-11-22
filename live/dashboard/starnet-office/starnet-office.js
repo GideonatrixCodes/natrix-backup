@@ -257,14 +257,25 @@
      * the override instead of silently re-applying stale coordinates. */
     var LAYOUT_LS='starnetOffice.layout.v1';
     var baseSig=null, layoutDirty=false;
-    var build={active:false, tool:'place', type:null, ghost:null, hover:null, flash:null};
+    var build={active:false, tool:'select', type:null, ghost:null, hover:null, flash:null,
+               drag:null, hoverTile:null, move:null};
     function snapshotBase(){
-      baseSig=JSON.stringify((level.props||[]).map(function(p){return [p.t,p.x,p.y];}));
+      baseSig=JSON.stringify({
+        props:(level.props||[]).map(function(p){return [p.t,p.x,p.y];}),
+        rooms:Object.keys(level.rooms||{}).sort().map(function(k){ var r=level.rooms[k];
+          return [k,(r.rects||[]).map(function(rc){return [rc.x1,rc.y1,rc.x2,rc.y2];}).join(';'),
+                 r.floorStyle||'', r.floorMat||'', r.wallStyle||'', JSON.stringify(r.floorPaint||{})]; }),
+        order:(level.order||[]).slice()
+      });
     }
     function saveLayout(){
       try{
-        var items=(level.props||[]).map(function(p){return {t:p.t,x:p.x,y:p.y,w:p.w,h:p.h};});
-        global.localStorage.setItem(LAYOUT_LS, JSON.stringify({sig:baseSig, items:items}));
+        global.localStorage.setItem(LAYOUT_LS, JSON.stringify({
+          sig:baseSig,
+          props:(level.props||[]).map(function(p){return {t:p.t,x:p.x,y:p.y,w:p.w,h:p.h};}),
+          rooms:JSON.parse(JSON.stringify(level.rooms||{})),
+          order:(level.order||[]).slice()
+        }));
       }catch(e){}
     }
     function loadLayout(){
@@ -274,12 +285,19 @@
       if(raw){
         try{
           var d=JSON.parse(raw);
-          if(d && d.sig===baseSig && Array.isArray(d.items)){
-            level.props=d.items.filter(function(it){ return it && propsById[it.t]; }).map(function(it){
-              return {t:it.t, x:it.x, y:it.y,
-                      w:(typeof it.w==='number'?it.w:propsById[it.t].w),
-                      h:(typeof it.h==='number'?it.h:propsById[it.t].h)};
-            });
+          if(d && d.sig===baseSig){
+            var items=d.props||d.items;                     // `items` = pre-room format
+            if(Array.isArray(items)){
+              level.props=items.filter(function(it){ return it && propsById[it.t]; }).map(function(it){
+                return {t:it.t, x:it.x, y:it.y,
+                        w:(typeof it.w==='number'?it.w:propsById[it.t].w),
+                        h:(typeof it.h==='number'?it.h:propsById[it.t].h)};
+              });
+            }
+            if(d.rooms && Array.isArray(d.order)){
+              level.rooms=JSON.parse(JSON.stringify(d.rooms));
+              level.order=d.order.slice();
+            }
             level.props.forEach(function(p,i){ p._id='p'+i; });
             return true;
           }
@@ -290,18 +308,32 @@
     }
     function buildState(){
       return {active:build.active, tool:build.tool, type:build.type,
-              count:(level.props||[]).length, ghost:build.ghost};
+              count:(level.props||[]).length, rooms:Object.keys(level.rooms||{}).length,
+              ghost:build.ghost, hoverTile:build.hoverTile, drag:build.drag,
+              selection:selectionState(), history:historyState(),
+              paint:{axis:paintSel.axis, style:paintSel.style, mat:paintSel.mat},
+              dupe:dupeHand?dupeHand.kind:null};
     }
+    /* Tool ids are StarNet's (prop / reclaim / ...). `place` + `remove` stay as
+     * aliases so older callers (and the pre-port palette) keep working. */
     function armTool(tool, type){
-      build.tool=tool||'place';
-      build.type=(build.tool==='place')?(type||null):null;
-      build.ghost=null; build.hover=null;
+      if(tool==='place') tool='prop';
+      if(tool==='remove') tool='reclaim';
+      if(!toolById[tool]) tool='select';
+      build.tool=tool;
+      build.type=(tool==='prop'&&type)?type:null;
+      build.ghost=null; build.hover=null; build.drag=null; build.move=null;
       if(opts.onBuildChange) opts.onBuildChange(buildState());
     }
+    function selectTool(tool){ armTool(tool); return buildState(); }
     function setBuildMode(on){
       build.active=!!on;
-      if(!build.active){ build.ghost=null; build.hover=null; build.type=null; }
-      else if(!build.tool) build.tool='place';
+      if(!build.active){
+        build.ghost=null; build.hover=null; build.type=null;
+        build.drag=null; build.move=null; selBox=null; dupeHand=null;
+        clearSelection();
+      } else if(!toolById[build.tool]) build.tool='select';
+      canvas.style.cursor = build.active ? (toolById[build.tool]||{}).cursor || 'default' : 'default';
       if(opts.onBuildChange) opts.onBuildChange(buildState());
     }
     function tileFromWorld(wx,wy){
@@ -371,6 +403,244 @@
         g.globalAlpha=0.4*a; g.strokeStyle='#f87171'; g.lineWidth=2;
         g.strokeRect(x1-2,y1-2,w+4,h+4); g.globalAlpha=1;
       }
+    }
+
+    /* =====================================================================
+       STATION EDITOR — ported from StarNet frontend/app/build.js.
+       Tool ids, key numbers, verbs/hints, the snapshot-per-mutation undo
+       history and SELECT-drag semantics follow the original. Belts and
+       conveyor lines are factory workflow mechanics with no office
+       counterpart in this dashboard, so they are omitted rather than faked.
+       ===================================================================== */
+    var TOOLS=[
+      {id:'select',  key:'0', label:'SELECT',   verb:'click to select · drag a selected piece to move it',
+       hint:'click to select · drag a selected piece to move it · drag a box on empty floor to select several', cursor:'default'},
+      {id:'room',    key:'1', label:'ROOM',     verb:'click to place · drag to size',
+       hint:'click the deck to place a room at the last size you drew, or drag out any size', cursor:'crosshair'},
+      {id:'hall',    key:'2', label:'HALLWAY',  verb:'click to run · drag to size',
+       hint:'click to run a corridor at the last length you drew, or drag along an axis for any length', cursor:'crosshair'},
+      {id:'paint',   key:'3', label:'SURFACE',  verb:'click a room to lay this deck',
+       hint:'click a room floor to lay the deck · click its rim to clad the walls · drag to paint single tiles', cursor:'cell'},
+      {id:'reclaim', key:'5', label:'DELETE',   verb:'click anything to delete it',
+       hint:'click a prop or room to delete it · drag across props to clear several (UNDO restores)', cursor:'not-allowed'},
+      {id:'prop',    key:'6', label:'PROPS',    verb:'click the deck to place it',
+       hint:'pick equipment below, then click the deck to place your selection', cursor:'crosshair'},
+      {id:'dupe',    key:'8', label:'COPY',     verb:'click a prop or room to copy it',
+       hint:'click a prop or room to pick up a copy · every later click stamps one', cursor:'copy'}
+    ];
+    var toolById={}; TOOLS.forEach(function(t){ toolById[t.id]=t; });
+    var STAMP={ room:{w:7,h:5}, hall:{len:8,width:2,vert:true} };
+    var PAINT_STYLES=Object.keys(FLOOR_STYLES), PAINT_KEYS={
+      deck:PAINT_STYLES.slice(), mat:Object.keys(FLOOR_PITCH),
+      wall:['hull','cobalt','rust','sterile','oak','ash','concrete','bone','white']
+    };
+    var paintSel={axis:'deck', style:'oak', mat:'plank'};
+    var undoStack=[], redoStack=[], UNDO_CAP=120;
+    var selProps=[], selBox=null, dupeHand=null;
+
+    /* ---- undo / redo: one deep snapshot per mutation (worldmodel.js snapshot) ---- */
+    function docSnapshot(){
+      return {
+        order:(level.order||[]).slice(),
+        rooms:JSON.parse(JSON.stringify(level.rooms||{})),
+        props:(level.props||[]).map(function(p){ return {t:p.t,x:p.x,y:p.y,w:p.w,h:p.h}; })
+      };
+    }
+    function docRestore(d){
+      level.order=(d.order||[]).slice();
+      level.rooms=JSON.parse(JSON.stringify(d.rooms||{}));
+      level.props=(d.props||[]).map(function(p){ return {t:p.t,x:p.x,y:p.y,w:p.w,h:p.h}; });
+      level.props.forEach(function(p,i){ p._id='p'+i; });
+    }
+    function historyState(){ return {undo:undoStack.length, redo:redoStack.length,
+      last:undoStack.length ? undoStack[undoStack.length-1].label : null}; }
+    function pushUndo(label){
+      try{
+        undoStack.push({label:String(label||'edit').slice(0,32), doc:docSnapshot()});
+        if(undoStack.length>UNDO_CAP) undoStack.shift();
+        redoStack.length=0;
+      }catch(e){}
+      if(opts.onHistoryChange) opts.onHistoryChange(historyState());
+    }
+    function undo(){
+      if(!undoStack.length) return {ok:false};
+      redoStack.push(docSnapshot());
+      var s=undoStack.pop();
+      docRestore(s.doc); applyLayout(true);
+      if(opts.onHistoryChange) opts.onHistoryChange(historyState());
+      return {ok:true, label:s.label};
+    }
+    function redo(){
+      if(!redoStack.length) return {ok:false};
+      undoStack.push(docSnapshot());
+      var s=redoStack.pop();
+      docRestore(s.doc); applyLayout(true);
+      if(opts.onHistoryChange) opts.onHistoryChange(historyState());
+      return {ok:true, label:s.label};
+    }
+    /* Rebuild everything derived from the station document: walk map, prop
+     * render order, the static floor/wall bake, then persist + re-seat. */
+    function applyLayout(refit){
+      layoutDirty=true;
+      buildGeo(); rebuildWalk(); rebuildPropItems();
+      bake();
+      saveLayout();
+      setAgents(agents);
+      if(refit) fitCamera();
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+    }
+
+    /* ---- rooms ---- */
+    function normRect(a,b,c,d){ return {x1:Math.min(a,c), y1:Math.min(b,d), x2:Math.max(a,c), y2:Math.max(b,d)}; }
+    function roomAt(tx,ty){
+      for(var i=0;i<geo.rooms.length;i++){ var rm=geo.rooms[i];
+        for(var k=0;k<rm.rects.length;k++){ var rc=rm.rects[k];
+          if(tx>=rc.x1&&tx<=rc.x2&&ty>=rc.y1&&ty<=rc.y2) return rm; } }
+      return null;
+    }
+    function rectHitsProp(rc){
+      for(var i=0;i<level.props.length;i++){ var p=level.props[i], d=propsById[p.t];
+        if(!d||!d.blocks||d.flat) continue;
+        if(!(p.x+p.w-1<rc.x1||p.x>rc.x2||p.y+p.h-1<rc.y1||p.y>rc.y2)) return true;
+      }
+      return false;
+    }
+    function canPlaceRoom(rc){
+      if(!rc || rc.x2<rc.x1 || rc.y2<rc.y1) return {ok:false, reason:'empty'};
+      var lim=8;
+      if(rc.x1<geo.minX-lim||rc.y1<geo.minY-lim||rc.x2>geo.maxX+lim||rc.y2>geo.maxY+lim)
+        return {ok:false, reason:'outside the buildable deck'};
+      for(var y=rc.y1;y<=rc.y2;y++)for(var x=rc.x1;x<=rc.x2;x++)
+        if(geo.floor[x+','+y]) return {ok:false, reason:'overlaps an existing room'};
+      if(rectHitsProp(rc)) return {ok:false, reason:'a machine stands there'};
+      return {ok:true};
+    }
+    function addRoom(rc, kind){
+      var n=Object.keys(level.rooms||{}).length+1;
+      var id='r'+Math.random().toString(36).slice(2,7);
+      var rm={ id:id, kind:kind||'hab', name:kind==='corridor'?'':'ROOM '+n,
+        rects:[{x1:rc.x1,y1:rc.y1,x2:rc.x2,y2:rc.y2}],
+        floorStyle:kind==='corridor'?'corridor':'hull',
+        floorMat:kind==='corridor'?'tread':'spine',
+        wallStyle:null, wallMat:null, hullStyle:null, hullMat:null, tier:0, floorPaint:{} };
+      level.rooms=level.rooms||{}; level.rooms[id]=rm;
+      level.order=level.order||[]; level.order.push(id);
+      return rm;
+    }
+    function deleteRoom(rm){
+      var id=rm.id, inside=[];
+      (level.props||[]).forEach(function(p){
+        for(var k=0;k<rm.rects.length;k++){ var rc=rm.rects[k];
+          if(p.x>=rc.x1&&p.x<=rc.x2&&p.y>=rc.y1&&p.y<=rc.y2){ inside.push(p); break; } }
+      });
+      if(inside.length) return {ok:false, reason:inside.length+' machine(s) inside'};
+      delete level.rooms[id];
+      level.order=(level.order||[]).filter(function(k){ return k!==id; });
+      return {ok:true};
+    }
+    /* surfaces: setDeck / setWalls / paintTiles — the SURFACE tool's three verbs */
+    function setDeck(rm, style, mat){ rm.floorStyle=style; if(mat) rm.floorMat=mat; }
+    function setWalls(rm, style, mat){ rm.wallStyle=style; if(mat) rm.wallMat=mat; }
+    function paintTiles(rm, tiles, style){
+      rm.floorPaint=rm.floorPaint||{};
+      tiles.forEach(function(t){ rm.floorPaint[t.x+','+t.y]=style; });
+    }
+    function roomIsRim(rm, tx, ty){
+      for(var k=0;k<rm.rects.length;k++){ var rc=rm.rects[k];
+        if(tx<rc.x1||tx>rc.x2||ty<rc.y1||ty>rc.y2) continue;
+        if(tx===rc.x1||tx===rc.x2||ty===rc.y1||ty===rc.y2) return true;
+      }
+      return false;
+    }
+
+    /* ---- selection ---- */
+    function propIndexAt(tx,ty){
+      var hit=-1, hy=-1e9;
+      (level.props||[]).forEach(function(p,i){
+        if(tx>=p.x&&tx<p.x+p.w&&ty>=p.y&&ty<p.y+p.h){
+          var ky=(p.y+p.h)*TILE+geo.oy; if(ky>=hy){ hy=ky; hit=i; } }
+      });
+      return hit;
+    }
+    function selectProps(list, additive){
+      if(!additive) selProps=[];
+      list.forEach(function(p){ if(selProps.indexOf(p)<0) selProps.push(p); });
+      selBox=null;
+      if(opts.onSelectionChange) opts.onSelectionChange(selectionState());
+    }
+    function clearSelection(){ selProps=[]; selBox=null;
+      if(opts.onSelectionChange) opts.onSelectionChange(selectionState()); }
+    function selectionState(){ return {count:selProps.length,
+      ids:selProps.map(function(p){ return p._id; })}; }
+
+    /* Amber warning: the footprint touches a seat/work desk a bot is assigned to
+     * (StarNet's warn tint = "this edit connects to / disturbs live machinery"). */
+    function refsUnder(rc){
+      var hits=[];
+      Object.keys(botDesks||{}).forEach(function(b){
+        var d=botDesks[b]||{};
+        ['seat','work'].forEach(function(slot){
+          var s=d[slot]; if(!s) return;
+          var at=s.indexOf('@'); if(at<0) return;
+          var t=s.slice(0,at), xy=s.slice(at+1).split(','), x=+xy[0], y=+xy[1];
+          for(var i=0;i<level.props.length;i++){ var p=level.props[i];
+            if(p.t===t&&p.x===x&&p.y===y &&
+               !(p.x+p.w-1<rc.x1||p.x>rc.x2||p.y+p.h-1<rc.y1||p.y>rc.y2)) hits.push(s);
+          }
+        });
+      });
+      return hits;
+    }
+
+    /* ---- ghosts ---- */
+    function roomGhost(){
+      if(!build.drag) return null;
+      var a=build.drag.a, b=build.drag.b;
+      if(build.tool==='hall'){
+        var vert = Math.abs(b.y-a.y) >= Math.abs(b.x-a.x) ? STAMP.hall.vert : false;
+        var w = STAMP.hall.width;
+        if(vert){ var cy=Math.min(a.y,b.y), len=STAMP.hall.len;
+          return {x1:a.x-Math.floor(w/2), y1:cy, x2:a.x-Math.floor(w/2)+w-1, y2:cy+len-1}; }
+        var cx=Math.min(a.x,b.x);
+        return {x1:cx, y1:a.y-Math.floor(w/2), x2:cx+STAMP.hall.len-1, y2:a.y-Math.floor(w/2)+w-1};
+      }
+      return normRect(a.x,a.y,b.x,b.y);
+    }
+
+    function drawGrid(g){
+      if(!build.active) return;
+      var x1=Math.max(geo.minX-GRID_APRON, Math.floor((-cam.panX/cam.scale-geo.ox)/TILE)-1);
+      var x2=Math.min(geo.maxX+GRID_APRON, Math.ceil(((canvas.clientWidth-cam.panX)/cam.scale-geo.ox)/TILE)+1);
+      var y1=Math.max(geo.minY-GRID_APRON, Math.floor((-cam.panY/cam.scale-geo.oy)/TILE)-1);
+      var y2=Math.min(geo.maxY+GRID_APRON, Math.ceil(((canvas.clientHeight-cam.panY)/cam.scale-geo.oy)/TILE)+1);
+      if(cam.scale*TILE < 5) return;                       // faded out when tiny
+      var minor = build.tool==='select' ? 0.05 : 0.15;
+      var major = build.tool==='select' ? 0.10 : 0.20;
+      var x, y;
+      g.lineWidth=1;
+      g.strokeStyle='rgba(150,200,255,'+minor.toFixed(2)+')';
+      g.beginPath();
+      for(x=x1;x<=x2+1;x++){ var px=x*TILE+geo.ox+0.5; g.moveTo(px,y1*TILE+geo.oy); g.lineTo(px,(y2+1)*TILE+geo.oy); }
+      for(y=y1;y<=y2+1;y++){ var py=y*TILE+geo.oy+0.5; g.moveTo(x1*TILE+geo.ox,py); g.lineTo((x2+1)*TILE+geo.ox,py); }
+      g.stroke();
+      g.strokeStyle='rgba(150,200,255,'+major.toFixed(2)+')';
+      g.beginPath();
+      for(x=x1;x<=x2+1;x++){ if(((x%GRID_MAJOR)+GRID_MAJOR)%GRID_MAJOR) continue;
+        var qx=x*TILE+geo.ox+0.5; g.moveTo(qx,y1*TILE+geo.oy); g.lineTo(qx,(y2+1)*TILE+geo.oy); }
+      for(y=y1;y<=y2+1;y++){ if(((y%GRID_MAJOR)+GRID_MAJOR)%GRID_MAJOR) continue;
+        var qy=y*TILE+geo.oy+0.5; g.moveTo(x1*TILE+geo.ox,qy); g.lineTo((x2+1)*TILE+geo.ox,qy); }
+      g.stroke();
+    }
+    var GRID_APRON=16, GRID_MAJOR=8;
+    function drawCrosshair(g){
+      if(!build.active || !build.hoverTile) return;
+      if(['room','hall','paint','reclaim','prop','dupe','place','remove'].indexOf(build.tool)<0) return;
+      var t=build.hoverTile;
+      g.strokeStyle='rgba(160,210,255,0.28)'; g.lineWidth=1;
+      g.beginPath();
+      g.moveTo(t.tx*TILE+geo.ox, geo.minY*TILE+geo.oy); g.lineTo(t.tx*TILE+geo.ox, (geo.maxY+1)*TILE+geo.oy);
+      g.moveTo(geo.minX*TILE+geo.ox, t.ty*TILE+geo.oy); g.lineTo((geo.maxX+1)*TILE+geo.ox, t.ty*TILE+geo.oy);
+      g.stroke();
     }
 
     /* ---------- per-frame item buffers (perf: no per-frame allocation) ---------- */
