@@ -390,14 +390,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T09:46:20.483852+00:00",
     "last_reused_patch_generation": 7,
-    "last_used_at": "2026-11-22T09:46:26.706836+00:00",
-    "last_viewed_at": "2026-11-22T09:46:26.658992+00:00",
+    "last_used_at": "2026-11-22T09:57:46.237716+00:00",
+    "last_viewed_at": "2026-11-22T09:57:46.165666+00:00",
     "patch_count": 7,
     "patch_generation": 7,
     "pinned": false,
     "state": "active",
-    "use_count": 13,
-    "view_count": 13
+    "use_count": 14,
+    "view_count": 14
   },
   "test-driven-development": {
     "archived_at": null,

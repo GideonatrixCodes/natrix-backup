@@ -594,11 +594,20 @@ def bots_office():
             last = conn.execute("SELECT kind,status,updated_at FROM tasks WHERE bot=? ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
             b["counts"] = counts
             b["last"] = {"kind": last[0], "status": last[1], "at": last[2]} if last else None
-            b["busy"] = counts["processing"] > 0
+            # A 'processing' row only counts as busy while fresh (<=60s). Stale rows
+            # are leftovers from a stopped daemon/cron and must not pin the badge
+            # forever. tasks.updated_at is UTC (written by datetime('now')), so all
+            # age checks run in SQL on the same clock.
+            b["busy"] = conn.execute(
+                "SELECT COUNT(*) FROM tasks WHERE bot=? AND status='processing' "
+                "AND updated_at >= datetime('now','-60 seconds')", (b["name"],)
+            ).fetchone()[0] > 0
             if b["name"] == "natrix" and last and last[0] == "dispatch":
                 try:
-                    from datetime import datetime as _dt
-                    if (_dt.now() - _dt.fromisoformat(last[2])).total_seconds() < 45:
+                    if conn.execute(
+                        "SELECT COUNT(*) FROM tasks WHERE bot='natrix' AND kind='dispatch' "
+                        "AND status='processing' AND updated_at >= datetime('now','-45 seconds')"
+                    ).fetchone()[0]:
                         b["busy"] = True  # orchestrator actively dispatching
                 except Exception:
                     pass
