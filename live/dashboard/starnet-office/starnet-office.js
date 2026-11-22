@@ -1663,12 +1663,12 @@
         // standing facing: occasionally glance around
         if(rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
       } else if(b.state==='sit'){
-        if(now>=b.sitUntil && !b.mustWork){if(b.activityProp)releaseLeisure(b);b.state='idle';b.working=false;b.idleUntil=now+250+rng()*650;
+        if(now>=b.sitUntil && !b.mustWork){var leavingProp=b.activityProp||b.desk;if(b.activityProp)releaseLeisure(b);b.state='idle';b.working=false;b.idleUntil=now+250+rng()*650;
           b.sitting=false;b.seated=false;b.seatLift=0;
-          // stand up on the WALKABLE approach tile, never inside the chair
-          var ap=approachTile(b.desk);
-          var ax=ap?ap.tx:b.desk.x+Math.floor(b.desk.w/2), ay=ap?ap.ty:b.desk.y+b.desk.h;
-          b.tx=ax; b.ty=ay; b.px=(ax+0.5)*TILE+geo.ox; b.py=(ay+0.5)*TILE+geo.oy; b.dir='south';
+          // Leave the actual seat used (leisure chair OR assigned workstation).
+          var ap=leavingProp?approachTile(leavingProp):null;
+          var ax=ap?ap.tx:(leavingProp?leavingProp.x+Math.floor(leavingProp.w/2):b.tx), ay=ap?ap.ty:(leavingProp?leavingProp.y+leavingProp.h:b.ty);
+          b.tx=ax;b.ty=ay;b.px=(ax+0.5)*TILE+geo.ox;b.py=(ay+0.5)*TILE+geo.oy;b.dir='south';
         }
       } else if(b.state==='walk'){
         if(!b.path||!b.path.length){
