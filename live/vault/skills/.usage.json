@@ -102,14 +102,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-21T22:55:45.621652+00:00",
     "last_reused_patch_generation": 4,
-    "last_used_at": "2026-11-22T02:41:36.449082+00:00",
-    "last_viewed_at": "2026-11-22T02:41:36.380336+00:00",
+    "last_used_at": "2026-11-22T04:55:41.846009+00:00",
+    "last_viewed_at": "2026-11-22T04:55:41.784660+00:00",
     "patch_count": 4,
     "patch_generation": 4,
     "pinned": false,
     "state": "active",
-    "use_count": 6,
-    "view_count": 6
+    "use_count": 7,
+    "view_count": 7
   },
   "dogfood": {
     "archived_at": null,
@@ -133,15 +133,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T04:42:14.424018+00:00",
-    "last_reused_patch_generation": 3,
-    "last_used_at": "2026-11-22T04:39:55.902317+00:00",
-    "last_viewed_at": "2026-11-22T04:39:55.794962+00:00",
+    "last_reused_patch_generation": 5,
+    "last_used_at": "2026-11-22T04:55:24.809269+00:00",
+    "last_viewed_at": "2026-11-22T04:55:24.741380+00:00",
     "patch_count": 5,
     "patch_generation": 5,
     "pinned": false,
     "state": "active",
-    "use_count": 8,
-    "view_count": 8
+    "use_count": 9,
+    "view_count": 9
   },
   "google-drive-backup": {
     "archived_at": null,

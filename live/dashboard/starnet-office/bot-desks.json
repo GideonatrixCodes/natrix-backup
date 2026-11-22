@@ -31,8 +31,8 @@
   "app": "analytics"
  },
  "didi": {
-  "seat": "desk@26,9",
-  "work": "desk@26,9",
+  "seat": "stool@2,15",
+  "work": null,
   "app": "barehands"
  },
  "james": {
