@@ -22,17 +22,27 @@ Touching `jarvis-network/app.html`, the hub `server.py`, the embedded Clips Kitt
 - Topbar (`#title` in app.html) carries a `#refreshbtn` pill (↻ REFRESH) left of the VOICE button; it calls `refreshPage()` (spin animation + `location.reload()`). `showView()` only rewrites the topbar's FIRST text node, so buttons after it survive view switches — keep new topbar controls as siblings after that text node.
 - Sidebar plugin `~/AppData/Local/hermes/desktop-plugins/jarvis-os/plugin.js` registers a single route `/dashboard`; `clips-dashboard-button` plugin was deleted 2026-11-21 per user.
 - Engine :8765 CORS allowlist lives in `clips-studio-src/server/api.py` `create_app()`; hubs :8768/:8766 were added so the studio can call the API cross-origin. `vary: Origin` without ACAO = origin not allowlisted.
+- Palette variables, the full-screen pink/holographic overlay rules, and how to
+  neutralize them: `references/styling-and-overlays.md`.
 
 ## Restart rules
 - server.py edits: :8768 can hold SEVERAL live `server.py` instances at once
   (a watchdog-spawned copy plus manual relaunches all bind the same port), so
   requests round-robin between OLD and NEW code and a probe reads as "my edit
-  never deployed". Kill EVERY listener, then start exactly one:
+  never deployed". Identify every listener by CommandLine BEFORE killing, then
+  reduce to exactly one:
+  `powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object
+  { $_.CommandLine -like '*jarvis-network*server.py*' } | Select-Object
+  ProcessId,ParentProcessId,Name,CommandLine | Format-List"`
   `powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8768 -State
-  Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"`, then
-  relaunch `"C:\Users\GideoNatrix\AppData\Local\Python\pythoncore-3.12-64\pythonw.exe"
-  C:/Users/GideoNatrix/jarvis-network/server.py`. Confirm with the NEW endpoint's
-  body, not process death. Watchdog revives server.py.
+  Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"`
+  Confirm with the NEW endpoint's body, not process death.
+- Ownership: `jarvis-network/watchdog.py` (interpreter `D:\OmniVoice\.venv\Scripts\pythonw.exe`)
+  holds a TCP LOCK on **8769** and respawns `server.py` whenever `/health` stops
+  answering. If 8769 is open a watchdog already owns the hub — a hand-launched
+  `python server.py` only becomes a SECOND listener (round-robin + background-shell
+  exit 127), it does not take over. Check 8769 and the listener list before starting
+  anything; never run a raw duplicate alongside the watchdog.
 - Engine (api.py) edits: kill :8765 listener pid; watchdog_clipskitty.py revives main.py.
 - desktop-plugins/* changes load ONLY at Hermes restart.
 
@@ -45,4 +55,16 @@ Touching `jarvis-network/app.html`, the hub `server.py`, the embedded Clips Kitt
 - Dashboard browser JS cannot spawn Electron (`require`/`window.open` blocked in Hermes) — go through the hub `/launch` endpoint.
 - Studio index.html CSP permits connect/media/img to `http://127.0.0.1:8765`; iframe is same-origin (:8768), only API calls are cross-origin.
 - Verify the SERVED page (`?v=cachebust` + curl), not the disk file; caches lie.
-- Vision-analyze (image reading) can be 429-limited for long stretches; fall back to programmatic layout measurement (scrollWidth vs clientWidth, element rects) instead of guessing visuals.
+- Vision-analyze (image reading) can be 429-limited for long stretches, and it also
+  MISSES faint effects it is not prompted for — it answered "no pink overlay" while
+  full-screen pink rules were live. Never settle a "did it change visually" question
+  on vision alone: MEASURE. Recipe — screenshot before and after, then per PNG take the
+  mean RGB over dark pixels (`luminance < 45`) and report `R-B`; ~1/255 is imperceptible,
+  +5..+11 is a visible cast. Diff the numbers and state the delta. Use programmatic
+  layout measurement (scrollWidth vs clientWidth, element rects) when vision is
+  unavailable.
+- Hermes SNAPSHOTS served pages into its own scratch cache. After any app.html edit,
+  delete `%LOCALAPPDATA%\hermes\cache\scratch\dash8768.html` and load with a
+  `?cb=`/`?v=` cache-buster, or the iframe keeps rendering pre-edit markup while your
+  disk and curl checks all pass — the user then reports "you didn't remove anything"
+  and it is the cache, not the edit.
