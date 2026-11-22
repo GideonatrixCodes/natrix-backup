@@ -34,5 +34,10 @@
   "seat": "stool@2,15",
   "work": null,
   "app": "barehands"
+ },
+ "james": {
+  "seat": "desk@5,11",
+  "work": "desk@5,11",
+  "app": null
  }
 }

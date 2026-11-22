@@ -41,7 +41,14 @@ class-level rules, not a substitute for a live probe.
   before the static block). `/starnet-office/test.html` -> 200 (`.html` is in
   `STATIC_TYPES`).
 - `/bots` -> 200, served from the company DB (NOT the clips engine). The
-  picker therefore mounts even when the clips engine is down.
+  picker therefore mounts even when the clips engine is down. It also returns
+  `desks` plus per-bot `abilities[]`/`app`.
+- `/office/apps` -> `{apps, bots:{name:{role,emoji,app,abilities[]}}, market[]}`;
+  abilities come from each bot's real capabilities block (unmapped ids get a
+  derived label, so nothing is silently dropped).
+- `/office/desks` -> `{desks, free_workstations}` (the self-heal view).
+- `/office/market` -> `{market:[{id,label,cat,w,h,blocks,desc,grants,png}]}`,
+  read from the `props.json` entries flagged `market:true`.
 
 ## roster.json shape (verify before designing cards/badges)
 - `characters`: 101 entries; `animated: true` on 96.
@@ -131,13 +138,16 @@ class-level rules, not a substitute for a live probe.
   Exposed renderer surface for this: `deskFor(id)`, `openPropApp(prop)`,
   `botDesks`, `geo`, plus per-body `desk`/`work`/`app` (`propAt` is internal).
 - Crew enrolment is DATA, not a hand-kept list. `/bots` derives the crew from
-  `clips-company/config.yaml` (`server.py _crew_from_config()`), so a newly
+  `clips-company/config.yaml` (`server.py _crew_all()`), so a newly
   created bot shows up as soon as it is added there - the office must not keep
   a second hardcoded roster. Desks live in `bot-desks.json`
   (`<bot>: {seat, work, app}`); for workstations `seat` == `work` because the
-  desk IS the seat and its chair is derived. A bot with no entry falls back to
-  positional seating today - the standing requirement is to auto-assign a FREE
-  workstation and persist it.
+  desk IS the seat and its chair is derived. A bot with no entry is AUTO-ENROLLED: `server.py ensure_desks()` runs on every
+  `/bots` poll, assigns the next FREE workstation (persisted to `bot-desks.json`
+  with `seat` == `work`), and when the office is full it APPENDS one more `desk`
+  prop to `level.json` on a free 2x1 patch inside a room rect (`_free_desk_spot`).
+  Crew discovery is wider than config.yaml too: `_crew_all()` unions Hermes
+  `profiles/<name>/SOUL.md`, so a newly created bot shows up with no code edit.
 - Click vs drag: `pointerdown` hit-tests prop footprints and starts a furniture
   drag. Opening an app is a SEPARATE click path - record the down point, set
   `moved` past ~5px, and fire on `pointerup` only when `!moved`, never on
@@ -451,9 +461,12 @@ class-level rules, not a substitute for a live probe.
     `floorPaint` overrides drawn as flat swatches.
   - Equipment/catalog semantics: `props.json` now carries the source's
     `cat`/`tier` (plus `surface`/`stack`/`mount` where the CATALOG has them).
-    Still absent: CAPABILITY GATING (`grants` -> toolset -> capGate / withheld /
-    capsSummary). Nothing in this dashboard reads capability data, so porting
-    those fields would be inert - build the consumer first, or name the gap.
+    CAPABILITY GATING (`grants` -> toolset -> capGate / withheld /
+    capsSummary) is still unported and nothing ENFORCES it, but the `grants`
+    field now exists as DATA for the 13 market props (workbench, INBOX/BAY/
+    OUTBOX + the belt junctions, DISH, INTEL CAB, SERVER CART, STUDIO media
+    studio) and is surfaced by `/office/market` + the ability registry. Treat
+    toolset withholding as the unbuilt piece, not the field.
     `cl` does not exist anywhere upstream and `pw` survives only as a v7 window
     tag in design docs, so neither is worth mapping. Agent->desk binding upstream
     is `prop.agentId` + `assignDesk` (one desk per agent, derived room/tools);

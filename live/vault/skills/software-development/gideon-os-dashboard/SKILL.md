@@ -24,7 +24,15 @@ Touching `jarvis-network/app.html`, the hub `server.py`, the embedded Clips Kitt
 - Engine :8765 CORS allowlist lives in `clips-studio-src/server/api.py` `create_app()`; hubs :8768/:8766 were added so the studio can call the API cross-origin. `vary: Origin` without ACAO = origin not allowlisted.
 
 ## Restart rules
-- server.py edits: kill the ACTUAL listener pid on :8768 — kills sometimes hit a stale/duplicate listener, then old code keeps serving. Confirm via `curl` of the NEW endpoint, not just process death. Watchdog revives server.py.
+- server.py edits: :8768 can hold SEVERAL live `server.py` instances at once
+  (a watchdog-spawned copy plus manual relaunches all bind the same port), so
+  requests round-robin between OLD and NEW code and a probe reads as "my edit
+  never deployed". Kill EVERY listener, then start exactly one:
+  `powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8768 -State
+  Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"`, then
+  relaunch `"C:\Users\GideoNatrix\AppData\Local\Python\pythoncore-3.12-64\pythonw.exe"
+  C:/Users/GideoNatrix/jarvis-network/server.py`. Confirm with the NEW endpoint's
+  body, not process death. Watchdog revives server.py.
 - Engine (api.py) edits: kill :8765 listener pid; watchdog_clipskitty.py revives main.py.
 - desktop-plugins/* changes load ONLY at Hermes restart.
 

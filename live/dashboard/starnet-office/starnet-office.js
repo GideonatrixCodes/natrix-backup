@@ -383,6 +383,60 @@
       if(opts.onLayoutChange) opts.onLayoutChange(buildState());
       return {ok:true, prop:p};
     }
+    /* ---- orientation (StarNet propsprites viewAt + worldmodel faceProp/mirrorProp) ----
+       r = quarter turns clockwise from the shipped south-facing art; m = mirror flag.
+       Only props with authored turned art can turn in the UI (canRotate = facings>1);
+       here that is the remaster desks (side + rear views). A west-facing desk is the
+       east art MIRRORED, exactly like viewAt deriving one profile from the other. */
+    var REMASTER_DIRECTIONAL={desk:1, desk2:1};
+    function canTurn(t){ return !!REMASTER_DIRECTIONAL[t]; }
+    function viewOf(p){
+      var r=(p.r||0)&3;
+      if(!r || !canTurn(p.t)) return {art:'s', mirror:false};
+      if(r===2) return {art:'n', mirror:false};
+      if(r===3) return {art:'e', mirror:false};
+      return {art:'e', mirror:true};          // west = mirrored east
+    }
+    function rotateProp(p, turns, noUndo){
+      if(!p) return {ok:false, reason:'no prop'};
+      var t=(turns==null?1:turns)&3; if(!t) return {ok:true};
+      if(!canTurn(p.t)) return {ok:false, reason:'only faces one way'};
+      var r=((p.r||0)+t)&3;
+      /* reTiles(desks): an odd turn swaps the stored effective box, as the builder does */
+      var nw=(r&1)?p.h:p.w, nh=(r&1)?p.w:p.h;
+      if(nw!==p.w||nh!==p.h){ var trial={t:p.t,x:p.x,y:p.y,w:nw,h:nh}; if(!propValid(trial)) return {ok:false, reason:'blocked spot'}; }
+      if(!noUndo) pushUndo('rotate '+p.t);
+      p.w=nw; p.h=nh;
+      if(r) p.r=r; else delete p.r;
+      layoutDirty=true; rebuildWalk(); rebuildPropItems(); saveLayout(); setAgents(agents);
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+      return {ok:true, r:r};
+    }
+    function mirrorProp(p, noUndo){
+      if(!p) return {ok:false, reason:'no prop'};
+      if(!noUndo) pushUndo('flip '+p.t);
+      if(p.m) delete p.m; else p.m=1;
+      layoutDirty=true; rebuildPropItems(); saveLayout();
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+      return {ok:true, m:p.m?1:0};
+    }
+    function propAtTile(tx,ty){
+      for(var i=level.props.length-1;i>=0;i--){ var q=level.props[i];
+        if(tx>=q.x&&tx<q.x+q.w&&ty>=q.y&&ty<q.y+q.h) return q; }
+      return null;
+    }
+    function orientSelection(dir){
+      var targets=(selProps||[]).slice();
+      if(!targets.length && build.hoverTile){ var q=propAtTile(build.hoverTile.tx,build.hoverTile.ty); if(q) targets=[q]; }
+      targets.forEach(function(p){ rotateProp(p, dir<0?-1:1); });
+      return targets.length;
+    }
+    function mirrorSelection(){
+      var targets=(selProps||[]).slice();
+      if(!targets.length && build.hoverTile){ var q=propAtTile(build.hoverTile.tx,build.hoverTile.ty); if(q) targets=[q]; }
+      targets.forEach(function(p){ mirrorProp(p); });
+      return targets.length;
+    }
     function removePropAtTile(tx,ty){
       var hit=null, hy=-1e9;
       (level.props||[]).forEach(function(p){
