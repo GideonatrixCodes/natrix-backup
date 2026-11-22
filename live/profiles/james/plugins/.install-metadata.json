@@ -38,13 +38,13 @@
   "rea": {
     "catalog": {
       "name": "rea",
-      "pin": "1690b63a4790cb821fb6a319ba524815d4e09411",
+      "pin": "80025332933bf84fb3c7b68f369d9fe59a771e98",
       "repo": "https://github.com/NousResearch/hermes-official-plugins",
-      "sha": "1690b63a4790cb821fb6a319ba524815d4e09411",
+      "sha": "80025332933bf84fb3c7b68f369d9fe59a771e98",
       "tier": "official"
     },
     "pinned": true,
-    "revision": "1690b63a4790cb821fb6a319ba524815d4e09411",
+    "revision": "80025332933bf84fb3c7b68f369d9fe59a771e98",
     "source": "https://github.com/NousResearch/hermes-official-plugins#rea"
   }
 }

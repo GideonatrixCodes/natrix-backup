@@ -404,7 +404,12 @@
       var r=((p.r||0)+t)&3;
       /* reTiles(desks): an odd turn swaps the stored effective box, as the builder does */
       var nw=(r&1)?p.h:p.w, nh=(r&1)?p.w:p.h;
-      if(nw!==p.w||nh!==p.h){ var trial={t:p.t,x:p.x,y:p.y,w:nw,h:nh}; if(!propValid(trial)) return {ok:false, reason:'blocked spot'}; }
+      if(nw!==p.w||nh!==p.h){
+        var ow=p.w, oh=p.h; p.w=nw; p.h=nh;      // validate with SELF excluded by identity
+        var okv=propValid(p);
+        p.w=ow; p.h=oh;
+        if(!okv) return {ok:false, reason:'blocked spot'};
+      }
       if(!noUndo) pushUndo('rotate '+p.t);
       p.w=nw; p.h=nh;
       if(r) p.r=r; else delete p.r;
@@ -1441,16 +1446,17 @@
      * .75 width, rear crown at .92, scale min((w+2)/fw, (h+11.5)/fh), bottom-aligned. */
     function drawWorkstation(g,p){
       var x=p.x*TILE+geo.ox, y=p.y*TILE+geo.oy, w=p.w*TILE, h=p.h*TILE;
-      var facing=['s','w','n','e'][(p.r||0)&3];
-      var compact=Math.max(w,h)<30;
-      var name = facing==='e' ? 'remaster/workstation-e'
-                : facing==='n' ? (compact?'remaster/workstation-compact-n':'remaster/workstation-n')
+      var compact=Math.max(w,h)<30, v=viewOf(p);
+      var name = v.art==='e' ? 'remaster/workstation-e'
+                : v.art==='n' ? (compact?'remaster/workstation-compact-n':'remaster/workstation-n')
                 : (compact?'workstation-compact':'workstation');
       var im=remasterImgs[name]; if(!im) return false;
-      var cf = facing==='e'?0.75 : (facing==='n'&&!compact)?0.92 : 1;
+      var cf = v.art==='e'?0.75 : (v.art==='n'&&!compact)?0.92 : 1;
       var sc=Math.min((w+2)/(im.width*cf),(h+11.5)/im.height);
-      var dw=im.width*sc, dh=im.height*sc;
-      g.drawImage(im, x+(w-dw)/2, y+h-dh, dw, dh);
+      var dw=im.width*sc, dh=im.height*sc, dx=x+(w-dw)/2, dy=y+h-dh;
+      /* west-facing = the east profile MIRRORED about the desk's own centre line */
+      if(v.mirror){ g.save(); g.translate(x+w/2,0); g.scale(-1,1); g.drawImage(im,-dw/2,dy,dw,dh); g.restore(); }
+      else g.drawImage(im,dx,dy,dw,dh);
       return true;
     }
     /* The auto chair a workstation gets for its assigned agent — drawn at the SAME
@@ -1961,6 +1967,9 @@
         var tool=TOOLS.filter(function(x){ return x.key===k; })[0];
         if(tool){ armTool(tool.id); return; }
         if(k==='Delete'||k==='Backspace'){ deleteSelection(); return; }
+        /* StarNet builder keys: R turns (shift = anticlockwise), M flips */
+        if(k==='r'||k==='R'){ orientSelection(ev.shiftKey?-1:1); return; }
+        if(k==='m'||k==='M'){ mirrorSelection(); return; }
         if(k.indexOf('Arrow')===0){ if(nudgeSelection(k, ev.shiftKey?5:1)) ev.preventDefault(); return; }
       });
     }
@@ -2018,6 +2027,7 @@
              /* BUILD MODE (station editor, ported from StarNet build.js) */
                setBuildMode:setBuildMode, armTool:armTool, selectTool:selectTool,
                buildState:buildState, placeProp:placeProp, removePropAtTile:removePropAtTile,
+              rotateProp:rotateProp, mirrorProp:mirrorProp, canTurn:canTurn, propAtTile:propAtTile,
                resetLayout:resetLayout,
                undo:undo, redo:redo, historyState:historyState,
                selectionState:selectionState, clearSelection:clearSelection, deleteSelection:deleteSelection,
