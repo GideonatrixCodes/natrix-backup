@@ -611,6 +611,20 @@ def bots_office():
                 b["active"] = {"kind": act[0], "summary": _task_brief(pay)}
             else:
                 b["active"] = None
+            # The main chat session IS Natrix: any prompt typed here (plugin install,
+            # skill setup, repo creation — work that isn't delegated) is the orchestrator
+            # working directly. Mark him busy while a live (non-cron) session is active,
+            # mirroring what /work reports as "session(s) active".
+            if b["name"] == "natrix":
+                try:
+                    live = _active_sessions()
+                except Exception:
+                    live = []
+                if live:
+                    b["busy"] = True
+                    if not b.get("active"):
+                        b["active"] = {"kind": "session",
+                                       "summary": (live[0].get("title") or "chat")[:60]}
             err = conn.execute("SELECT error FROM tasks WHERE bot=? AND status='failed' AND error IS NOT NULL AND error != '' ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
             b["last_error"] = err[0][:200] if err else None
         reports = [{"ts": r[0], "body": r[1]} for r in conn.execute(
