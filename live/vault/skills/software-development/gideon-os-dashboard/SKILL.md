@@ -22,6 +22,14 @@ Touching `jarvis-network/app.html`, the hub `server.py`, the embedded Clips Kitt
 - Topbar (`#title` in app.html) carries a `#refreshbtn` pill (↻ REFRESH) left of the VOICE button; it calls `refreshPage()` (spin animation + `location.reload()`). `showView()` only rewrites the topbar's FIRST text node, so buttons after it survive view switches — keep new topbar controls as siblings after that text node.
 - Sidebar plugin `~/AppData/Local/hermes/desktop-plugins/jarvis-os/plugin.js` registers a single route `/dashboard`; `clips-dashboard-button` plugin was deleted 2026-11-21 per user.
 - Engine :8765 CORS allowlist lives in `clips-studio-src/server/api.py` `create_app()`; hubs :8768/:8766 were added so the studio can call the API cross-origin. `vary: Origin` without ACAO = origin not allowlisted.
+- Agents Office module: `jarvis-network/starnet-office/` (canvas renderer
+  `starnet-office.js`, mount `office-picker.js`, data `level.json`/`props.json`/
+  `roster.json`/`bot-desks.json`). The hub also owns `/bots`, `/office/apps`,
+  `/office/desks`, `/office/market` and MUTATES those office data files itself
+  (`ensure_desks` writes `bot-desks.json`, and appends desks to `level.json`
+  when the office is full) — so never leave two hub instances round-robinning
+  :8768 while that self-heal runs, or both will place a desk. Full integration
+  map: `reverse-engineer-and-port` -> `references/starnet-office-port.md`.
 - Palette variables, the full-screen pink/holographic overlay rules, and how to
   neutralize them: `references/styling-and-overlays.md`.
 

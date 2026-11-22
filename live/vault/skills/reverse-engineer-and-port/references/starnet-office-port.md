@@ -416,9 +416,10 @@ class-level rules, not a substitute for a live probe.
 ## Station editor — BUILD MODE port (StarNet `frontend/app/build.js`)
 - Tool ids/labels/keys are the original's: `select` 0, `room` 1, `hall` 2,
   `paint`→SURFACE 3, `reclaim`→DELETE 5, `prop` 6, `dupe`→COPY 8 (key 4 MOVE was
-  retired upstream). BELT / CONVEYOR LINES are factory workflow mechanics with
-  no office counterpart here — omitted, not faked. `armTool('place'|'remove')`
-  still works as aliases for `prop` / `reclaim`.
+  retired upstream). BELT(7)/CONVEYOR LINES(9) are NOT editor tools in this port:
+  the routing plan is DATA (`level.belts`, see the workflow-preview section) and
+  the dry-run is toggled from the picker's `flow` button, not from build mode.
+  `armTool('place'|'remove')` still works as aliases for `prop` / `reclaim`.
 - Palette lives in `.sn-tools` (a grid item with `min-width:auto`): it MUST
   carry `min-width:0` and `.sn-strip` must be `min-width:0`, or the flex item
   blows out to min-content (~2846px) and `.sn-panel`'s `overflow:hidden` hides
@@ -478,8 +479,9 @@ class-level rules, not a substitute for a live probe.
   SELECT(0) · ROOM(1, click/drag to size) · HALLWAY(2) · SURFACE(3, room deck +
   material, plus per-tile `floorPaint`) · DELETE(5, incl. drag-across) · PROPS(6) ·
   COPY(8), with a build grid overlay, green/red/amber ghosts driven by validators,
-  an undo stack and keyboard shortcuts. BELT(7) / CONVEYOR LINES(9) stay unported —
-  factory workflow, no office counterpart.
+  an undo stack and keyboard shortcuts. BELT(7) / CONVEYOR LINES(9) remain
+  non-tools — the routing plan lives in `level.belts` and plays as a labelled
+  dry-run (see the workflow-preview section), not as a build verb.
   - The MODEL side supports surfaces: `level.rooms[]` carries
     `rects / floorStyle / floorMat / wallStyle / tier / floorPaint`; the renderer
     consumes all of them (`FLOOR_STYLES` / `FLOOR_PITCH`), including per-tile
@@ -497,6 +499,43 @@ class-level rules, not a substitute for a live probe.
     is `prop.agentId` + `assignDesk` (one desk per agent, derived room/tools);
     here it stays `bot-desks.json` because that file is the hub's source of
     truth for crew placement.
+
+## Workflow preview — belts as routing data (shipped)
+The office carries a routing PLAN as data and plays it as a declared dry-run; it is
+not a job engine. No agent moves, no task row changes, nothing is spent.
+- Data: `level.belts = [{kind, pts:[[tx,ty],...]}]`, kinds `feed / build /
+  verify / retry / ship`. Machines are ordinary props whose `t` is one of
+  `intake / bay / loop / outbox`, with an optional `label`
+  (`INBOX / ENGINEER / TESTER / OUTBOX`) used for plates and captions. Props need
+  BOTH a `props.json` entry (with `png`) and the PNG in
+  `starnet-office/assets/furniture/` — copy the art from the source's
+  `assets/industrial/approved-sheet/` (workbench, studio, intake/inbox, bay,
+  outbox, filter/merger/splitter/joiner/loop, comms_dish, gigs_servercart,
+  war_intelcab all exist there) and flag the entry `market:true` so
+  `/office/market` serves it.
+- Shipped layout (LAB / r4): INBOX@(22,18), ENGINEER bay@(25,18), TESTER
+  bay@(28,18), LOOP@(31,18), OUTBOX@(24,14); belts feed→build→verify along the
+  machine row, `retry` loops south around y21 back to the engineer, `ship` runs
+  north from the tester into the outbox. Place machines on free patches INSIDE a
+  room rect (a script asserting every footprint tile + every belt point is
+  unoccupied beats hand-picking coordinates), and route belts with a tile BFS
+  over floor-minus-footprints so the path never crosses a machine or a solid
+  prop; then assert belt tiles are disjoint from machine footprints.
+- Renderer law (in `starnet-office.js`): `drawBelts` (dark plate + crawling
+  direction dashes keyed off the frame clock), `drawWorkflowRoles` (permanent
+  role plate under each machine), and `wfTick(now)` — a script built lazily as
+  feed → build → {approve ? ship : verify → retry}, retries capped at 3, drawn
+  as a small crate at `wfPointAt(pts, dist)` plus a caption over the target
+  machine and a status line that states "no agent runs · nothing is spent".
+  Public surface: `setWorkflowPreview(on)`, `workflowPlan()`,
+  `get wfDebug(){return {on,pos,caption}}`; picker toggle is the `flow` button.
+- Arm the timer on the loop's OWN clock (`if(!wfReset) wfReset=now`), not
+  `performance.now()` — `step()` passes a virtual clock, and a wall-clock reset
+  makes the first tick read negative elapsed time.
+- Verify by driving `office.step(400)` in a loop and sampling `wfDebug`: the
+  position must advance leg by leg and the caption sequence must show
+  INBOX→ENGINEER→TESTER→(LOOP→ENGINEER on a fail)→OUTBOX, with the retry branch
+  reachable within a few runs. Screenshot the LAB region for the eyeball pass.
 
 ## Scraping a JS catalog/table out of a source file
 - Match the ROW OPENING tolerantly: `\{\s*id:\s*["']([^"']+)["']\s*,(.*?)\},?\n`.

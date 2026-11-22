@@ -231,6 +231,17 @@ server before the team accepts any claim of done.
   must hold a pose for a screenshot, pin it against the SIM's virtual clock
   (`Number.MAX_SAFE_INTEGER`), never `performance.now()+N`. Recipe incl. the
   world->canvas pixel-parity mapping: `references/starnet-office-port.md`.
+- When the source's engine mechanic is too large to port whole, ship its ROUTE as
+  a labelled DRY-RUN rather than faking live execution: store the routing graph
+  as data (belts/edges between machines), animate a token over it, let every
+  node state its role, and say in the UI that no worker/job/spend is involved.
+  A preview that declares itself reads as a feature; the same visuals wired to
+  nothing read as a lie. Recipe + shipped example:
+  `references/starnet-office-port.md` (workflow preview).
+- After an undo/redo that restores a SNAPSHOT, re-read the entity by LOOKUP, not
+  through the reference you mutated: the restore swaps in cloned records, so the
+  old object is stale and reading it reports the POST-mutation values while the
+  scene is actually restored - the probe then reads as "undo didn't work".
 - A canvas that PAUSES DRAWING while offscreen (IntersectionObserver gating)
   keeps its last painted frame, so a screenshot taken after you dispatch events
   shows the PRE-event scene and reads as "the overlay never rendered". Force a
