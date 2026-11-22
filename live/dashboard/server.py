@@ -1918,6 +1918,8 @@ class H(BaseHTTPRequestHandler):
             self._send(200, json.dumps(bots_office()), "application/json")
         elif self.path.split("?")[0] == "/office/apps":
             self._send(200, json.dumps(abilities_registry()), "application/json")
+        elif self.path.split("?")[0] == "/office/market":
+            self._send(200, json.dumps({"market": market_catalog()}), "application/json")
         elif self.path.split("?")[0] == "/office/desks":
             lv, ws = _workstation_props()
             desks = _desk_map()
