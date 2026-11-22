@@ -606,19 +606,18 @@ def bots_office():
             last = conn.execute("SELECT kind,status,updated_at FROM tasks WHERE bot=? ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
             b["counts"] = counts
             b["last"] = {"kind": last[0], "status": last[1], "at": last[2]} if last else None
-            # A 'processing' row only counts as busy while fresh (<=60s). Stale rows
-            # are leftovers from a stopped daemon/cron and must not pin the badge
-            # forever. tasks.updated_at is UTC (written by datetime('now')), so all
-            # age checks run in SQL on the same clock.
+            # A 'processing' row only counts as busy while fresh (<=60s). updated_at
+            # is written in both SQLite datetime form and Python ISO form; compare
+            # parsed Julian days so the embedded 'T' is not mistaken for freshness.
             b["busy"] = conn.execute(
                 "SELECT COUNT(*) FROM tasks WHERE bot=? AND status='processing' "
-                "AND updated_at >= datetime('now','-60 seconds')", (b["name"],)
+                "AND julianday(updated_at) >= julianday('now','-60 seconds')", (b["name"],)
             ).fetchone()[0] > 0
             if b["name"] == "natrix" and last and last[0] == "dispatch":
                 try:
                     if conn.execute(
                         "SELECT COUNT(*) FROM tasks WHERE bot='natrix' AND kind='dispatch' "
-                        "AND status='processing' AND updated_at >= datetime('now','-45 seconds')"
+                        "AND status='processing' AND julianday(updated_at) >= julianday('now','-45 seconds')"
                     ).fetchone()[0]:
                         b["busy"] = True  # orchestrator actively dispatching
                 except Exception:

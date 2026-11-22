@@ -910,6 +910,15 @@
    "h": 2,
    "room": "r3",
    "_id": "wf_outbox"
+  },
+  {
+   "_id": "p75",
+   "t": "desk",
+   "x": 26,
+   "y": 9,
+   "w": 2,
+   "h": 1,
+   "room": null
   }
  ],
  "belts": [

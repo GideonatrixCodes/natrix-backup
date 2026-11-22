@@ -32,7 +32,7 @@
  },
  "didi": {
   "seat": "stool@2,15",
-  "work": null,
+  "work": "desk@26,9",
   "app": "barehands"
  },
  "james": {
