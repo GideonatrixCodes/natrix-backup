@@ -165,15 +165,15 @@
     "created_by": null,
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T02:39:28.151165+00:00",
-    "last_reused_patch_generation": 29,
-    "last_used_at": "2026-11-22T02:38:57.680362+00:00",
-    "last_viewed_at": "2026-11-22T02:38:57.600079+00:00",
+    "last_reused_patch_generation": 32,
+    "last_used_at": "2026-11-22T07:35:42.579944+00:00",
+    "last_viewed_at": "2026-11-22T07:35:42.512374+00:00",
     "patch_count": 32,
     "patch_generation": 32,
     "pinned": false,
     "state": "active",
-    "use_count": 82,
-    "view_count": 82
+    "use_count": 85,
+    "view_count": 85
   },
   "hermes-aux-fallback": {
     "archived_at": null,
@@ -229,15 +229,15 @@
     "created_by": "learn",
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T07:27:53.423002+00:00",
-    "last_reused_patch_generation": 22,
-    "last_used_at": "2026-11-22T07:27:46.122316+00:00",
-    "last_viewed_at": "2026-11-22T07:27:46.054110+00:00",
+    "last_reused_patch_generation": 23,
+    "last_used_at": "2026-11-22T07:35:11.339737+00:00",
+    "last_viewed_at": "2026-11-22T07:35:11.281890+00:00",
     "patch_count": 23,
     "patch_generation": 23,
     "pinned": false,
     "state": "active",
-    "use_count": 13,
-    "view_count": 13
+    "use_count": 15,
+    "view_count": 15
   },
   "natrixforge": {
     "archived_at": null,
