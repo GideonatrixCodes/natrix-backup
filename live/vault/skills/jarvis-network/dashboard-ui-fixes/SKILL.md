@@ -17,21 +17,22 @@ Embedded iframes in dashboard need dark mode support and width guards.
 ### Problem
 Clips Kitty iframe rendered with `color: rgb(0, 0, 0)` (black) on `backgroundColor: rgba(0, 0, 0, 0)` (transparent), making text hard to read in dark-themed dashboard.
 
-### Fix
-Inject a `MutationObserver` script into `app.html` that watches for the Clips overlay iframe to load, then inside the iframe's document:
-1. Set Tailwind CSS variables: `--tw-text-body: 255 255 255` and `--tw-bg-subtle: 15 22 35`
-2. Create a `<style>` block with `!important` rules for tables, th, td, and even rows
-3. Disconnect observer after first run
+### Real fix (this session)
+The embedded studio looked black because the hub 404'd `.css` (STATIC_TYPES gap in `server.py`). The `.css` asset was blocked from the allowlist, so the embedded app had zero author CSS — browser UA defaults over the dark backdrop. **Fix**: add `".css": "text/css; charset=utf-8"` to `STATIC_TYPES` in `jarvis-network/server.py`, then restart the hub listener. After this, the stylesheet serves 200/text/css and the iframe immediately picks up the author rules.
 
-### Verified results (from recent fix)
+### Previous band‑aid (preserved for reference)
+Injecting a `MutationObserver` script that watches iframe load and sets `--tw-text-body: 255 255 255` / `--tw-bg-subtle: 15 22 35` still works as a fallback when the .css asset cannot be served, but it is no longer the primary approach.
+
+### Verified results (from this session, after .css fix)
 - `color: rgb(255,255,255)` (white)
-- `backgroundColor: rgb(15,22,35)` (dark blue-gray, matches original Electron)
+- `backgroundColor: rgb(10,22,40)` (navy, matches `--canvas`)
 - 0px horizontal overflow
 - 10 clip cards rendering correctly
 
-### App.html changes
+### App.html changes (only if .css cannot be served)
 - Add `data-theme` attribute to `<html>` tag
-- Inject script before `</body>` (or after `ck-host` div) that creates the observer
+- Inject script before `</body>` (or after `ck-host` div) that creates the MutationObserver fallback
+- Set `color-scheme: dark` on the iframe's `documentElement` via its `onload` attr for UA checkboxes/scrollbars
 
 ## Narrow-Width Guard
 

@@ -28,6 +28,9 @@ Touching `jarvis-network/app.html`, the hub `server.py`, the embedded Clips Kitt
 - desktop-plugins/* changes load ONLY at Hermes restart.
 
 ## Gotchas (each hit for real)
+- app.html is NOT under git. Before ANY design/styling edit, copy it to a dated `app.html.bak-<YYYYMMDD-HHMMSS>` and DIFF against that baseline before claiming a revert worked. A global find/replace (e.g. `re.sub(r'rgba\(240,98,146,[.\d]*\)','var(--pink2)')`) destroys per-occurrence alpha values; reversing it with a blanket replace flattens every value to one alpha and looks "done" while silently changing the whole design. Restore per-occurrence from the baseline by aligning token order.
+- Write app.html with `newline=''` on read AND write — text-mode read converts CRLF to LF and a whole-file diff appears (1 erroneous hunk, ~1000 phantom line changes).
+- Context compaction erases your own earlier edits: after a long session, do NOT assert "I never changed that / that was the original" from memory. Verify against a baseline file or the session DB (`%LOCALAPPDATA%\hermes\state.db`, table `messages`, `tool_calls` column) first.
 - After ANY app.html edit, `node --check` the extracted inline `<script>` blocks; a stray literal `\n` once killed all dashboard JS (every tab dead, dock routes identical).
 - Duplicate function definitions: the LAST one silently wins — grep count before believing an edit took effect.
 - Dashboard browser JS cannot spawn Electron (`require`/`window.open` blocked in Hermes) — go through the hub `/launch` endpoint.

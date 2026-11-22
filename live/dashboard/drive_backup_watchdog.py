@@ -11,6 +11,7 @@ RCLONE = r"C:\Users\GideoNatrix\AppData\Local\Microsoft\WinGet\Packages\Rclone.R
 VAULT = Path(r"D:\mysecondbrain_gideonatrix\mysecondbrain")
 DASH = Path(r"C:\Users\GideoNatrix\jarvis-network")
 HOLO = Path(r"C:\Users\GideoNatrix\holo")
+HERMES = Path(r"C:\Users\GideoNatrix\AppData\Local\hermes")
 REMOTE = "gdrive:JarvisBackup"
 HERE = Path(__file__).resolve().parent
 LOG = HERE / "drive_backup.log"
@@ -34,8 +35,28 @@ RCLONE_EXCLUDES = ["--exclude", "*.log", "--exclude", "*.pyc",
                    "--exclude", "*.gguf", "--exclude", "*.pt", "--exclude", "*.pth",
                    "--exclude", "*.ckpt", "--exclude", "*.obj", "--exclude", "*.fbx",
                    "--exclude", "vendor/**", "--exclude", "props/**",
+                   # Hermes profile: never upload secrets, caches, bundled runtimes or live DBs
+                   "--exclude", ".env*", "--exclude", "auth.json", "--exclude", "auth.lock",
+                   "--exclude", "*.lock", "--exclude", "*.pid",
+                   "--exclude", "*.db", "--exclude", "*.db-shm", "--exclude", "*.db-wal",
+                   "--exclude", "state.db*", "--exclude", "provider_models_cache.json",
+                   "--exclude", "context_length_cache.yaml", "--exclude", ".skills_prompt_snapshot.json",
+                   "--exclude", "cache/**", "--exclude", "browser-profile/**",
+                   "--exclude", "audio_cache/**", "--exclude", "image_cache/**",
+                   "--exclude", "tools/**", "--exclude", "telemetry/**",
+                   "--exclude", "runtimes/**", "--exclude", "runtime/**",
+                   "--exclude", "lsp/**", "--exclude", "installs/**", "--exclude", "state/**",
+                   "--exclude", "models/**", "--exclude", "node_modules/**",
+                   "--exclude", "__pycache__/**", "--exclude", "plugin-update-checks/**",
+                   "--exclude", ".curator_backups/**", "--exclude", "backups/**",
                    # hard cap: skip any single file over 40 MB regardless of type
                    "--max-size", "40M"]
+
+# directories that are pure runtime noise inside the Hermes profile — never walked or uploaded
+PRUNE = {"cache", "browser-profile", "logs", "audio_cache", "image_cache", "tools",
+         "telemetry", ".curator_backups", "backups", "runtimes", "runtime", "lsp",
+         "installs", "node_modules", "plugin-update-checks", "state", "models", ".git",
+         "__pycache__", "full vods"}
 
 
 def log(m):
@@ -50,13 +71,20 @@ def _skip(p):
     return p.suffix.lower() in SKIP_SUFFIX or "__pycache__" in p.parts
 
 
+def _pruned(p, root):
+    try:
+        return bool(set(p.relative_to(root).parts) & PRUNE)
+    except ValueError:
+        return False
+
+
 def signature():
     n = 0; mx = 0.0
-    for root in (VAULT, DASH, HOLO):
+    for root in (VAULT, DASH, HOLO, HERMES):
         if not root.exists():
             continue
         for p in root.rglob("*"):
-            if p.is_file() and not _skip(p):
+            if p.is_file() and not _skip(p) and not _pruned(p, root):
                 n += 1
                 try:
                     m = p.stat().st_mtime
@@ -69,7 +97,8 @@ def signature():
 
 def sync():
     ok = True
-    for src, dst in [(VAULT, "obsidian-brain"), (DASH, "dashboard"), (HOLO, "holo")]:
+    for src, dst in [(VAULT, "obsidian-brain"), (DASH, "dashboard"), (HOLO, "holo"),
+                     (HERMES, "hermes")]:
         if not src.exists():
             continue
         r = subprocess.run([RCLONE, "sync", str(src), REMOTE + "/" + dst,

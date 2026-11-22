@@ -209,18 +209,37 @@ def sync_all():
     return n
 
 
+def git_exe():
+    """Resolve a spawnable git.
+
+    The Hermes-bundled python's PATH points at the WindowsApps git alias, which
+    CreateProcess refuses with WinError 5 — so never rely on a bare "git".
+    """
+    for c in (r"C:\Program Files\Git\cmd\git.exe", r"C:\Program Files\Git\bin\git.exe"):
+        if os.path.exists(c):
+            return c
+    w = shutil.which("git")
+    if w and "WindowsApps" not in w:
+        return w
+    return "git"
+
+
+GIT = git_exe()
+
+
 def git_run(args, timeout=180):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="")
-    return subprocess.run(["git", "-C", str(REPO)] + args, capture_output=True, text=True,
+    return subprocess.run([GIT, "-C", str(REPO)] + args, capture_output=True, text=True,
                           timeout=timeout, env=env, creationflags=0x08000000)
 
 
 def commit_and_push():
+    add = git_run(["add", "-A"])
+    if add.returncode != 0:
+        return False, "git add failed: " + (add.stderr or "")[-200:]
     st = git_run(["status", "--porcelain"])
     if not st.stdout.strip():
         return False, "clean"
-    # ignore the log file itself if it lands in the repo
-    add = git_run(["add", "-A", "--", "live", "README.md", "MANIFEST.md", "restore", "tools", ".gitignore"])
     if add.returncode != 0:
         return False, "git add failed: " + (add.stderr or "")[-200:]
     msg = time.strftime("backup %Y-%m-%d %H:%M:%S")

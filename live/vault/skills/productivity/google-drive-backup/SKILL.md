@@ -6,7 +6,7 @@ author: GideoNatrix
 license: MIT
 hermes:
   tags: [backup, google-drive, rclone, watchdog]
-  related_skills: [app-ui-curation]
+  related_skills: [app-ui-curation, natrix-os-backup]
 ---
 
 # google-drive-backup
@@ -17,8 +17,9 @@ hermes:
 
 ## Always-on rules
 - The backup is a hidden rclone watchdog: `jarvis-network/drive_backup_watchdog.py`, launched by the Startup vbs `JarvisDriveBackup.vbs` with `D:\OmniVoice\.venv\Scripts\pythonw.exe`. Single instance via lock port 8771; it syncs on change every 45s and backs off 10 min after a failure. The rclone binary path is the `RCLONE` constant in that file.
-- Remote layout: `gdrive:JarvisBackup/{obsidian-brain, dashboard, holo}` <- `D:\mysecondbrain_gideonatrix\mysecondbrain`, `C:\Users\GideoNatrix\jarvis-network`, `C:\Users\GideoNatrix\holo`. The dashboard tree includes `starnet-office/` and the `dock/` icon assets.
-- Excludes are deliberate: logs, pyc, `__pycache__`, video, 3D/ML binaries (glb/gltf/wasm/onnx/...), `vendor/`, `props/`, and any single file over 40 MB. Do not "fix" a skip without asking the user.
+- Remote layout: `gdrive:JarvisBackup/{obsidian-brain, dashboard, holo, hermes}` <- `D:\mysecondbrain_gideonatrix\mysecondbrain`, `C:\Users\GideoNatrix\jarvis-network`, `C:\Users\GideoNatrix\holo`, `C:\Users\GideoNatrix\AppData\Local\hermes`. The dashboard tree includes `starnet-office/` and the `dock/` icon assets.
+- Excludes are deliberate: logs, pyc, `__pycache__`, video, 3D/ML binaries (glb/gltf/wasm/onnx/...), `vendor/`, `props/`, any single file over 40 MB, and — for the `hermes` tree — `.env*`, `auth.json`, `*.lock`, `*.db*`, `cache/`, `browser-profile/`, `tools/`, `runtimes/`, `state/`, `models/`, `node_modules/`. Do not "fix" a skip without asking the user.
+- The `hermes` tree is walked through the `PRUNE` dir set (same noise dirs as the excludes) so `signature()` stays ~6 s instead of walking 3.6 GB of cache. Keep `PRUNE`, `signature()` roots and the `sync()` pairs in step.
 - rclone credentials already exist in the rclone config; never print, move, or commit them. Secrets stay in .env.
 
 ## Procedure
@@ -29,7 +30,8 @@ hermes:
 5. Verify with `rclone lsf gdrive:JarvisBackup/<dst>` and `rclone size gdrive:JarvisBackup/<dst>`; report object and byte counts.
 
 ## Pitfalls
-- MSYS mangles taskkill flags (`//PID`, `/PID`) — kill via `python -c` with `subprocess.run(["taskkill","/F","/PID",pid])`, never a bare shell line. Same for spawning: `subprocess.Popen([pythonw, script], creationflags=0x08000000)`.
+- MSYS mangles `//`-style flags on native Windows binaries (`taskkill //PID`, `tasklist //FI`) — kill via `python -c` with `subprocess.run(["taskkill","/F","/PID",pid])`, never a bare shell line. Same for spawning: `subprocess.Popen([pythonw, script], creationflags=0x08000000)`. Run `tasklist` unfiltered and grep rather than passing `//FI`.
+- Exclude sets rot silently. Before trusting one, dry-run the real command and grep the file list for what must never leave the machine: `rclone sync <src> gdrive:JarvisBackup/<dst> --dry-run`, then grep for `.env`, `auth.json`, video suffixes. An exclude for `.env` does not cover `.env.bak-*` — use `.env*`.
 - A second watchdog instance exits silently when the lock port is taken. Port free + no sync = the process died: respawn it and read `drive_backup.log`.
 - Google returns `RATE_LIMIT_EXCEEDED` on rclone's shared client id — transient. One folder may sync while the rest fail; retry later and re-verify rather than declaring the backup broken. rclone also prints a client_id retirement NOTICE — that is not an error.
 - Judge success by `rclone lsf`/`size` output, not by a sync exit code you did not read.

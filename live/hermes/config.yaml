@@ -136,5 +136,10 @@ auxiliary:
   vision:
     provider: auto
     timeout: 300
+    fallback_chain:
+      - provider: custom
+        model: qwen2.5vl:7b
+        base_url: http://127.0.0.1:11435/v1
+        key_env: AUXILIARY_VISION_API_KEY
 logging:
-  level: DEBUG
+  level: INFO

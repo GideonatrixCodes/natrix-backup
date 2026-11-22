@@ -29,7 +29,13 @@ User clicks Clips in dashboard sidebar → opens full-window overlay with studio
 5. **Verification**: Measure overflow (expect 0px), card count (expect 10), color (white on dark 15/22/35)
 
 ## Real root cause history
-Embedded studio looked black/hard-to-read because the hub 404'd `.css` (STATIC_TYPES gap in server.py) — NOT a width or JS problem. Fix `.css` in STATIC_TYPES; overlay stays useful for width; MutationObserver color overrides are obsolete.
+Embedded studio looked black/hard-to-read because the hub 404'd `.css` (STATIC_TYPES gap in `server.py`) — NOT a width or JS problem. The `.css` asset was blocked from the allowlist, so the embedded studio rendered with zero author CSS (browser UA defaults: light controls, black text on transparent) over the dark dashboard backdrop. Fix: add `".css": "text/css; charset=utf-8"` to `STATIC_TYPES` in `jarvis-network/server.py`, then restart the hub listener. After this, the stylesheet serves 200/text/css and the iframe immediately picks up the author rules.
+
+### Secondary fixes confirmed in this session
+- `.ck-btn` must be defined in the **main** `<style>` block of `app.html` (not inside a dead legacy JS string). Buttons previously rendered as white UA defaults; now they inherit bg `#16202c`, text `#cfd6e0`.
+- First-run `SetupWizard` keys on `localStorage['setup-wizard-done']`; set it in `loadClips()` before creating the iframe or the wizard covers the UI every load.
+- `color-scheme: dark` forced on the iframe's `documentElement` via its `onload` attr (UA checkboxes/scrollbars match the dashboard theme).
+- Cached dashboard HTML in `hermes\cache\scratch\dash8768.html` served stale content; deleting it forces a fresh fetch from the live server.
 
 ## Verification (measure, don't vision)
 - Theme applies: studio stylesheet `cssRules > 0`; body bg `rgb(10,22,40)` / ink `rgb(241,245,249)` — proves the .css asset actually serves.

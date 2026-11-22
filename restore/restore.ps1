@@ -38,7 +38,8 @@ function Copy-Tree {
     if (-not (Test-Path $Src)) { Write-Host "  skip (not in backup): $Src"; return 0 }
     New-Item -ItemType Directory -Force -Path $Dst | Out-Null
     # /E all subdirs, no /MIR so extra live files are left alone, exit codes 0-7 are success
-    $rc = (robocopy $Src $Dst /E /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP; $LASTEXITCODE)
+    robocopy $Src $Dst /E /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    $rc = $LASTEXITCODE
     if ($rc -ge 8) { Write-Warning "robocopy failed for $Src (code $rc)"; return 1 }
     return 0
 }

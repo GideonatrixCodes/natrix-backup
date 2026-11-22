@@ -204,7 +204,11 @@
       for(y=f.y1;y<=f.y2;y++)for(x=f.x1;x<=f.x2;x++) if(!geo.floor[x+','+y]) return false;
       for(i=0;i<level.props.length;i++){
         var q=level.props[i]; if(q===p) continue;
-        var qd=propsById[q.t]; if(!qd||!qd.blocks||qd.flat) continue;
+        var qd=propsById[q.t]; if(!qd) continue;
+        /* Only FLAT props (rugs) may share a footprint — furniture goes on top of
+         * a rug, but a plant on a desk / a crate on a crate is never legal. */
+        var candFlat=!!(propsById[p.t]&&propsById[p.t].flat);
+        if(candFlat||qd.flat) continue;
         if(footprintsOverlap(f, propFootprint(q))) return false;
       }
       var sp=level.spawns||[];
@@ -249,6 +253,132 @@
         map[p._id]={x:p.x,y:p.y};
         global.localStorage.setItem(PROP_LS, JSON.stringify(map));
       }catch(e){}
+    }
+
+    /* ---------- BUILD MODE: place / remove furniture ----------
+     * The original StarNet ships a station editor (frontend/app/build.js,
+     * "BUILD MODE"); the port had drag-to-move only. This adds the missing verb:
+     * pick a catalog type, click the floor to drop it (ghost preview with
+     * valid/invalid tinting), or remove a placed prop. Moves + additions +
+     * removals persist to localStorage under starnetOffice.layout.v1, guarded by
+     * a signature of the SHIPPED level.json props so an edited level invalidates
+     * the override instead of silently re-applying stale coordinates. */
+    var LAYOUT_LS='starnetOffice.layout.v1';
+    var baseSig=null, layoutDirty=false;
+    var build={active:false, tool:'place', type:null, ghost:null, hover:null, flash:null};
+    function snapshotBase(){
+      baseSig=JSON.stringify((level.props||[]).map(function(p){return [p.t,p.x,p.y];}));
+    }
+    function saveLayout(){
+      try{
+        var items=(level.props||[]).map(function(p){return {t:p.t,x:p.x,y:p.y,w:p.w,h:p.h};});
+        global.localStorage.setItem(LAYOUT_LS, JSON.stringify({sig:baseSig, items:items}));
+      }catch(e){}
+    }
+    function loadLayout(){
+      snapshotBase();
+      var raw=null;
+      try{ raw=global.localStorage.getItem(LAYOUT_LS); }catch(e){}
+      if(raw){
+        try{
+          var d=JSON.parse(raw);
+          if(d && d.sig===baseSig && Array.isArray(d.items)){
+            level.props=d.items.filter(function(it){ return it && propsById[it.t]; }).map(function(it){
+              return {t:it.t, x:it.x, y:it.y,
+                      w:(typeof it.w==='number'?it.w:propsById[it.t].w),
+                      h:(typeof it.h==='number'?it.h:propsById[it.t].h)};
+            });
+            level.props.forEach(function(p,i){ p._id='p'+i; });
+            return true;
+          }
+        }catch(e){}
+      }
+      loadPropOverrides();   // migrate the older index-keyed move overrides
+      return false;
+    }
+    function buildState(){
+      return {active:build.active, tool:build.tool, type:build.type,
+              count:(level.props||[]).length, ghost:build.ghost};
+    }
+    function armTool(tool, type){
+      build.tool=tool||'place';
+      build.type=(build.tool==='place')?(type||null):null;
+      build.ghost=null; build.hover=null;
+      if(opts.onBuildChange) opts.onBuildChange(buildState());
+    }
+    function setBuildMode(on){
+      build.active=!!on;
+      if(!build.active){ build.ghost=null; build.hover=null; build.type=null; }
+      else if(!build.tool) build.tool='place';
+      if(opts.onBuildChange) opts.onBuildChange(buildState());
+    }
+    function tileFromWorld(wx,wy){
+      return { tx:Math.floor((wx-geo.ox)/TILE), ty:Math.floor((wy-geo.oy)/TILE) };
+    }
+    function placeProp(type, tx, ty){
+      var def=propsById[type]; if(!def) return {ok:false, reason:'unknown prop'};
+      var p={t:type, x:tx, y:ty, w:def.w, h:def.h};
+      if(!propValid(p)) return {ok:false, reason:'blocked spot'};
+      p._id='p'+(level.props.length);
+      level.props.push(p);
+      layoutDirty=true;
+      rebuildWalk(); rebuildPropItems();
+      if(!propImgs[type]) loadImage(url(def.png)).then(function(im){ if(im) propImgs[type]=im; });
+      saveLayout();
+      setAgents(agents);            // re-seat the crew against the new layout
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+      return {ok:true, prop:p};
+    }
+    function removePropAtTile(tx,ty){
+      var hit=null, hy=-1e9;
+      (level.props||[]).forEach(function(p){
+        if(tx>=p.x&&tx<p.x+p.w&&ty>=p.y&&ty<p.y+p.h){
+          var ky=(p.y+p.h)*TILE+geo.oy; if(ky>=hy){ hy=ky; hit=p; }
+        }
+      });
+      if(!hit) return {ok:false, reason:'nothing there'};
+      var i=level.props.indexOf(hit); if(i<0) return {ok:false, reason:'gone'};
+      level.props.splice(i,1);
+      level.props.forEach(function(p,j){ p._id='p'+j; });
+      layoutDirty=true;
+      rebuildWalk(); rebuildPropItems();
+      saveLayout();
+      setAgents(agents);
+      if(opts.onLayoutChange) opts.onLayoutChange(buildState());
+      return {ok:true, removed:hit};
+    }
+    function resetLayout(){
+      try{ global.localStorage.removeItem(LAYOUT_LS); }catch(e){}
+      if(global.location && global.location.reload) global.location.reload();
+    }
+    function drawBuildOverlay(g){
+      if(!build.active) return;
+      if(build.tool==='remove' && build.hover){
+        var hp=build.hover;
+        g.strokeStyle='#f87171'; g.lineWidth=1.5; g.setLineDash([4,3]);
+        g.strokeRect(hp.x*TILE+geo.ox+1, hp.y*TILE+geo.oy+1, hp.w*TILE-2, hp.h*TILE-2);
+        g.setLineDash([]);
+      }
+      var gh=build.ghost; if(!gh) return;
+      var def=propsById[gh.t]; if(!def) return;
+      var ok=false;
+      try{ ok=propValid({t:gh.t, x:gh.tx, y:gh.ty, w:def.w, h:def.h}); }catch(e){}
+      var x1=gh.tx*TILE+geo.ox, y1=gh.ty*TILE+geo.oy, w=def.w*TILE, h=def.h*TILE;
+      g.globalAlpha=0.30; g.fillStyle=ok?'#34d399':'#f87171';
+      g.fillRect(x1,y1,w,h); g.globalAlpha=1;
+      g.strokeStyle=ok?'#34d399':'#f87171'; g.lineWidth=1.5;
+      g.strokeRect(x1+0.5,y1+0.5,w-1,h-1);
+      var im=propImgs[gh.t];
+      if(im){ g.globalAlpha=0.6; var dw=im.width/4, dh=im.height/4;
+             g.drawImage(im, x1+w/2-dw/2, y1+h-dh, dw, dh); g.globalAlpha=1; }
+      /* brief red pulse when a placement was rejected (feedback even before the
+       * pointer moves again and the ghost re-tints). */
+      var nw=(global.performance?global.performance.now():Date.now());
+      if(build.flash && !build.flash.ok && (nw-build.flash.at)<450){
+        var a=1-(nw-build.flash.at)/450;
+        g.globalAlpha=0.4*a; g.strokeStyle='#f87171'; g.lineWidth=2;
+        g.strokeRect(x1-2,y1-2,w+4,h+4); g.globalAlpha=1;
+      }
     }
 
     /* ---------- per-frame item buffers (perf: no per-frame allocation) ---------- */
@@ -842,6 +972,7 @@
       items.sort(itemCmp);
       ctx.imageSmoothingEnabled=true;
       for(var ii=0;ii<items.length;ii++){ var it=items[ii]; if(it.kind==='prop') drawProp(ctx,it.p); else drawBody(ctx,it.b,now); }
+      drawBuildOverlay(ctx);
       bodies.forEach(function(b){ drawNameplate(ctx,b); });
       drawRunClocks(ctx, now);   // G0.2 run clocks over the scene, world-space
       ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -859,10 +990,13 @@
     /* ---------- public surface ---------- */
     function setAgents(list){
       agents=(list||[]).slice();
+      /* a layout edit (place/remove) must re-seat the crew from scratch; a plain
+       * status poll carries the old body forward so nobody teleports. */
+      var dirty=layoutDirty; layoutDirty=false;
       bodies=agents.map(function(a,i){
         var old=bodies.filter(function(b){return b.id===a.id;})[0];
         var nb=makeBody(a,i); nb._item={kind:'body',b:nb};
-        if(old){
+        if(old && !dirty){
           /* Rebuilds happen every status poll: carry the OLD body's reality
            * forward so nobody teleports back to spawn and re-walks. */
           nb.px=old.px; nb.py=old.py; nb.tx=old.tx; nb.ty=old.ty;
@@ -965,6 +1099,7 @@
         lastT=0;
       }, {passive:false});
       canvas.addEventListener('pointerdown', function(ev){
+        if(build.active) return;   // build mode owns the click while it is on
         var w=toWorld(ev), p=propAt(w.x,w.y);
         downProp=p; downX=ev.clientX; downY=ev.clientY; moved=false;
         if(p){
@@ -976,6 +1111,7 @@
         if(canvas.setPointerCapture) try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
       });
       canvas.addEventListener('pointermove', function(ev){
+        if(build.active) return;
         if(Math.abs(ev.clientX-downX)>5||Math.abs(ev.clientY-downY)>5) moved=true;
         if(dragProp){
           var w=toWorld(ev);
@@ -1003,6 +1139,7 @@
         }
       };
       canvas.addEventListener('pointerup', function(ev){
+        if(build.active){ downProp=null; return; }
         if(downProp && !moved){ openPropApp(downProp); }  // click, not a drag
         downProp=null; endDrag();
       });
@@ -1010,9 +1147,58 @@
       // Fallback for environments that deliver mouse events without pointer
       // events (some embedded/webview sinks): a plain click on a prop opens it.
       canvas.addEventListener('click', function(ev){
-        if(moved) return;
+        if(build.active||moved) return;
         var w=toWorld(ev), p=propAt(w.x,w.y);
         if(p) openPropApp(p);
+      });
+
+      /* ---- build mode pointer handling: place / remove, separate from the
+       * drag-pan path above (those handlers early-return while build is on). */
+      function ghostTile(ev){
+        var t=tileFromWorld.apply(null, [toWorld(ev).x, toWorld(ev).y]);
+        var def=build.type?propsById[build.type]:null;
+        t.tx=Math.max(geo.minX, Math.min(geo.maxX-(def?def.w:1)+1, t.tx));
+        t.ty=Math.max(geo.minY, Math.min(geo.maxY-(def?def.h:1)+1, t.ty));
+        return {t:build.type, tx:t.tx, ty:t.ty};
+      }
+      function hoverPropAt(ev){
+        var t=tileFromWorld(toWorld(ev).x, toWorld(ev).y), hit=null, hy=-1e9;
+        (level.props||[]).forEach(function(p){
+          if(t.tx>=p.x&&t.tx<p.x+p.w&&t.ty>=p.y&&t.ty<p.y+p.h){
+            var ky=(p.y+p.h)*TILE+geo.oy; if(ky>=hy){ hy=ky; hit=p; }
+          }
+        });
+        return hit;
+      }
+      canvas.addEventListener('pointermove', function(ev){
+        if(!build.active) return;
+        if(build.tool==='place' && build.type){ build.ghost=ghostTile(ev); build.hover=null; }
+        else { build.hover=(build.tool==='remove')?hoverPropAt(ev):null; build.ghost=null; }
+        lastT=0;
+      });
+      canvas.addEventListener('pointerdown', function(ev){
+        if(!build.active || ev.button===2) return;
+        if(build.tool==='place'){
+          if(!build.type) return;
+          var g=build.ghost||ghostTile(ev);
+          var r=placeProp(g.t, g.tx, g.ty);
+          build.flash={ok:r.ok, at:(global.performance?global.performance.now():Date.now())};
+          if(!r.ok) build.ghost=g;
+        } else if(build.tool==='remove'){
+          var t=tileFromWorld(toWorld(ev).x, toWorld(ev).y);
+          build.flash={ok:removePropAtTile(t.tx,t.ty).ok,
+                       at:(global.performance?global.performance.now():Date.now())};
+        }
+        lastT=0;
+      });
+      canvas.addEventListener('contextmenu', function(ev){
+        if(!build.active) return;
+        ev.preventDefault();
+        if(build.type) armTool('place', null);   // right-click cancels the armed prop
+        else setBuildMode(false);                // ...or leaves build mode
+      });
+      global.addEventListener('keydown', function(ev){
+        if(ev.key==='Escape' && build.active) setBuildMode(false);
       });
     }
     /* accent preview for a character picker: returns a PNG data-URL of one
@@ -1041,7 +1227,7 @@
       roster=all[0]; level=all[1]; propCatalog=all[2]; botDesks=all[3]||{};
       (roster.characters||[]).forEach(function(c){ charsById[c.id]=c; });
       Object.keys(propCatalog.props||{}).forEach(function(k){ propsById[k]=propCatalog.props[k]; });
-      loadPropOverrides();
+      snapshotBase(); loadLayout();
       buildGeo();
       // load prop art used by the level
       var needed={};
@@ -1062,6 +1248,10 @@
       return { setAgents:setAgents, setAssignments:setAssignments, setAccent:setAccent,
                debug:debug, destroy:destroy, previewFrame:previewFrame, roster:roster, level:level,
                deskFor:deskFor, openPropApp:openPropApp,
+             /* BUILD MODE (station editor): place / remove furniture */
+               setBuildMode:setBuildMode, armTool:armTool, buildState:buildState,
+               placeProp:placeProp, removePropAtTile:removePropAtTile, resetLayout:resetLayout,
+               get catalog(){ return propCatalog ? (propCatalog.props||{}) : {}; },
              /* diagnostics: what would THIS bot's route to its desk resolve to? */
                approachFor:function(id){
                  var b=null; bodies.forEach(function(x){ if(x.id===id) b=x; });

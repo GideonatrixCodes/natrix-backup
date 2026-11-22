@@ -94,6 +94,15 @@ python, hermes launcher) is denied by package ACLs even with a full path. For
 deferred/surviving jobs use `terminal(background=true)` instead of hand-rolled
 detached spawns.
 
+**A bare `git` resolved by the bundled Python hits the same wall.**
+`subprocess.run(["git", ...])` from `tools/python-*/python.exe` resolves `git`
+through PATH to the WindowsApps alias (`...\WindowsApps\NousResearchInc.HermesAgent_...\tools\git-2.56.1+1-win32-x64\ucrt64\bin\git.EXE`)
+and `CreateProcess` denies it with `WinError 5`, even though the identical call
+works from git-bash. Pass an absolute path outside `WindowsApps`
+(`C:\Program Files\Git\cmd\git.exe`) and discard any `shutil.which()`
+result containing `WindowsApps`. Applies to every native binary spawned from
+that interpreter, not just git.
+
 ### Redirecting Hermes directories (junctions)
 
 To make skills/plugins physically live elsewhere (another drive, an Obsidian

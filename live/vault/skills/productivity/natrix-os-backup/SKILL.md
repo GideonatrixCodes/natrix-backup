@@ -1,0 +1,66 @@
+---
+name: natrix-os-backup
+description: Back up and restore the Natrix OS Hermes setup.
+version: 1.0.0
+author: GideoNatrix
+license: MIT
+hermes:
+  tags: [backup, github, restore, sync, natrix-os]
+  related_skills: [google-drive-backup, hermes-agent]
+---
+
+# natrix-os-backup
+
+## When to Use
+- "Back up my Hermes setup", "sync my config/skills/plugins to GitHub", "restore on a new PC".
+- The GitHub sync watchdog looks dead, or the repo is behind the local machine.
+- You are adding a folder to the backup, or rebuilding the backup from scratch.
+
+## The setup (do not rebuild it)
+- **Private repo:** `https://github.com/GideonatrixCodes/natrix-backup` (default branch `main`).
+- **Local mirror = the repo itself:** `C:\Users\GideoNatrix\natrix-backup` (`live/` holds the mirror, `tools/` the watchdog, `restore/` the restore scripts, `README.md` the install guide).
+- **Watchdog:** `tools/natrix_backup_sync.py`, hidden via `pythonw`, lock port **8772**, checks every 60 s, pushes at most one commit per 120 s. Launched by `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\NatrixBackup.vbs`.
+- **Log:** `C:\Users\GideoNatrix\natrix-backup\backup_sync.log`.
+- **Google Drive** is a separate watchdog (`jarvis-network/drive_backup_watchdog.py`, port 8771) — see the `google-drive-backup` skill. The two do not overlap: Drive gets the raw trees, GitHub gets the curated mirror.
+
+## Always-on rules
+- **Videos are never backed up.** No `.mp4/.mkv/.webm/.mov/.avi/.m4v/.ts` anywhere; `Clips/` is copied metadata-only (`*.json`, `*.md`, `*.txt`), never `Clips/full vods/`.
+- **The repo stays private.** It is a complete map of the machine — paths, plugins, bot roster, config. Never flip it to public and never add a collaborator without the user asking.
+- **Secrets are never backed up.** `.env*` and `auth.json` are excluded from both GitHub and Drive. Restore means re-entering keys (`SECRETS.md`) and re-running `hermes auth login`.
+- **No file over 40 MB** is mirrored (GitHub rejects >100 MB).
+- Bundled runtimes (`tools/python-*`, `tools/node-*`, `tools/npm-*`), caches, browser profiles, `state.db*` and logs are never mirrored — Hermes re-downloads the runtimes.
+- Never hand-edit `config.yaml`; use `hermes config set`.
+
+## Procedure — verify the backup is alive
+1. `tail -5 C:/Users/GideoNatrix/natrix-backup/backup_sync.log` — should end in `pushed: backup <timestamp>`.
+2. `git -C C:/Users/GideoNatrix/natrix-backup log --oneline -3` and `git -C ... rev-parse HEAD`.
+3. `git -C C:/Users/GideoNatrix/natrix-backup ls-remote origin HEAD` — must equal the local SHA.
+4. Port check: `netstat -ano | grep 8772` shows LISTENING.
+
+`scripts/verify_backup.sh` runs all four checks in one shot and prints local vs remote SHA, watchdog port state and the last log lines.
+
+## Procedure — force a sync now
+```bash
+python C:/Users/GideoNatrix/natrix-backup/tools/natrix_backup_sync.py   # or wait <= 60 s
+```
+
+## Procedure — add a folder to the backup
+1. Edit `tools/natrix_backup_sync.py`: add the dir name to `HERMES_DIRS`, `PROFILE_DIRS`, `VAULT_DIRS` or `DASH_DIRS` (or add a `mirror(...)` call in `sync_all()`).
+2. Restart the watchdog: kill the PID holding port 8772, respawn `pythonw` on the script with `creationflags=0x08000000`, confirm the port is held again.
+3. Wait one cycle and confirm a `pushed:` line in the log.
+
+## Procedure — restore on a new PC
+1. Install Hermes Agent (Windows) from https://hermes-agent.nousresearch.com and run it once.
+2. `git clone https://github.com/GideonatrixCodes/natrix-backup.git`
+3. `powershell -ExecutionPolicy Bypass -File .\restore\restore.ps1` — copies `live/*` into place and rebuilds the three junctions (`hermes\skills`, `hermes\desktop-plugins` -> vault; `vault\plugins` -> `hermes\plugins`).
+4. Re-enter keys per `SECRETS.md`, then `hermes auth login` / `hermes model`.
+5. Install `restore\start_sync.vbs` into the Startup folder; verify `hermes doctor`.
+
+## Pitfalls
+- **GCM hangs without a tty.** `git credential fill` blocks on `/dev/tty` and never returns. Always use `git -c credential.helper= -c credential.helper="manager --no-ui" credential fill`. The repo sets `credential.helper "manager --no-ui"` locally for the same reason — keep it.
+- `git push` from the watchdog must not prompt: `GIT_TERMINAL_PROMPT=0` is set in `git_run()`.
+- A push that fails leaves the commit local; it retries on the next change. Check the log, don't assume.
+- mtime-only edits produce no git change — `commit_and_push()` re-checks `git status --porcelain` after `git add`, so it logs `clean` instead of failing.
+- **A watchdog's `git` calls fail with `WinError 5: Access is denied`.** The Hermes-bundled python resolves `git` to the WindowsApps execution alias, which `CreateProcess` refuses — `git_exe()` in the sync script pins `C:\Program Files\Git\cmd\git.exe` and rejects any `WindowsApps` candidate. See the `hermes-agent` skill's Windows-quirks reference.
+- MSYS mangles `//`-style flags on native Windows binaries (`taskkill //PID`, `tasklist //FI`) — kill via `python -c` with `subprocess.run(["taskkill","/F","/PID",pid])`, and run `tasklist` unfiltered then grep.
+- The mirror is a **mirror**: deleting a live file deletes it from `live/`. Never point `LIVE` at a directory you can't afford to lose.

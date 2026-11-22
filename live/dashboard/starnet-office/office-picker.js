@@ -25,9 +25,9 @@
     eddy: 'approved_capybara', didi: 'approved_animegirl', dexter: 'approved_crthead',
     friday: 'industrial_secretagent', hermes: 'approved_station_minion'
   };
-  var S = { office: null, container: null, bots: [], roster: null,
+  var S = { office: null, container: null, bots: [], roster: null, catalog: {},
             assignments: {}, active: {}, selected: 'dexter',
-            query: '', filter: 'all', collapsed: false, built: false };
+            query: '', filter: 'all', collapsed: false, built: false, buildOn: false };
 
   function load() {
     try {
@@ -108,7 +108,21 @@
       '.sn-badge.duty{background:#0f2a22;color:#34d399;font-weight:700}',
       '.sn-badge.noart{background:#2a1414;color:#f87171}',
       '.sn-hint{font-size:10px;color:#69737f;padding:0 14px 10px}',
-      '.sn-collapsed .sn-canvaswrap,.sn-collapsed .sn-crew,.sn-collapsed .sn-tools,.sn-collapsed .sn-grid,.sn-collapsed .sn-hint{display:none}'
+      '.sn-collapsed .sn-canvaswrap,.sn-collapsed .sn-crew,.sn-collapsed .sn-tools,.sn-collapsed .sn-grid,.sn-collapsed .sn-hint{display:none}',
+      /* BUILD MODE palette (station editor) */
+      '.sn-palette{flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 0 8px}',
+      '.sn-palette[hidden]{display:none}',
+      '.sn-pbtn{background:#171c22;color:#cfd6dd;border:1px solid #333c47;border-radius:6px;font-size:11px;padding:4px 9px;cursor:pointer}',
+      '.sn-pbtn:hover{border-color:#5ad0ff;color:#fff}',
+      '.sn-pbtn.on{background:#12241c;border-color:#34d399;color:#34d399}',
+      '.sn-pcount{font-size:10px;color:#69737f;margin-left:auto}',
+      '.sn-strip{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:220px;padding:2px 0;scrollbar-width:thin}',
+      '.sn-pchip{display:flex;flex-direction:column;align-items:center;gap:2px;background:#141920;border:1px solid #262e39;border-radius:8px;padding:4px 5px;cursor:pointer;min-width:50px}',
+      '.sn-pchip:hover{border-color:#4a5563}',
+      '.sn-pchip.sel{border-color:#34d399;box-shadow:0 0 0 1px #34d399}',
+      '.sn-pchip img{height:26px;max-width:46px;object-fit:contain;image-rendering:pixelated}',
+      '.sn-pnm{font-size:9px;color:#8a94a0}',
+      '.sn-btn.on{background:#12241c;border-color:#34d399;color:#34d399}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -237,6 +251,58 @@
   }
   function setHint(t) { var h = S.container.querySelector('.sn-hint'); if (h) h.textContent = t; }
 
+  /* ---------- BUILD MODE (station editor) ----------
+   * The original StarNet's signature verb: drop furniture from the catalog onto
+   * the grid, or pull a placed prop back out. Palette lives inside .sn-tools so
+   * the dock grid CSS in app.html needs no change. */
+  function firstCatalogType() {
+    var k = Object.keys(S.catalog || {}); return k.length ? k[0] : null;
+  }
+  function syncBuildUI() {
+    if (!S.container) return;
+    var btn = S.container.querySelector('.sn-build');
+    if (btn) { btn.classList.toggle('on', !!S.buildOn); btn.textContent = S.buildOn ? 'build ✓' : 'build'; }
+    var bar = S.container.querySelector('.sn-palette');
+    if (!bar) return;
+    if (!S.buildOn || !S.office) { bar.hidden = true; bar.innerHTML = ''; return; }
+    var st = S.office.buildState();
+    bar.hidden = false;
+    bar.innerHTML = '';
+    function mk(label, cls, title, fn) {
+      var b = document.createElement('button');
+      b.className = 'sn-pbtn ' + cls; b.textContent = label; b.title = title || '';
+      b.addEventListener('click', fn); bar.appendChild(b); return b;
+    }
+    mk('＋ place', st.tool === 'place' ? 'on' : '', 'Place furniture from the catalog', function () {
+      S.office.armTool('place', S.office.buildState().type || firstCatalogType());
+    });
+    mk('✕ remove', st.tool === 'remove' ? 'on' : '', 'Remove a placed prop', function () {
+      S.office.armTool('remove');
+    });
+    var strip = document.createElement('div'); strip.className = 'sn-strip'; bar.appendChild(strip);
+    Object.keys(S.catalog || {}).forEach(function (t) {
+      var d = S.catalog[t];
+      var c = document.createElement('button');
+      c.className = 'sn-pchip' + (st.tool === 'place' && st.type === t ? ' sel' : '');
+      c.title = t + ' · ' + d.w + '×' + d.h + (d.blocks ? ' · solid' : '') +
+                (d.seat ? ' · seat' : '') + (d.work ? ' · workstation' : '');
+      var im = document.createElement('img'); im.src = BASE + '/' + d.png; im.alt = ''; im.loading = 'lazy';
+      var nm = document.createElement('span'); nm.className = 'sn-pnm'; nm.textContent = t;
+      c.appendChild(im); c.appendChild(nm);
+      c.addEventListener('click', function () { S.office.armTool('place', t); });
+      strip.appendChild(c);
+    });
+    var cnt = document.createElement('span'); cnt.className = 'sn-pcount';
+    cnt.textContent = st.count + ' props placed'; bar.appendChild(cnt);
+    mk('⟲ reset layout', '', 'Discard every placement/move and reload the shipped level', function () {
+      if (!global.confirm('Reset the office layout to the shipped level?')) return;
+      S.office.resetLayout();
+    });
+    setHint(st.tool === 'remove'
+      ? 'BUILD · REMOVE — click a prop to delete it. Right-click or Esc exits build mode.'
+      : 'BUILD — pick a prop, then click the floor to place it (green = ok, red = blocked). Right-click cancels, Esc exits.');
+  }
+
   function assign(cid) {
     var aid = S.selected;
     if (!aid) { setHint('Select a crew member first.'); return; }
@@ -287,10 +353,11 @@
       '  <div class="sn-head"><img class="sn-logo" src="dock/gideonatrix-office.png" alt=""/><span class="sn-title">GideoNatrix Office</span>' +
       '    <span class="sn-status">loading station…</span><span class="sp"></span>' +
       '    <button class="sn-btn sn-reset" title="Restore default crew assignments">reset</button>' +
+      '    <button class="sn-btn sn-build" title="Build mode: place or remove furniture">build</button>' +
       '    <button class="sn-btn sn-fold">collapse</button></div>' +
       '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
       '  <div class="sn-crew"></div>' +
-      '  <div class="sn-tools"><input class="sn-search" placeholder="search 101 characters…">' +
+      '  <div class="sn-tools"><div class="sn-palette" hidden></div><input class="sn-search" placeholder="search 101 characters…">' +
       '    <select class="sn-sel"><option value="all">all</option><option value="animated">animated</option><option value="duty">on duty</option></select>' +
       '    <span class="sn-count"></span></div>' +
       '  <div class="sn-grid"></div>' +
@@ -311,6 +378,12 @@
       S.active = {}; Object.keys(DEFAULT_ASSIGN).forEach(function (k) { S.active[k] = true; });
       save(); syncScene(); buildCrew(); buildGrid();
       setHint('Defaults restored.');
+    });
+    container.querySelector('.sn-build').addEventListener('click', function () {
+      S.buildOn = !S.buildOn;
+      if (S.office) S.office.setBuildMode(S.buildOn);
+      syncBuildUI();
+      if (!S.buildOn) setHint('Select a crew chip, then click a character to assign. ⏻ toggles an agent\'s shift. Picks persist in this browser.');
     });
     var search = container.querySelector('.sn-search');
     search.value = S.query;
@@ -334,10 +407,16 @@
           if(tgt&&typeof tgt.openWin==='function'){ tgt.openWin(app); return; }
         }catch(e){}
         try{ if(typeof window.openWin==='function'){ window.openWin(app); return; } }catch(e){}
-      }
+      },
+      // build mode (station editor): the renderer is the source of truth for
+      // which tool/prop is armed — mirror it into the palette.
+      onBuildChange: function(){ if (S.buildOn) syncBuildUI(); },
+      onLayoutChange: function(){ if (S.buildOn) syncBuildUI(); }
     }).then(function (o) {
       S.office = o;
       S.roster = o.roster.characters || [];
+      S.catalog = o.catalog || {};
+      if (S.buildOn) { o.setBuildMode(true); syncBuildUI(); }
       charsById = {}; S.roster.forEach(function (c) { charsById[c.id] = c; });
       /* the first pollStatus() can resolve before the scene is ready; re-apply
        * the crew now so task state (busy/pending/idle) is never lost to the race */
