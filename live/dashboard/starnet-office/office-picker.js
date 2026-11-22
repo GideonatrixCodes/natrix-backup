@@ -754,8 +754,6 @@
       '      <button class="sn-btn sn-mode" data-mode="presets" title="Layout presets: stamp a whole room kit">presets</button>' +
       '      <button class="sn-btn sn-mode" data-mode="flow" title="Workflow dry-run: a crate rides the belts (INBOX→ENGINEER→TESTER→LOOP→OUTBOX). No agent runs, nothing is spent.">flow</button>' +
       '    </span>' +
-      '    <button class="sn-btn sn-build" title="Build mode (same as the build tab)">build ▸</button>' +
-      '    <button class="sn-btn sn-flow" title="Workflow dry-run (same as the flow tab)">flow ▸</button>' +
       '    <button class="sn-fold">collapse</button></div>' +
       '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
       '  <div class="sn-crew"></div>' +
