@@ -62,6 +62,7 @@
                role: b.role || '', busy: !!b.busy, task: b.task || '', queuePending: Number((b.counts||{}).pending)||0, queueProcessing: Number((b.counts||{}).processing)||0 };
     });
   }
+  function hasWork(a){var t=String(a.task||'idle').toLowerCase();return !!(a.busy||a.queuePending>0||a.queueProcessing>0||['pending','queued','awaiting_approval','waiting_approval','processing','running','working','in_progress','executing'].indexOf(t)>=0);}
   function activeAgents() { return agents().filter(function (a) { return S.active[a.id] !== false; }); }
   function activeAssignments() {
     var m = {}; activeAgents().forEach(function (a) { if (S.assignments[a.id]) m[a.id] = S.assignments[a.id]; });
@@ -346,6 +347,7 @@
       pwr.title = 'toggle ' + a.name + ' on/off shift';
       pwr.addEventListener('click', function (ev) {
         ev.stopPropagation();
+        if(S.active[a.id]!==false&&hasWork(a)){setHint(a.name+' cannot be taken off shift while work is queued or running.');return;}
         S.active[a.id] = S.active[a.id] === false;
         save(); syncScene(); buildCrew(); refreshBadges();
         if (S.filter === 'duty') buildGrid();
@@ -808,6 +810,7 @@
           var d=m[0], t=m[1]||{};
           if(d&&Array.isArray(d.bots))S.bots=d.bots;
           if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ b.task=Object.prototype.hasOwnProperty.call(t,b.name)?t[b.name]:'idle'; });
+          var restoredShift=false;S.bots.forEach(function(b){if(hasWork({busy:b.busy,task:b.task,queuePending:Number((b.counts||{}).pending)||0,queueProcessing:Number((b.counts||{}).processing)||0})&&S.active[b.name]===false){S.active[b.name]=true;restoredShift=true;}});if(restoredShift)save();
           if(S.office) S.office.setAgents(activeAgents()); buildCrew();
         }).catch(function(){});
       }catch(e){}

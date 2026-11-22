@@ -1,0 +1,39 @@
+<!doctype html><html><body><canvas id="c" width="1120" height="620"></canvas><pre id="out">WAIT</pre><script src="starnet-office.js"></script><script>
+window.onerror=(m)=>{document.getElementById('out').textContent='ERROR '+m};
+(async()=>{
+ const crew=[{id:'edd',name:'Edd',task:'idle',queuePending:2},{id:'eddy',name:'Eddy',task:'idle'},{id:'didi',name:'Didi',task:'idle'}];
+ const o=await initOffice(document.getElementById('c'),{base:'.',agents:crew,seed:11382026});
+ const q0=o.debug().find(x=>x.id==='edd');
+ for(let i=0;i<80;i++)o.step(16);
+ const q1=o.debug().find(x=>x.id==='edd');
+ const queueBlocksAmbient=q1.mustWork&&q1.workQueued&&q1.queuePending===2&&!q1.goalProp&&!q1.activityProp&&!q1.socialPartner&&!q1.followingId;
+ // A task state also locks an agent even if counts are not populated.
+ o.setAgents([{id:'edd',name:'Edd',task:'pending'},{id:'eddy',name:'Eddy',task:'idle'},{id:'didi',name:'Didi',task:'idle'}]);
+ const pendingStateLocks=o.debug().find(x=>x.id==='edd').mustWork;
+ // Focus Mode cancels/blocks all optional activities and persists through roster refresh.
+ o.setFocusMode(true);
+ for(let i=0;i<900;i++)o.step(16);
+ const focused=o.debug();
+ const focusBlocksAll=focused.every(x=>x.focusMode&&!x.socialPartner&&!x.activityProp&&!x.goalProp&&!x.followingId);
+ const focusRoutesToDesk=focused.every(x=>x.state==='sit'||x.state==='walk'||x.state==='idle');
+ o.setAgents([{id:'edd',name:'Edd',task:'idle',queuePending:0},{id:'eddy',name:'Eddy',task:'idle'},{id:'didi',name:'Didi',task:'idle'}]);
+ const completionReleases=o.debug().find(x=>x.id==='edd').mustWork===false;
+ const focusPersists=o.focusMode===true&&o.debug().every(x=>x.focusMode);
+ o.setFocusMode(false);
+ const toggleWorks=o.focusMode===false;
+ // Controlled two-agent test: trigger a social beat, then add queued work to one participant.
+ o.setAgents([{id:'edd',name:'Edd',task:'idle'},{id:'eddy',name:'Eddy',task:'idle'}]);
+ const pair=o.bodies;
+ pair.forEach((b,i)=>{b.desk=null;b.atPost=false;b.state='idle';b.path=null;b.goalDesk=null;b.goalProp=null;b.activityProp=null;b.followingId=null;b.idleUntil=Number.MAX_SAFE_INTEGER;b.tx=12+i;b.ty=12;b.px=(b.tx+.5)*12+o.geo.ox;b.py=(b.ty+.5)*12+o.geo.oy;b.needs.social=0;b.personality.sociability=1;});
+ let socialSeen=false;
+ for(let i=0;i<3500&&!socialSeen;i++){o.step(16);socialSeen=pair.some(b=>!!b.socialPartner);}
+ let taskInterruptedSocial=false;
+ if(socialSeen){
+   o.setAgents([{id:'edd',name:'Edd',task:'idle',queuePending:1},{id:'eddy',name:'Eddy',task:'idle'}]);
+   o.step(16);
+   taskInterruptedSocial=o.debug().every(x=>!x.socialPartner)&&o.debug().find(x=>x.id==='edd').mustWork;
+ }
+ document.getElementById('out').textContent=JSON.stringify({ready:true,queueCountLocksAgent:queueBlocksAmbient,pendingTaskStateLocks:pendingStateLocks,focusModeBlocksAllAmbient:focusBlocksAll,focusModeKeepsAgentsInWorkStates:focusRoutesToDesk,queuedTaskCompletionReleasesAgent:completionReleases,focusModeSurvivesRosterRefresh:focusPersists,focusToggleWorks:toggleWorks,socialBeatTriggered:socialSeen,queuedWorkInterruptsSocial:taskInterruptedSocial,debugSample:o.debug()[0]},null,2);
+ o.destroy();
+})().catch(e=>{document.getElementById('out').textContent='ERROR '+e.stack});
+</script></body></html>
