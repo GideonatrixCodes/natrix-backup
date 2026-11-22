@@ -22,7 +22,7 @@ Updated: 2026-11-23
 | Work state | Partial | Busy/pending states are polled and can send agents to their assigned workstation. Detailed task-aware behaviour, approvals and rich activity states are not ported into this renderer. |
 | Furniture/build editor | Substantial port | Select, room, hallway, surface, delete, props, copy, selection, transforms, undo/redo, persistence and presets are implemented. Verify every currently exposed tool before claiming full parity. |
 | Workflow preview | Partial | Current flow mode is explicitly a dry-run crate/route visualization. It does not itself execute Hermes jobs. |
-| Social/ambient life | Not yet ported in this renderer | StarNet source includes social encounters, mutual glances, acknowledgment, gatherings, mimic/chase, needs, leisure, sleep, curiosity and personality/quirk systems. |
+| Social/ambient life | Partial | Task-preemptible leisure and rare two-agent face-to-face conversation beats are implemented. Full needs, curiosity, personality, groups, mimic/chase and companion affinity remain unported. |
 | Camera/arrival/cinematic states | Partial / not verified | Basic pan/zoom/fit exist. StarNet's follow-lock, idle director, awakening/arrival and camera choreography are not established as ported. |
 
 ## Runtime checks performed 2026-11-23
@@ -34,14 +34,7 @@ Updated: 2026-11-23
 ## Main parity gap
 StarNet's original `world.js` is a 13,034-line live-world simulation. The current renderer is a 2,600-line standalone reimplementation with a deliberately small body state machine (`makeBody`, `pickTarget`, `startWalk`, `updateBody`). It has the visual and basic movement foundation, but not the full agent-life system.
 
-The most concrete next slice is **purposeful object interaction**:
-1. Port the source prop-use metadata into the local prop catalog (without changing existing footprint/build fields).
-2. Add safe approach/occupancy/seat reservation rules.
-3. Let idle agents deliberately use supported leisure objects, sit at seats, and lounge at couch/TV pairs.
-4. Make all leisure behaviour immediately yield to a real Hermes task.
-5. Add deterministic tests for reachability, occupied props, seat claims, task pre-emption and layout edits.
-
-After that, add social/gaze/needs behaviours, then the more advanced traffic and cinematic systems. Keep these as isolated behaviour modules so original character art can be replaced later without rewriting the simulation.
+The first purposeful-object slice is now implemented and browser-tested: reachable leisure visits, per-prop claims, seat occupancy and immediate task pre-emption. A second, deliberately small social slice now adds rare face-to-face conversations between nearby idle agents. The remaining major gap is the deeper StarNet life simulation: needs/personality/curiosity, richer social groups and companions, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
 
 ## Change log
 - 2026-11-23: Initial source/target audit. No application source files changed.
@@ -70,7 +63,8 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 
 ## Current limits
 - These are lightweight ambient activities, not full StarNet needs/personality simulation.
-- Arcade, TV, coffee, bookshelf and lounge visits currently use a facing/idle pause with a label; dedicated interaction animations, prop-specific effects, sound and social group behaviour remain future work.
+- Arcade, TV, coffee, bookshelf and lounge visits currently use a facing/idle pause with a label; dedicated interaction animations, prop-specific effects and sound remain future work.
+- Social awareness is intentionally conservative: one nearby idle pair at a time, short face-to-face holds, long per-pair cooldowns, and immediate cancellation when either agent becomes busy. It does not yet include three-agent huddles, dialogue, companion affinity, greetings or movement-based encounters.
 - Bed/sleep, pool, poker, gym and other specialised prop behaviours are intentionally not enabled yet.
 - No Hermes backend, task database, live roster data, or persistent room layout was modified by the isolated QA tests.
 
@@ -78,3 +72,21 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - 2026-11-23: Added leisure selection, approach navigation, per-prop claims, activity labels, seat use/exit, roster-poll continuity and busy-task pre-emption to `starnet-office.js`.
 - Backup before renderer changes: `starnet-office.js.bak-20261123-before-leisure-behaviours`.
 - 2026-11-23: Leisure reservation guard also excludes every other agent's assigned desk/seat, not only already-active leisure claims, so ambient visits cannot steal a teammate's workstation.
+
+
+## Social awareness — implemented 2026-11-23
+- Added a lightweight, local-only social beat coordinator to the Office renderer.
+- Nearby idle agents can occasionally pause and face one another; both display a small CHAT indicator.
+- Only one pair can be in a social beat at a time. A per-pair cooldown prevents repetitive looping.
+- Agents must be idle, unoccupied and not using leisure props. The interaction ends on timeout, missing participant, movement/state change, or when either agent becomes busy / mustWork.
+- Roster polling is supported: the coordinator reattaches the active pair to refreshed body instances by agent ID.
+- The public deterministic step(ms) test surface now advances social decisions; debug() reports socialPartner for QA.
+
+## Social awareness QA — 2026-11-23
+- Isolated headless Chromium / Puppeteer test loaded /starnet-office/test.html and the current renderer.
+- Forced two test agents onto nearby walkable tiles; a reciprocal social pair formed (natrix ↔ ed).
+- Simulated a roster refresh while the pair was active; the interaction remained intact.
+- Marked one participant busy; the social interaction cleared immediately.
+- Seven test agents loaded; zero page errors; Node syntax check passed.
+- All tests ran in a temporary browser tab with test-only agents. No Hermes roster, task database, persistent layout or real agent records were changed.
+- Backup before social changes: starnet-office.js.bak-20261123-before-social-awareness.
