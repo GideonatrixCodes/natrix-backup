@@ -148,6 +148,14 @@ class-level rules, not a substitute for a live probe.
   prop to `level.json` on a free 2x1 patch inside a room rect (`_free_desk_spot`).
   Crew discovery is wider than config.yaml too: `_crew_all()` unions Hermes
   `profiles/<name>/SOUL.md`, so a newly created bot shows up with no code edit.
+  Two invariants keep that self-heal honest: build the EXISTENCE set from every
+  prop in level.json (a `stool`/`chair` seat is a valid assignment - validating
+  only against workstations marks valid leisure seats dangling and silently
+  reassigns them), add each newly placed desk to the run's taken-set immediately
+  (two bots discovered in the same pass otherwise get the SAME new desk), and
+  treat a stored ref that no longer resolves as UNSEATED (re-seat it, never as
+  taken). Append placed desks with explicit `w/h` (2x1) or occupancy maths sees
+  a 1-tile prop. Verify idempotency by polling `/bots` twice and diffing bodies.
 - Click vs drag: `pointerdown` hit-tests prop footprints and starts a furniture
   drag. Opening an app is a SEPARATE click path - record the down point, set
   `moved` past ~5px, and fire on `pointerup` only when `!moved`, never on
@@ -392,8 +400,18 @@ class-level rules, not a substitute for a live probe.
   north non-compact, else 1; `scale = min((w+2)/(fw*cf), (h+11.5)/fh)`; drawn at
   `x+(w-dw)/2, y+h-dh` (bottom-aligned, monitor overhang above the footprint).
   Chair: `scale = min(w/im.width, (h+4)/im.height)`, centred, bottom-aligned.
-- Facing from rotation: `['s','w','n','e'][(p.r||0)&3]` (matches world.js
-  `drawSeatChair`'s `{south:0,west:1,north:2,east:3}`).
+- Orientation (`viewOf`, ported from propsprites `viewAt`): `r` = quarter turns
+  clockwise from the shipped south art, `m` = user mirror. Only props with
+  authored turned views can turn (`canRotate = facings(id).length > 1`) - here
+  that is the remaster desks. Resolution: `r=2` -> north crown, `r=3` -> east
+  profile, `r=1` -> THE EAST PROFILE MIRRORED (there is no authored west view;
+  west is derived as east flipped). Do NOT index art with
+  `['s','w','n','e'][r]` - that ships an unmirrored side view for a west-facing
+  desk. The `{south:0,west:1,north:2,east:3}` mapping belongs to the CHAIR's own
+  facing (`drawSeatChair`), not to desk art selection.
+- Odd turns on a remaster desk SWAP the stored effective box (2x1 <-> 1x2);
+  even turns keep it. Mirror about the desk's own centre line:
+  `translate(x+w/2,0); scale(-1,1); drawImage(im,-dw/2,dy,dw,dh)`.
 
 ## Station editor — BUILD MODE port (StarNet `frontend/app/build.js`)
 - Tool ids/labels/keys are the original's: `select` 0, `room` 1, `hall` 2,
@@ -430,9 +448,16 @@ class-level rules, not a substitute for a live probe.
   nowhere to sit (refused at 2,0 with a desk filling the south row; accepted at
   1,0; all 19 shipped seats pass).
 - Keyboard: 0/1/2/3/5/6/8 tools, Esc (drag→hand→tool→selection→exit),
-  Ctrl/Cmd+Z, Ctrl+Shift+Z / Ctrl+Y, Del/Backspace deletes the selection, arrows
-  nudge ×1 (Shift ×5). Guard `ev.target` against INPUT/TEXTAREA so the picker's
-  search box keeps its keys.
+  Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z / Ctrl+Y, Del/Backspace deletes the selection, arrows
+  nudge ×1 (Shift ×5). R turns the hovered/selected prop clockwise (Shift = CCW)
+  and M flips it (worldmodel `faceProp`/`mirrorProp`); only `canTurn` props obey -
+  the remaster desks here - everything else reports 'only faces one way'.
+  Rotation is an ordinary undoable mutation: pushUndo -> swap the effective box on
+  odd turns -> `saveLayout()` -> `setAgents(agents)`. Its placement validator
+  excludes the prop BY IDENTITY, so validate by temporarily assigning `p.w/p.h`
+  and restoring them; passing a cloned rect makes the prop overlap itself and the
+  turn always fails as 'blocked spot'. Guard `ev.target` against INPUT/TEXTAREA so
+  the picker's search box keeps its keys.
 - SURFACE click: room rim tile → `wallStyle`/`wallMat`, interior →
   `floorStyle`/`floorMat`; drag paints per-tile `room.floorPaint[...]`, which
   `bake()` draws as a flat swatch + hairline cell edge.

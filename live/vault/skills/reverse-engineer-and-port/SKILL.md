@@ -130,6 +130,17 @@ server before the team accepts any claim of done.
    screenshot or file read for each claim.
 
 ## Common pitfalls
+- A self-healing / auto-assignment loop (grant each discovered entity a free
+  resource: desk, seat, id, slot) must be idempotent in BOTH directions. Add
+  every placement it makes to the run's OWN taken-set inside the same pass, or
+  the next entity is handed the same resource twice; and validate each STORED
+  reference against LIVE state before treating it as satisfied, or an entry
+  pointing at a since-removed object reads as "already assigned" while its
+  target no longer exists. Build the existence set from the WHOLE collection,
+  not only the subtype being handed out - checking leisure seats against a
+  workstation list alone marks valid records dangling and silently reassigns
+  them. Prove idempotency by polling the endpoint twice and diffing the bodies,
+  not by inspecting the code path once.
 - Verify a persisted-data edit by reading the file back IN THE SAME PROCESS,
   immediately after the write, and again after a few seconds - never from the
   writer's own print. Mirrored/junctioned project dirs on this host can show a
@@ -164,9 +175,15 @@ server before the team accepts any claim of done.
 - A blank/crummy tab title is not an HTTP status - it can be 200, 404, or
   connection refused. Read the status code and body.
 - Hand-killing a supervisor-managed process does not prove the new code is
-  running. Re-probe endpoints after the supervisor settles, and confirm the
-  listening PID actually changed - a stale pre-edit instance otherwise keeps
-  serving the old code and your re-probe reads as a failed fix.
+   running. Re-probe endpoints after the supervisor settles, and confirm the
+   listening PID actually changed - a stale pre-edit instance otherwise keeps
+   serving the old code and your re-probe reads as a failed fix. Enumerate EVERY
+   listener, not just the first row: `Get-NetTCPConnection -LocalPort <port>
+   -State Listen` returns one row per owning PID, and with Windows
+   `SO_REUSEADDR` several instances can bind the same port and round-robin your
+   requests - a stale copy answering half the calls reads as an intermittent,
+   unreproducible bug in the NEW code, not as duplicate processes. Kill all
+   owners, start exactly one, then re-probe twice and compare bodies.
 - A watchdog that health-probes an endpoint which is DARK during a long init
   spawns a duplicate on every probe miss, and the duplicates accumulate.
   Bind and serve `/health` BEFORE the heavy init (report a `loading` flag the
