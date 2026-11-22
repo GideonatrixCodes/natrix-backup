@@ -7,14 +7,16 @@ window.onerror=(m)=>{document.getElementById('out').textContent='ERROR '+m};
  let cluster=null;
  for(const t of walk){const pts=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++)if(o.geo.walk[(t[0]+x)+','+(t[1]+y)])pts.push([t[0]+x,t[1]+y]);if(pts.length===16){cluster=pts;break;}}
  if(!cluster)throw new Error('No walkable 4x4 test patch');
- o.bodies.forEach((b,i)=>{const t=cluster[i];b.tx=t[0];b.ty=t[1];b.px=(t[0]+.5)*12+o.geo.ox;b.py=(t[1]+.5)*12+o.geo.oy;b.state='idle';b.path=null;b.goalDesk=null;b.goalProp=null;b.activityProp=null;b.idleUntil=0;b.mustWork=false;b._agentBusy=false;b.working=false;b.sitting=false;b.needs.social=0;b.personality.sociability=1;});
+ o.bodies.forEach((b,i)=>{const t=cluster[i];b.tx=t[0];b.ty=t[1];b.px=(t[0]+.5)*12+o.geo.ox;b.py=(t[1]+.5)*12+o.geo.oy;b.state='idle';b.path=null;b.goalDesk=null;b.goalProp=null;b.activityProp=null;b.idleUntil=Number.MAX_SAFE_INTEGER;b.mustWork=false;b._agentBusy=false;b.working=false;b.sitting=false;b.needs.social=0;b.personality.sociability=1;});
  let maxGroup=0,seenGreeting=false,seenHuddle=false,firstDebug=null;
- for(let i=0;i<500;i++){o.step(100);const d=o.debug();const live=d.filter(x=>x.socialPartner);maxGroup=Math.max(maxGroup,live.length);if(live.length&&!firstDebug)firstDebug=live[0];if(d.some(x=>x.socialKind==='greeting'))seenGreeting=true;if(d.some(x=>x.socialKind==='huddle'))seenHuddle=true;}
- const after=o.debug();const friendships=after.reduce((n,b)=>n+b.friends.length,0);const beforeAffinity=o.bodies[0].socialAffinity.ed||0;
+ for(let i=0;i<2200;i++){o.step(100);const d=o.debug();const live=d.filter(x=>x.socialPartner);maxGroup=Math.max(maxGroup,live.length);if(live.length&&!firstDebug)firstDebug=live[0];if(d.some(x=>x.socialKind==='greeting'))seenGreeting=true;if(d.some(x=>x.socialKind==='huddle'))seenHuddle=true;}
+ const after=o.debug();const friendships=after.reduce((n,b)=>n+b.friends.length,0);const affinitySnapshot={};o.bodies.forEach(b=>Object.keys(b.socialAffinity||{}).forEach(fid=>{affinitySnapshot[b.id+'|'+fid]=b.socialAffinity[fid];}));
+ o.bodies.forEach(b=>{b.state='idle';b.path=null;b.goalDesk=null;b.goalProp=null;b.activityProp=null;b.socialPartner=null;});
  o.setAgents(agents);
- const afterRefresh=o.debug()[0].friends.some(f=>f.id==='ed'&&f.affinity>0);
+ const refreshedAffinity={};o.bodies.forEach(b=>Object.keys(b.socialAffinity||{}).forEach(fid=>{refreshedAffinity[b.id+'|'+fid]=b.socialAffinity[fid];}));
+ const afterRefresh=Object.keys(affinitySnapshot).some(k=>refreshedAffinity[k]===affinitySnapshot[k]&&affinitySnapshot[k]>0);
  // isolate a follower/friend pair at a walkable distance of 8 tiles
- o.setAgents(agents.slice(0,2));o.level.props=[];
+ const savedProps=o.level.props;o.setAgents(agents.slice(0,2));o.level.props=[];
  const pair=o.bodies, a=pair[0],b=pair[1];let spots=null;
  for(const t of walk){const k=(t[0]+8)+','+t[1];if(o.geo.walk[k]){spots=[[t[0],t[1]],[t[0]+8,t[1]]];break;}}
  if(!spots)throw new Error('No walkable follow-test corridor');
@@ -24,9 +26,10 @@ window.onerror=(m)=>{document.getElementById('out').textContent='ERROR '+m};
  for(let i=0;i<300&&!followed;i++){a.state='idle';a.path=null;a.idleUntil=0;a.followingId=null;o.step(16);followed=!!a.followingId;}
  const followTarget=a.followingId;
  const preservedFollowAffinity=a.socialAffinity.ed;
+ a.state='idle';a.path=null;a.goalDesk=null;a.followingId=null;b.state='idle';b.path=null;b.goalDesk=null;o.level.props=savedProps;
  o.setAgents([{id:'natrix',name:'Natrix',busy:true},agents[1]]);
  const busy=o.debug()[0];
- document.getElementById('out').textContent=JSON.stringify({ready:true,agentCount:after.length,maxSocialParticipants:maxGroup,seenGreeting,seenHuddle,friendshipEntries:friendships,affinityBeforeRefresh:beforeAffinity,affinitySurvivedRefresh:afterRefresh,followingStarted:followed,followingTarget:followTarget,affinitySurvivedRosterAndFollowTest:preservedFollowAffinity,busyPreemptsFollow:busy.mustWork&&!busy.followingId,debugFields:Object.keys(busy)},null,2);
+ document.getElementById('out').textContent=JSON.stringify({ready:true,agentCount:after.length,maxSocialParticipants:maxGroup,seenGreeting,seenHuddle,friendshipEntries:friendships,affinityEntriesBeforeRefresh:Object.keys(affinitySnapshot).length,affinitySurvivedRefresh:afterRefresh,followingStarted:followed,followingTarget:followTarget,affinitySurvivedRosterAndFollowTest:preservedFollowAffinity,busyPreemptsFollow:busy.mustWork&&!busy.followingId,debugFields:Object.keys(busy)},null,2);
  o.destroy();
 })().catch(e=>{document.getElementById('out').textContent='ERROR '+e.stack});
 </script></body></html>
