@@ -951,6 +951,12 @@
       padCache.set(im,pad);
       return pad;
     }
+    var trackPadCache={};   // assets.js getTrackPad: a perch anchors on ITS OWN track's margin
+    function trackPadOf(key, frames){
+      if(trackPadCache[key]!=null) return trackPadCache[key];
+      var im=frames&&frames[0]?imgCache[frames[0]]:null;
+      return (trackPadCache[key]= im? footPad(im) : DEFAULT_FOOT);
+    }
 
     /* ---------- pose resolution (assets.js drawBody state machine) ---------- */
     function trackFrames(ch, names, dir8, dir){
@@ -1112,6 +1118,21 @@
       for(var k in DIR4_A){ var e=Math.abs(ang-DIR4_A[k]); if(e<bd){bd=e;best=k;} }
       return best;
     }
+    /* ---------- perching (world.js stepCrewToSeat / planSeat) ----------
+       A workstation perch is `sitting` but NOT `seated`: its lift comes from
+       assets.js workstationLift (:703). A single-tile seat prop (stool/chair/bench)
+       is `seated` with SEAT_LIFT measured off the art (world.js:3794). */
+    var SEAT_LIFT={stool:4, chair:2};
+    function applyPerch(b, sp, d, now){
+      b.tx=sp.tx; b.ty=sp.ty; b.px=sp.px; b.py=sp.py;
+      b.state='sit'; b.dir=sp.face; b.dir8=sp.face;
+      b.faceA=DIR4_A[sp.face]!=null?DIR4_A[sp.face]:-Math.PI/2; b._rA=b.faceA;
+      b.atPost=false; b.goal=null;
+      if(isWorkstation(d.t)){ b.sitting=true; b.seated=false; b.seatLift=0; }
+      else { b.sitting=true; b.seated=true; b.seatLift=SEAT_LIFT[d.t]||0; }
+      b.working=true; b.sitUntil=b.mustWork?Number.MAX_SAFE_INTEGER:(now+9000+rng()*16000);
+      if(b.mustWork) b.workSince=now;
+    }
     function gotoSeat(b, d, now){
       /* Walk to the seat's approach tile, then perch. Returns true when the
        * walk started; false means unreachable -> caller decides (sit skins
@@ -1123,9 +1144,7 @@
       }
       if(!b.canSit) return false;   // standing skin: no honest perch exists
       var sp=seatSpot(d);
-      b.tx=sp.tx; b.ty=sp.ty; b.px=sp.px; b.py=sp.py;
-      b.state='sit'; b.dir=sp.face; b.dir8=sp.face;
-      b.faceA=DIR4_A[sp.face]!=null?DIR4_A[sp.face]:-Math.PI/2; b._rA=b.faceA;
+      applyPerch(b, sp, d, now);
       return false;
     }
     /* Home workstation from bot-desks.json — "type@x,y" refs resolved against
@@ -1219,6 +1238,7 @@
         if(rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
       } else if(b.state==='sit'){
         if(now>=b.sitUntil && !b.mustWork){ b.state='idle'; b.working=false; b.idleUntil=now+800+rng()*2500;
+          b.sitting=false; b.seated=false; b.seatLift=0;
           // stand up on the WALKABLE approach tile, never inside the chair
           var ap=approachTile(b.desk);
           var ax=ap?ap.tx:b.desk.x+Math.floor(b.desk.w/2), ay=ap?ap.ty:b.desk.y+b.desk.h;
@@ -1229,12 +1249,7 @@
           if(b.goalDesk){
             var sp=seatSpot(b.goalDesk);
             if(b.canSit){
-              b.tx=sp.tx; b.ty=sp.ty; b.px=sp.px; b.py=sp.py;
-              b.state='sit'; b.dir=sp.face; b.dir8=sp.face;
-              b.faceA=DIR4_A[sp.face]!=null?DIR4_A[sp.face]:-Math.PI/2; b._rA=b.faceA;
-              b.atPost=false;
-              b.working=true; b.sitUntil=b.mustWork?Number.MAX_SAFE_INTEGER:(now+9000+rng()*16000);
-              if(b.mustWork) b.workSince=now;
+              applyPerch(b, sp, b.goalDesk, now);
             } else {
               /* no sit/type frames in this skin (industrial rotations-only
                * sheets): stand AT the desk facing it — never fake-perched. */
@@ -1304,20 +1319,24 @@
       }
       var src=tinted(im,b.accent);
       var dw=im.width*scale, dh=im.height*scale;
-      var pad=footPad(im)*scale;   // THIS frame's own bottom padding: sit art carries
-                                   // its own margins (assets.js getTrackPad) — anchoring a
-                                   // sit pose by a standing pad floats or sinks the body.
       var review=/^(approved|readability|industrial)_/.test(b.charId)||ch.source==='agent-animation-0914';
       var bite=review?GROUND_BITE:-3;
       var bob=(b.state==='idle')?Math.sin(now/600+b.aph)*0.7:0; // assets.js:557
-      var seated=b.state==='sit' && res && /^(sit|type)\./.test(res.key);
-      var seatLift=(seated&&review)?7:0;                // assets.js:703
+      var key=res.key||'', sitPose=/\.(sit|type)\./.test(key);
+      /* SEAT LIFT (assets.js:703-712): a DESK perch lifts via workstationLift; a raised
+       * single-tile seat (stool/chair) uses its measured SEAT_LIFT. The pad switches to
+       * the SIT TRACK's own bottom margin whenever a lift applies — anchoring a perched
+       * body by a standing pad is exactly what made bodies float above the chair. */
+      var stationLift=(review&&b.sitting&&!b.seated&&(b.working||b.goal==='work'))?7:0;
+      var seatLift=(b.sitting&&sitPose)?(b.seatLift||stationLift):0;
+      var pad=(seatLift?trackPadOf(key,res.frames):footPad(im))*scale;
+      var seated=b.state==='sit' && sitPose;
       var x=b.px-dw/2, y=b.py-dh+bite+bob+pad-seatLift;
-      // contact shadow (assets.js groundShadow:748-765)
+      // contact shadow (assets.js groundShadow:748-765); a perched body lifts its pool
       var shR=Math.max(4.5,dw*0.21);
       g.save();
-      g.globalAlpha=0.32; g.fillStyle='#000';
-      g.beginPath(); g.ellipse(b.px,b.py+1,shR,shR*0.38,0,0,Math.PI*2); g.fill();
+      g.globalAlpha=b.sitting?0.22:0.32; g.fillStyle='#000';
+      g.beginPath(); g.ellipse(b.px,b.py+1-(seatLift||0),b.sitting?shR*0.8:shR,(b.sitting?shR*0.8:shR)*0.38,0,0,Math.PI*2); g.fill();
       g.restore();
       g.imageSmoothingEnabled=true; // downscale at draw time, smoothing ON (assets.js:44-49,767-770)
       if('imageSmoothingQuality' in g) g.imageSmoothingQuality='high';
@@ -1380,16 +1399,17 @@
       g.drawImage(im, x+(w-dw)/2, y+h-dh, dw, dh);
       return true;
     }
-    /* The auto chair a workstation gets for its assigned agent
-     * (world.js drawSeatChair -> IndustrialTextures.chair). */
-    function drawChairAt(g, tx, ty, face){
+    /* The auto chair a workstation gets for its assigned agent — drawn at the SAME
+     * fractional anchor as the sitter (world.js drawSeatChair(tx,ty,cx,cy,face)). */
+    function drawChairAt(g, tx, ty, cx, cy, face){
       var name = face==='north' ? 'remaster/chair-n'
                 : face==='south' ? 'remaster/chair-s' : 'remaster/chair-e';
       var im=remasterImgs[name]; if(!im) return;
-      var x=tx*TILE+geo.ox, y=ty*TILE+geo.oy, w=TILE, h=TILE;
-      var sc=Math.min(w/im.width,(h+4)/im.height);
+      var sx=(cx==null?tx:cx), sy=(cy==null?ty:cy);
+      var x=sx*TILE+geo.ox, y=sy*TILE+geo.oy;
+      var sc=Math.min(TILE/im.width,(TILE+4)/im.height);
       var dw=im.width*sc, dh=im.height*sc;
-      g.drawImage(im, x+(w-dw)/2, y+h-dh, dw, dh);
+      g.drawImage(im, x+(TILE-dw)/2, y+TILE-dh, dw, dh);
     }
     function drawProp(g,p){
       if(isWorkstation(p.t)){ if(drawWorkstation(g,p)) return; }
@@ -1441,8 +1461,8 @@
       // at the seat anchor, y-sorted with the body that sits in it)
       for(var ci=0;ci<bodies.length;ci++){ var cb=bodies[ci];
         if(cb.desk && isWorkstation(cb.desk.t)){
-          var ca=deriveSeatAnchor(cb.desk);
-          if(ca) items.push({kind:'chair', y:(ca.ty+1)*TILE+geo.oy, tx:ca.tx, ty:ca.ty, face:ca.face});
+          var ca=deskAnchor(cb.desk);
+          if(ca) items.push({kind:'chair', y:(ca.ty+1)*TILE+geo.oy, tx:ca.tx, ty:ca.ty, cx:ca.cx, cy:ca.cy, face:ca.face});
         }
       }
       for(var bi=0;bi<bodies.length;bi++){ var bit=bodies[bi]._item; bit.y=bodies[bi].py; items.push(bit); }
@@ -1450,7 +1470,7 @@
       ctx.imageSmoothingEnabled=true;
       for(var ii=0;ii<items.length;ii++){ var it=items[ii];
         if(it.kind==='prop') drawProp(ctx,it.p);
-        else if(it.kind==='chair') drawChairAt(ctx,it.tx,it.ty,it.face);
+        else if(it.kind==='chair') drawChairAt(ctx,it.tx,it.ty,it.cx,it.cy,it.face);
         else drawBody(ctx,it.b,now); }
       if(build.active) drawCrosshair(ctx);
       drawBuildOverlay(ctx);
