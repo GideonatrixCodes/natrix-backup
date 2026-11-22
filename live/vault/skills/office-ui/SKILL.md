@@ -13,6 +13,7 @@ This skill governs the office dashboard UI parity with StarNet office build mode
 - **Preset section visibility** — `applyMode()` toggles both `style.display` and the `hidden` attribute on target sections, ensuring panels are truly hidden from screen readers and layout.
 - **Bot sync** — deleting a Hermes profile folder ($LOCALAPPDATA/hermes/profiles/<name>/) removes the bot from both office crew chips and workflow role plates, since both surfaces read from the live `/bots` endpoint.
 - **Profile persistence** — new bot profiles auto-appear; on delete, remove the profile folder so the bot vanishes from all surfaces.
+- **Intent router fallback** — when a prompt has no matching keyword, the router dispatches a natrix task, causing the office UI to show Natrix as working via the 45-second `bots_office()` timer. This ensures Natrix reflects user activity even for unclassified prompts.
 
 ## Commands (run from jarvis-network root)
 - `rm -rf "$LOCALAPPDATA/hermes/profiles/<name>"` — delete a bot profile so it vanishes from /bots, office, and workflow
