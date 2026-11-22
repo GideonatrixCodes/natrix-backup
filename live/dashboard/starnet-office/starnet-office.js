@@ -1519,9 +1519,9 @@
       var last=pts[pts.length-1];
       return [(last[0]+0.5)*TILE+geo.ox,(last[1]+0.5)*TILE+geo.oy];
     }
-    var wfOn=false, wfReset=0, wfTries=0, wfLog=[];
+    var wfOn=false, wfReset=0, wfTries=0, wfLog=[], wfLast=null, wfLastCap='';
     function setWorkflowPreview(on){
-      wfOn=!!on; wfReset=performance.now(); wfTries=0; wfLog=[];
+      wfOn=!!on; wfReset=0; wfTries=0; wfLog=[]; wfLast=null; wfLastCap='';
       if(opts.onBuildChange) opts.onBuildChange(buildState());
       return wfOn;
     }
@@ -1534,6 +1534,7 @@
     }
     function wfTick(now){
       var plan=workflowPlan(); if(!plan) return;
+      if(!wfReset) wfReset=now;                 // arm on the loop's own clock
       var m=plan.m, el=(now-wfReset)/1000, SPEED=3.2, DWELL=0.9;
       /* script: [legKind, fromMachine, toMachine, caption] — built lazily so the
          retry loop can repeat without pre-computing a fixed count */
@@ -1573,6 +1574,7 @@
       wfStatus('route complete · tries '+tries+'/3 · no agent runs · nothing spent');
     }
     function wfDrawCrate(pos){
+      wfLast=pos;
       var g=ctx, s=7;
       g.save();
       g.fillStyle='#7a5a2c'; g.strokeStyle='#3a2a14'; g.lineWidth=1;
@@ -1582,6 +1584,7 @@
     }
     function wfCaption(text, prop){
       if(!prop) return;
+      wfLastCap=text;
       var g=ctx, x=(prop.x+prop.w/2)*TILE+geo.ox, y=(prop.y-0.35)*TILE+geo.oy;
       g.font='8px "Courier New",monospace'; g.textAlign='center'; g.textBaseline='middle';
       var w=g.measureText(text).width+8;
@@ -1684,6 +1687,9 @@
       drawBuildOverlay(ctx);
       bodies.forEach(function(b){ drawNameplate(ctx,b); });
       drawRunClocks(ctx, now);   // G0.2 run clocks over the scene, world-space
+      drawBelts(ctx, now);       // routing plan plates + crawling direction dashes
+      drawWorkflowRoles(ctx);    // every machine says what it does
+      if(wfOn) wfTick(now);      // dry-run: the crate rides, no agent runs
       ctx.setTransform(dpr,0,0,dpr,0,0);
     }
     function tick(now){
@@ -2176,6 +2182,8 @@
                setBuildMode:setBuildMode, armTool:armTool, selectTool:selectTool,
                buildState:buildState, placeProp:placeProp, removePropAtTile:removePropAtTile,
               rotateProp:rotateProp, mirrorProp:mirrorProp, canTurn:canTurn, propAtTile:propAtTile,
+              setWorkflowPreview:setWorkflowPreview, workflowPlan:workflowPlan,
+              get wfDebug(){ return {on:wfOn, pos:wfLast, caption:wfLastCap}; },
                resetLayout:resetLayout,
                undo:undo, redo:redo, historyState:historyState,
                selectionState:selectionState, clearSelection:clearSelection, deleteSelection:deleteSelection,
