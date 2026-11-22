@@ -779,19 +779,9 @@
       save(); syncScene(); buildCrew(); buildGrid();
       setHint('Defaults restored.');
     });
-    container.querySelector('.sn-build').addEventListener('click', function () {
-      S.buildOn = !S.buildOn;
-      if (S.office) S.office.setBuildMode(S.buildOn);
-      syncBuildUI();
-      if (!S.buildOn) setHint('Select a crew chip, then click a character to assign. ⏻ toggles an agent\'s shift. Picks persist in this browser.');
-    });
-    var flowBtn = container.querySelector('.sn-flow');
-    if (flowBtn) flowBtn.addEventListener('click', function () {
-      S.flowOn = !S.flowOn;
-      if (S.office) S.office.setWorkflowPreview(S.flowOn);
-      flowBtn.classList.toggle('on', !!S.flowOn);
-      flowBtn.textContent = S.flowOn ? 'flow ✓' : 'flow';
-      if (S.flowOn) setHint('Workflow dry-run: INBOX → ENGINEER builds → TESTER tests → LOOP retries (≤3) → OUTBOX ships. No agent runs, nothing is spent.');
+    /* top-level section buttons: characters / build / presets / flow */
+    container.querySelectorAll('.sn-mode').forEach(function (btn) {
+      btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
     });
     var search = container.querySelector('.sn-search');
     search.value = S.query;
