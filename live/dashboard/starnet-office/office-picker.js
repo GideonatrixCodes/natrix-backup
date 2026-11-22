@@ -376,20 +376,113 @@
         setHint('PRESET ' + name + ' armed — click the deck to stamp it (right-click or Esc cancels).');
       });
     });
+    }
 
     /* viewport controls live in the top bar (zoom cluster) */
 
-    if (st.tool === 'select' && st.selection && st.selection.count) {
-      var srow = document.createElement('div'); srow.className = 'sn-prow'; bar.appendChild(srow);
-      var slab = document.createElement('span'); slab.className = 'sn-plab';
-      slab.textContent = 'selection ×' + st.selection.count;
-      srow.appendChild(slab);
-      mk('⟳ turn', '', 'Turn clockwise · R (Shift+R anticlockwise)', function () { S.office.orientSelection(1); });
-      mk('⟲ anticlockwise', '', 'Turn anticlockwise · Shift+R', function () { S.office.orientSelection(-1); });
-      mk('⇋ flip', '', 'Mirror the selected piece · M', function () { S.office.mirrorSelection(); });
+    /* ---- SELECTION INSPECTOR (StarNet #refit-selection) ---- */
+    var sel = (S.office.selectionDetails ? S.office.selectionDetails() : []);
+    if (sel.length) {
+      var irow = document.createElement('div'); irow.className = 'sn-insp'; bar.appendChild(irow);
+      function mki(row, label, cls, title, fn) {
+        var b = document.createElement('button');
+        b.className = 'sn-pbtn ' + (cls || ''); b.textContent = label; b.title = title || '';
+        b.addEventListener('click', fn); row.appendChild(b); return b;
+      }
+      var ih = document.createElement('div'); ih.className = 'sn-insp-h'; irow.appendChild(ih);
+      var tt = document.createElement('strong'); tt.textContent = sel.length === 1 ? sel[0].label : ('N SELECTED · ' + sel.length);
+      ih.appendChild(tt);
+      mki(ih, '✕', '', 'Deselect · Esc', function () { S.office.clearSelection(); syncBuildUI(); });
+      var meta = document.createElement('div'); meta.className = 'sn-insp-m'; irow.appendChild(meta);
+      if (sel.length === 1) {
+        var s = sel[0], FACE = ['south', 'west', 'north', 'east'];
+        meta.textContent = s.t + ' · ' + s.w + '×' + s.h + ' tiles · facing ' + FACE[s.r & 3] +
+                           (s.m ? ' · flipped' : '') + ' · drag it to move · arrows nudge';
+        var brow = document.createElement('div'); brow.className = 'sn-prow'; irow.appendChild(brow);
+        mki(brow, 'TURN', '', 'Turn clockwise · R', function () { S.office.orientSelection(1); });
+        mki(brow, 'FLIP', '', 'Mirror · M', function () { S.office.mirrorSelection(); });
+        mki(brow, 'DUPLICATE', '', 'Duplicate · Ctrl+D', function () { S.office.duplicateSelection(); syncBuildUI(); });
+        mki(brow, 'COPY', '', 'Copy · Ctrl+C (then COPY tool stamps)', function () { setHint('Copy stored — use COPY (8) to stamp it.'); });
+        mki(brow, 'DELETE', '', 'Delete · Del', function () { S.office.deleteSelection(); syncBuildUI(); });
+        var prow2 = document.createElement('div'); prow2.className = 'sn-prow'; irow.appendChild(prow2);
+        var pl = document.createElement('span'); pl.className = 'sn-plab'; pl.textContent = 'position';
+        prow2.appendChild(pl);
+        var xi = document.createElement('input'); xi.className = 'sn-num'; xi.value = s.x; xi.title = 'X tile';
+        var yi = document.createElement('input'); yi.className = 'sn-num'; yi.value = s.y; yi.title = 'Y tile';
+        prow2.appendChild(xi); prow2.appendChild(yi);
+        mki(prow2, 'APPLY POSITION', '', 'Move the selection to that tile', function () {
+          var r = S.office.moveSelectionTo(xi.value, yi.value);
+          if (!r.ok) setHint(r.reason || 'blocked spot');
+          syncBuildUI();
+        });
+        if (s.workstation) {
+          var wrow = document.createElement('div'); wrow.className = 'sn-prow'; irow.appendChild(wrow);
+          var wl = document.createElement('span'); wl.className = 'sn-plab'; wl.textContent = 'who sits here';
+          wrow.appendChild(wl);
+          mki(wrow, 'NOBODY', '', 'Nobody sits here', function () { S.office.setPropAgent(s.t, s.x, s.y, null); syncBuildUI(); });
+          (S.bots || []).forEach(function (b) {
+            mki(wrow, cap(b.name), s.agentId === b.name ? 'on' : '',
+                'Assign ' + cap(b.name) + ' to this desk', function () {
+                  S.office.setPropAgent(s.t, s.x, s.y, b.name); syncBuildUI();
+                });
+          });
+        }
+      } else {
+        meta.textContent = sel.length + ' selected · Del removes all · arrows nudge (Shift ×5)';
+        var brow2 = document.createElement('div'); brow2.className = 'sn-prow'; irow.appendChild(brow2);
+        mki(brow2, 'DUPLICATE', '', 'Duplicate every selected piece', function () { S.office.duplicateSelection(); syncBuildUI(); });
+        mki(brow2, 'DELETE', '', 'Delete every selected piece', function () { S.office.deleteSelection(); syncBuildUI(); });
+      }
     }
 
-    if (st.tool === 'prop') {
+    /* room / hall panel (Rooms tab) */
+    if (S.tab === 'rooms') {
+      var KIND_LABEL = { hab: 'HAB', bridge: 'BRIDGE', lab: 'LAB', factory: 'FOUNDRY', quarters: 'QUARTERS', storage: 'STORAGE' };
+      var krow = document.createElement('div'); krow.className = 'sn-prow'; bar.appendChild(krow);
+      var klab = document.createElement('span'); klab.className = 'sn-plab'; klab.textContent = 'room ▸ type';
+      krow.appendChild(klab);
+      Object.keys(KIND_LABEL).forEach(function (k) {
+        mk(KIND_LABEL[k], (S.roomKind === k) ? 'on' : '', KIND_LABEL[k] + ' room',
+           function () { S.office.setRoomKind(k); S.roomKind = k; S.office.selectTool('room'); syncBuildUI(); });
+      });
+      var note = document.createElement('div'); note.className = 'sn-note';
+      note.textContent = 'A type is just the deck it starts with — SURFACE (3) re-lays any room later.';
+      bar.appendChild(note);
+      var hrow = document.createElement('div'); hrow.className = 'sn-prow'; bar.appendChild(hrow);
+      var hlab = document.createElement('span'); hlab.className = 'sn-plab'; hlab.textContent = 'hallway ▸ width';
+      hrow.appendChild(hlab);
+      [1, 2, 3].forEach(function (w) {
+        mk(w + (w === 1 ? ' tile' : ' tiles'), (S.hallWidth === w) ? 'on' : '', 'Hallway width',
+           function () { S.office.setHallWidth(w); S.hallWidth = w; S.office.selectTool('hall'); syncBuildUI(); });
+      });
+    }
+
+    /* conveyors tab: hotbar 1–8 machines (the line's parts) */
+    if (S.tab === 'conveyors') {
+      var crow = document.createElement('div'); crow.className = 'sn-prow'; bar.appendChild(crow);
+      var clab = document.createElement('span'); clab.className = 'sn-plab'; clab.textContent = 'machines';
+      crow.appendChild(clab);
+      [['bay', 'BAY', 1], ['intake', 'INBOX', 2], ['outbox', 'OUTBOX', 3], ['splitter', 'SPLITTER', 4],
+       ['merger', 'MERGER', 5], ['joiner', 'JOINER', 6], ['filter', 'FILTER', 7], ['loop', 'LOOP', 8]]
+        .forEach(function (m) {
+          mk(m[1], '', 'key ' + m[2] + ' · place a ' + m[1], function () {
+            S.office.armTool('prop', m[0]); S.tab = 'conveyors'; syncBuildUI();
+            setHint('CONVEYORS · ' + m[1] + ' armed — click clear floor to place it.');
+          });
+        });
+      var cnote = document.createElement('div'); cnote.className = 'sn-note';
+      cnote.textContent = 'Machines link with belts: select a machine and drag onto another to belt them (SELECT tool).';
+      bar.appendChild(cnote);
+    }
+
+    if (S.tab === 'props') {
+      /* search: name / id, like the original's "Search <N> props" */
+      var srow = document.createElement('div'); srow.className = 'sn-prow'; bar.appendChild(srow);
+      var si = document.createElement('input'); si.className = 'sn-search sn-psearch';
+      si.placeholder = 'Search ' + Object.keys(S.catalog || {}).length + ' props · name or category';
+      si.value = S.buildQuery || '';
+      si.addEventListener('input', function () { S.buildQuery = si.value; syncBuildUI(); });
+      srow.appendChild(si);
       /* StarNet's palette shelves: TIER_LABEL (⚙ SYSTEMS / ✦ DECOR), each holding
          CAT_LABEL groups (WORKSTATIONS, STORAGE, LOUNGE, …). */
       var TIER_LABEL = { functional: '⚙ SYSTEMS', cosmetic: '✦ DECOR' };
@@ -398,9 +491,12 @@
         isolation: 'ISOLATION', command: 'COMMAND', screens: 'SCREENS', lab: 'LAB',
         storage: 'STORAGE', comms: 'COMMS', lounge: 'LOUNGE', decor: 'DECOR'
       };
+      var bq = (S.buildQuery || '').toLowerCase();
       var groups = {};
       Object.keys(S.catalog || {}).forEach(function (t) {
         var d = S.catalog[t];
+        if (bq && t.toLowerCase().indexOf(bq) < 0 && (d.cat || '').toLowerCase().indexOf(bq) < 0 &&
+            (d.label || '').toLowerCase().indexOf(bq) < 0) return;
         var k = (d.tier || 'functional') + '|' + (d.cat || 'decor');
         (groups[k] = groups[k] || []).push(t);
       });
@@ -434,9 +530,17 @@
       });
     }
 
-    if (st.tool === 'paint') {
+    if (S.tab === 'surfaces') {
+      if (!S.surfAxis) S.surfAxis = 'deck';
+      var axRow = document.createElement('div'); axRow.className = 'sn-prow'; bar.appendChild(axRow);
+      var axLab = document.createElement('span'); axLab.className = 'sn-plab'; axLab.textContent = 'target';
+      axRow.appendChild(axLab);
+      [['deck', '▧ DECK'], ['wall', '▤ WALLS'], ['shell', '▥ SHELL']].forEach(function (a) {
+        mk(a[1], S.surfAxis === a[0] ? 'on' : '', 'Re-lay the ' + a[0],
+           function () { S.surfAxis = a[0]; S.office.setPaint(a[0], null, null); syncBuildUI(); });
+      });
       var row = document.createElement('div'); row.className = 'sn-prow'; bar.appendChild(row);
-      var lab = document.createElement('span'); lab.className = 'sn-plab'; lab.textContent = 'deck';
+      var lab = document.createElement('span'); lab.className = 'sn-plab'; lab.textContent = S.surfAxis;
       row.appendChild(lab);
       Object.keys(S.office.floorStyles || {}).forEach(function (k) {
         var s = document.createElement('button'); s.className = 'sn-swatch' + (st.paint.style === k ? ' sel' : '');
