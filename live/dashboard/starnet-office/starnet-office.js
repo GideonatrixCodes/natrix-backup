@@ -341,10 +341,11 @@
     function tileFromWorld(wx,wy){
       return { tx:Math.floor((wx-geo.ox)/TILE), ty:Math.floor((wy-geo.oy)/TILE) };
     }
-    function placeProp(type, tx, ty){
+    function placeProp(type, tx, ty, noUndo){
       var def=propsById[type]; if(!def) return {ok:false, reason:'unknown prop'};
       var p={t:type, x:tx, y:ty, w:def.w, h:def.h};
       if(!propValid(p)) return {ok:false, reason:'blocked spot'};
+      if(!noUndo) pushUndo('place '+type);   // snapshot pre-placement state
       p._id='p'+(level.props.length);
       level.props.push(p);
       layoutDirty=true;
@@ -364,6 +365,7 @@
       });
       if(!hit) return {ok:false, reason:'nothing there'};
       var i=level.props.indexOf(hit); if(i<0) return {ok:false, reason:'gone'};
+      pushUndo('remove '+hit.t);
       level.props.splice(i,1);
       level.props.forEach(function(p,j){ p._id='p'+j; });
       layoutDirty=true;
@@ -1554,7 +1556,7 @@
         if(dupeHand.kind==='prop'){
           var d=propsById[dupeHand.t]; if(!d) return;
           pushUndo('copy '+dupeHand.t);
-          var r=placeProp(dupeHand.t, t.tx, t.ty);
+          var r=placeProp(dupeHand.t, t.tx, t.ty, true);
           build.flash={ok:r.ok, at:nowMs(), rect:{x:t.tx,y:t.ty,w:d.w,h:d.h}};
           if(!r.ok){ if(undoStack.length) undoStack.pop();
                      if(opts.onHistoryChange) opts.onHistoryChange(historyState()); }
