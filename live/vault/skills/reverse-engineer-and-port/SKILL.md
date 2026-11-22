@@ -286,7 +286,24 @@ server before the team accepts any claim of done.
   Place with a constraint pass - every footprint inside one room, no two solid
   props overlapping, spawns clear - and re-run a flood-fill connectivity check
   after EACH placement; one dropped prop can make the whole map unwalkable.
-  Recipe: `references/starnet-office-port.md`.
+  Worse, a level that ALREADY fails that check (a big machine group parked over
+  a spawn tile, a sealed corridor) makes the same validator reject EVERY later
+  placement - building reads as completely dead, not as one bad prop. When
+  adding a GROUP of large props, do not click them in and debug live: solve the
+  arrangement OFFLINE first (dump the renderer's authoritative floor/prop state,
+  search candidate footprints for one with no overlaps, no covered spawns and
+  post-placement spawn-connectivity, compute belt paths by BFS over
+  floor-minus-footprints), write the level once, then reload and re-run the
+  checker. Recipe: `references/starnet-office-port.md`.
+- A sprite set drives the BODY, not just the portrait: a sheet that ships only
+  `rot_*` frames (no `walk`, and no `sit`/`type`) slides frozen mid-stride, and
+  if perching is allowed it then stands ON its chair in a T-pose. Check the
+  character's asset folder/track list BEFORE assigning it to a live body, and
+  treat `walk` frame count > 1 plus (`sit` or `type`) as the animated-skin test;
+  refuse the assignment in the UI with the reason, self-heal any saved pick that
+  fails it, and never promise "full animations" from a single-frame sheet.
+  Mirroring the source's own lenient pose fallback is correct for the RENDERER
+  and still wrong for a roster - keep the two decisions separate.
 - A replacement viewport does not survive a new tab:
   `Emulation.setDeviceMetricsOverride` applies to the CURRENT tab and is reset
   by `new_tab`. Set it AFTER opening the tab, then navigate, and re-apply it in

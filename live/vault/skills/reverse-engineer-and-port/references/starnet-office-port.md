@@ -291,9 +291,20 @@ class-level rules, not a substitute for a live probe.
   `office` in a later eval, but NOT as `window.office` — `window.office &&
   office.cam` throws when it is null. Poll the bare identifier.
 - Picker badges are derived, never painted: READY only after the card image's
-  `onload`, ON DUTY only when assigned. Shift defaults seed `industrial_*`
-  skins where a character has one; card height keys off roster `scale` but
+  `onload`, ON DUTY only when assigned. Card height keys off roster `scale` but
   stays bounded (~56-64px) so the grid stays uniform.
+- Skin assignment is GATED on animation data. A sheet shipping only `rot_south`
+  (the `industrial_*` sets, `minionchar`) has no `walk`/`sit`/`type` frames: the
+  body slides frozen mid-stride and perches standing on its chair - the user
+  reads it as "walking animations don't work / floating T-pose". The picker
+  therefore tests `Object.keys(tracks.walk).length > 1 && (sit || type)` before
+  assigning, REFUSES a static pick with that explanation, self-heals saved
+  assignments once the roster is known (roster arrives AFTER `load()`, so the
+  repair runs in the `initOffice(...).then(...)` handler, not at load), and
+  `DEFAULT_ASSIGN` names only animated sets. The RENDERER still mirrors the
+  source's lenient fallback (a rotations-only sheet sits/stands on its rot
+  pose) - that is correct for the renderer and must not be used to justify
+  assigning such a skin to a crew body.
 
 ## Level / prop expansion (level.json)
 - Schema: `level.props[] = {t, x, y, w, h, room}` in TILES (`TILE = 12`);
@@ -459,6 +470,17 @@ class-level rules, not a substitute for a live probe.
   and restoring them; passing a cloned rect makes the prop overlap itself and the
   turn always fails as 'blocked spot'. Guard `ev.target` against INPUT/TEXTAREA so
   the picker's search box keeps its keys.
+- Build-mode UI verbs beyond the tool row (user expectation: "like the original
+  one"): a PRESETS strip (DESK / DESK PAIR / CONSOLE ROW / WORKSHOP / STUDIO /
+  FLOW LINE) where arming a kit then CLICKING THE DECK stamps every piece at once
+  (`presetStamp(name,tx,ty)` validates all pieces BEFORE committing, one
+  `pushUndo('preset '+name)`, `setAgents(agents)` re-seats); a VIEW strip
+  (− / + / ⤢ reset) calling `zoomBy(f)` / `zoomReset()` because wheel-zoom is
+  undiscoverable; and a selection card (turn / anticlockwise / flip buttons that
+  call `orientSelection(±1)` / `mirrorSelection()`) shown whenever the SELECT tool
+  has a non-empty `selProps`. Mirror is DATA (`m:1`) and MUST be honoured by the
+  draw path too - `drawProp` flips about the prop's own centre line when `p.m`,
+  otherwise the button appears to do nothing.
 - SURFACE click: room rim tile → `wallStyle`/`wallMat`, interior →
   `floorStyle`/`floorMat`; drag paints per-tile `room.floorPaint[...]`, which
   `bake()` draws as a flat swatch + hairline cell edge.
@@ -513,14 +535,28 @@ not a job engine. No agent moves, no task row changes, nothing is spent.
   outbox, filter/merger/splitter/joiner/loop, comms_dish, gigs_servercart,
   war_intelcab all exist there) and flag the entry `market:true` so
   `/office/market` serves it.
-- Shipped layout (LAB / r4): INBOX@(22,18), ENGINEER bay@(25,18), TESTER
-  bay@(28,18), LOOP@(31,18), OUTBOX@(24,14); belts feed→build→verify along the
-  machine row, `retry` loops south around y21 back to the engineer, `ship` runs
-  north from the tester into the outbox. Place machines on free patches INSIDE a
-  room rect (a script asserting every footprint tile + every belt point is
-  unoccupied beats hand-picking coordinates), and route belts with a tile BFS
-  over floor-minus-footprints so the path never crosses a machine or a solid
-  prop; then assert belt tiles are disjoint from machine footprints.
+- Shipped layout (LOUNGE / r3): INBOX@(1,16), ENGINEER bay@(4,15), TESTER
+  bay@(7,15), LOOP@(10,15), OUTBOX@(11,16); belts `feed`/`build`/`verify` hop
+  along the machine row, `retry` runs a longer loop back to the engineer, `ship`
+  reaches the outbox directly. Place machines on free patches INSIDE a room rect
+  (a script asserting every footprint tile + every belt point is unoccupied beats
+  hand-picking coordinates), and route belts with a tile BFS over
+  floor-minus-footprints so the path never crosses a machine or a solid prop;
+  then assert belt tiles are disjoint from machine footprints.
+- GROUP PLACEMENT MUST BE SOLVED OFFLINE, and spawns are the usual culprit: a
+  first attempt at this line put the ENGINEER bay over spawn (25,19) in the LAB,
+  which sealed that spawn - and because `propValid` refuses any placement that
+  leaves the deck disconnected, EVERY later place/move in build mode was refused
+  ('blocked spot' everywhere). The symptom reads as 'build mode is broken', not
+  as 'one bad prop'. Recipe that works: dump the renderer's authoritative state
+  (`Object.keys(office.geo.floor)`, `level.props`, `level.spawns`) into a JSON
+  file, run a python solver over that file (candidate footprints from
+  floor-minus-existing-props, reject anything covering a spawn, flood-fill all
+  spawns after adding the group, BFS each belt between machine-adjacent free
+  tiles), then write level.json ONCE and reload. Note `loadPropOverrides()`
+  renumbers `_id='p'+i` on load - identify workflow props by `t`/`label`, never
+  by `_id`. Also give placed desks explicit `w/h` or occupancy maths reads them
+  as 1-tile.
 - Renderer law (in `starnet-office.js`): `drawBelts` (dark plate + crawling
   direction dashes keyed off the frame clock), `drawWorkflowRoles` (permanent
   role plate under each machine), and `wfTick(now)` — a script built lazily as
