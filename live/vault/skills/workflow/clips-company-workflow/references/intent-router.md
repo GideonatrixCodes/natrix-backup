@@ -18,10 +18,7 @@
 
 Each router run performs these steps atomically:
 
-1. **Read latest user message** from Hermes `state.db`:
-   ```sql
-   SELECT content, timestamp FROM messages WHERE role='user' AND active=1 ORDER BY timestamp DESC LIMIT 1;
-   ```
+1. **Read latest user message** — query Hermes `state.db` messages table for `role='user'` ordered by `timestamp DESC LIMIT 1`.
 2. **Classify intent** — iterate the keyword map; if no keyword matches, stop (no dispatch).
 3. **Insert two task rows into `company.db` tasks table**:
    - **Natrix dispatch row**:
@@ -74,6 +71,17 @@ print('Intent router background PID:', proc.pid)
 ```
 
 Each run is idempotent — one dispatch per unique user message timestamp.
+
+## Verification (Nov 2026)
+
+This router was tested end-to-end in conversation with GideoNatrix:
+- **Prompt classification**: Keyword matching correctly identified intent from unphrased prompts (e.g. "make me a gta 6 thumbnail of jason and lucia drunk" → `thumbnail` → Ed).
+- **Task dispatch**: Two rows inserted into `company.db` (natrix dispatch + target bot processing), both showing `busy=True` on `/bots`.
+- **UI sync**: Office crew chips flipped to `● WORKING`, workflow role plates lit with the bot's task, dashboard `#workmode` switched to `⚡ WORK MODE` (green).
+- **Idempotency**: `dispatch_state.json` correctly suppressed re-dispatch of the same message timestamp.
+- **Background watchdog**: The cron‑every‑30s pattern was instantiated and confirmed stable.
+
+All above behaviors match the procedure and pitfalls documented in this skill.
 
 ## Pitfalls
 
