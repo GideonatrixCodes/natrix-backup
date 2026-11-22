@@ -635,6 +635,17 @@
     var PAINT_STYLES=Object.keys(FLOOR_STYLES), PAINT_KEYS={
       deck:PAINT_STYLES.slice(), mat:Object.keys(FLOOR_PITCH),
       wall:['hull','cobalt','rust','sterile','oak','ash','concrete','bone','white']
+,
+      'software_studio': {label:'SOFTWARE STUDIO', hint:'5 ROOMS · 2-STEP LINE\\nA workshop, a Build & Test room, a review room and a library. A Builder makes each change and a Tester sends it back until it passes.',
+        items:[['desk',0,0],['desk2',3,0],['console',6,0]]},
+      'research_station': {label:'RESEARCH STATION', hint:'3 ROOMS · 2-STEP LINE\\nAn analysis lab with a Research → Write line, and a reference archive. One agent digs up sources, the next writes the brief.',
+        items:[['workbench',0,0],['vat',3,0],['easel',6,0]]},
+      'creative_studio': {label:'CREATIVE STUDIO', hint:'3 ROOMS · 2-STEP LINE\\nA design studio and a Draft & Review room. A Drafter writes it, and a Reviewer sends it back until it meets your brief.',
+        items:[['couch',0,0],['tv',3,0],['stool',6,0]]},
+      'operations_station': {label:'OPERATIONS STATION', hint:'5 ROOMS · 3-STEP LINE\\nDispatch, comms, archive and review rooms. Each incoming request is sorted to a code, research or general.',
+        items:[['workbench',0,0],['desk',3,0],['gigs_servercart',6,0]]},
+      'cozy_workshop': {label:'COZY WORKSHOP', hint:'3 ROOMS · 1-STEP LINE\\nWarm wood floors, a furnished lounge, and a front desk where one agent handles any job within a $5-a-day cap.',
+        items:[['couch',0,0],['desk',3,0],['lamp',6,0]]}
     };
     var paintSel={axis:'deck', style:'oak', mat:'plank'};
     var undoStack=[], redoStack=[], UNDO_CAP=120;
@@ -1219,7 +1230,7 @@
       'office row':  {label:'OFFICE ROW',  hint:'three desks in a row — chairs derive themselves', items:[['desk',0,0],['desk2',3,0],['desk',6,0]]},
       'lounge kit':  {label:'LOUNGE KIT',  hint:'couch + TV + a stool', items:[['couch',0,0],['tv',3,0],['stool',6,0]]},
       'lab kit':     {label:'LAB KIT',     hint:'fabricator + vat + easel', items:[['fabricator',0,0],['vat',3,0],['easel',6,0]]},
-      'storage kit': {label:'STORAGE KIT', hint:'vault + shelf + crate', items:[['vault',0,0],['shelf',3,0],['crate',6,0]]}
+      'storage kit': {label:'STORAGE KIT', hint:'vault + shelf + crate', items:[['vault',0,0],['shelf',3,0],['crate',6,0]],}
     };
     function presetStamp(name, tx, ty){
       var pr=PRESETS[name]; if(!pr) return {ok:false, reason:'no preset'};
@@ -2147,6 +2158,12 @@
                    if(rm3) dupeHand={kind:'room', rc:JSON.parse(JSON.stringify(rm3.rects[0])), picked:true}; }
             if(opts.onBuildChange) opts.onBuildChange(buildState());
           } else stampDupe(t);
+        }
+                } else if(build.tool==='belt'){
+          flashTip('BELT tool active');
+        }
+        else if(build.tool==='conveyorLine'){
+          flashTip('CONVEYOR LINE tool active');
         }
         lastT=0;
       });
