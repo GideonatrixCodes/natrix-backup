@@ -22,7 +22,7 @@ hermes:
 - **Watchdog:** `tools/natrix_backup_sync.py`, hidden via `pythonw`, lock port **8772**, checks every 60 s, pushes at most one commit per 120 s. Launched by `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\NatrixBackup.vbs`.
 - **Log:** `C:\Users\GideoNatrix\natrix-backup\backup_sync.log`.
 - **Google Drive** is a separate watchdog (`jarvis-network/drive_backup_watchdog.py`, port 8771) — see the `google-drive-backup` skill. The two do not overlap: Drive gets the raw trees, GitHub gets the curated mirror. Drive also mirrors the Hermes profile itself (`gdrive:JarvisBackup/hermes`, 45 s cadence) with the same secret/cache/runtime excludes; videos are still never uploaded.
-- **Second machine — the laptop:** `192.168.0.7`, driven from this PC over Remote Desktop. It is a clean Windows box: RDP open, no Hermes, no SSH, no `hermes serve`. Hosting the agent there starts with installing Hermes and restoring from this repo; enabling OpenSSH Server is what lets the Desktop app register it as an SSH connection.
+- **Second machine — the laptop:** `192.168.0.7`, driven from this PC over Remote Desktop. It is a clean Windows box: RDP open, no Hermes, no SSH, no `hermes serve`. Hosting the agent there starts with installing Hermes and restoring from this repo; enabling OpenSSH Server is what lets the Desktop app register it as an SSH connection. Install with `& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive -Channel main`. Driving that box is its own playbook — see `references/remote-host-provisioning.md`.
 
 ## Always-on rules
 - **Videos are never backed up.** No `.mp4/.mkv/.webm/.mov/.avi/.m4v/.ts` anywhere; `Clips/` is copied metadata-only (`*.json`, `*.md`, `*.txt`), never `Clips/full vods/`.
@@ -61,6 +61,17 @@ python C:/Users/GideoNatrix/natrix-backup/tools/natrix_backup_sync.py   # or wai
 4. Re-enter keys per `SECRETS.md`, then `hermes auth login` / `hermes model`.
 5. Install `restore\start_sync.vbs` into the Startup folder; verify `hermes doctor`.
 
+## Procedure — provision a second host over Remote Desktop
+Full playbook in `references/remote-host-provisioning.md`: recon, the RDP input ladder, command packaging, effect-based verification.
+
+1. Port-scan the target; identify hostname, account, OS, and whether Hermes already runs.
+2. Install Hermes (one-liner above), then restore from this repo.
+3. `hermes serve`, then register the box in the Desktop app here as an SSH or Remote-gateway connection.
+
+**Do not build a remote install on synthetic keyboard input into an RDP session.** Probe the channel with a single keystroke first — mouse clicks land, keyboard does not reliably. If the probe fails, stop retrying and hand the user short commands to type; their own keyboard through RDP works, and UAC prompts need their credentials (never handle a password).
+
+**Verify remote state by effect, not by reading the screen.** Port probes from this PC and a local call-back HTTP listener beat reading remote pixels.
+
 ## Pitfalls
 - **GCM hangs without a tty.** `git credential fill` blocks on `/dev/tty` and never returns. Always use `git -c credential.helper= -c credential.helper="manager --no-ui" credential fill`. The repo sets `credential.helper "manager --no-ui"` locally for the same reason — keep it.
 - `git push` from the watchdog must not prompt: `GIT_TERMINAL_PROMPT=0` is set in `git_run()`.
@@ -68,6 +79,7 @@ python C:/Users/GideoNatrix/natrix-backup/tools/natrix_backup_sync.py   # or wai
 - **`changes mirrored (N), push coalesced` is not a failure.** Inside `MIN_PUSH_GAP` the watchdog mirrors files but defers commit+push to a later cycle; the line means *deferred*, not *unsynced*. Wait for a `pushed:` line before reporting status.
 - mtime-only edits produce no git change — `commit_and_push()` re-checks `git status --porcelain` after `git add`, so it logs `clean` instead of failing.
 - **A watchdog's `git` calls fail with `WinError 5: Access is denied`.** The Hermes-bundled python resolves `git` to the WindowsApps execution alias, which `CreateProcess` refuses — `git_exe()` in the sync script pins `C:\Program Files\Git\cmd\git.exe` and rejects any `WindowsApps` candidate. See the `hermes-agent` skill's Windows-quirks reference.
+- **Multi-line paste into a remote console mangles quotes** and leaves a `>>` continuation prompt (clear it with Ctrl+C). Package a remote script as one quote-free line — `$b=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([IO.File]::ReadAllText($f))); Set-Clipboard -Value "powershell -EncodedCommand $b"` — and verify the round-trip locally before handing it over.
 - MSYS mangles `//`-style flags on native Windows binaries (`taskkill //PID`, `tasklist //FI`) — kill via `python -c` with `subprocess.run(["taskkill","/F","/PID",pid])`, and run `tasklist` unfiltered then grep.
 - The mirror is a **mirror**: deleting a live file deletes it from `live/`. Never point `LIVE` at a directory you can't afford to lose.
 - **Bare `git` from bash can hang on credentials and fake an empty remote.** The Hermes-bundled `git` earlier on PATH resolves a credential helper that blocks, so `git ls-remote origin HEAD` times out and looks like nothing was pushed. Pin `C:/Program Files/Git/cmd/git.exe` for ad-hoc verification, or put that directory first on PATH.
