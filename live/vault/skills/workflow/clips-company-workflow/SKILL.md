@@ -36,7 +36,7 @@ When a user types a prompt in the Hermes chat, the intent router watches the Her
    - `research / news / campaign` → Edd (Researcher) — research candidates for clips
    - `post / upload / publish / youtube / tiktok / shorts` → Didi (Poster) — schedules platform posting
    - `security / audit` → Friday (Security) — runs security audit cadence
-3. **Dispatch tasks** — insert two rows into `company.db` tasks table:
+   - **If no keyword matches**, set `intent_key="direct"` and `bot_name="natrix"` (the router still dispatches a natrix task so the office UI shows Natrix working while the user is prompting); then proceed to step 3.
    - `natrix` dispatch: `kind='dispatch'`, `payload={"to": "<bot_name>", "job": "<intent_key>", "from": "intent_router"}`
    - Target bot `processing`: `kind='processing'`, `status='processing'`, `payload={"target": "<intent_key>", "by": "natrix"}`
 4. **Idempotency** — store the last-routed message timestamp per intent in `dispatch_state.json`. Skip re-dispatch if the same message timestamp is already routed.
