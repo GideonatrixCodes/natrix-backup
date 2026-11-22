@@ -165,6 +165,11 @@ server before the team accepts any claim of done.
 - `capture_screenshot()` reuses ONE tmp path, so consecutive captures silently
   overwrite the file you meant to keep. Copy each capture to a scratch dir as
   soon as you take it when you need more than one, and vision-check the copy.
+- A FULL-PAGE screenshot of a dense dashboard is too small for a vision pass:
+  tiny control labels get truncated or invented and a scrolling thumbnail strip
+  is reported as missing. Crop the exact element rect (`getBoundingClientRect`),
+  upscale ~2x with LANCZOS, and vision-check the CROP; use the full frame only
+  to confirm overall composition.
 - Lazy-loading a long grid: set `data-src` (not `src`) and let an
   IntersectionObserver (`root` = the scroll container, `rootMargin` ~240px) set
   `src` when a card nears the viewport, with a no-IO fallback. Verify by
@@ -225,7 +230,9 @@ server before the team accepts any claim of done.
   removals the same save function, and read the older key only as a migration
   path. Guard the stored layout with a signature of the shipped source data so
   an edit to that source invalidates the override instead of replaying stale
-  coordinates.
+  coordinates - and include EVERY editable field in that signature (props +
+  rooms + order + surfaces/paint); a signature over props alone lets an edited
+  source file replay stale room geometry.
 - When the vision backend is rate-limited, do not stall and do not fall back to
   prose: verify placement NUMERICALLY. Composite the exact draw rules offline
   (prop bottom-aligned at `(p.y+p.h)*TILE`, body feet at the anchor, furniture
@@ -242,6 +249,26 @@ server before the team accepts any claim of done.
   `foo is not defined` at MOUNT - long after `node --check` passed. Hoist any
   helper the module's public surface references, and treat a green syntax check
   as "parses", never as "mounts": the live page is the only proof.
+- Undo/redo stacks must hold the SAME record shape. Storing `{label, doc}` in
+  one stack and a bare snapshot in the other makes the cross-restore read a
+  field off `undefined` and crash the page the instant the user hits redo.
+  Snapshot BEFORE mutating (never after), and pop your OWN no-op entry when a
+  drag/nudge is refused - otherwise history fills with entries that restore the
+  state the user is already looking at.
+- A control strip injected into an existing dashboard pane gets CLIPPED before
+  it wraps. Flex/grid children default to `min-width:auto`, so a wrapping
+  toolbar sizes itself to MIN-CONTENT (a row of buttons easily reaches thousands
+  of px) and the host panel's `overflow:hidden` hides everything past the first
+  few controls - while the element's own `getBoundingClientRect()` cheerfully
+  reports that huge width, so measuring the box does NOT catch it. Set
+  `min-width:0` on the injected container AND on any scroll strip inside it
+  (`flex:1 1 auto; min-width:0`), then verify by counting VISIBLE controls.
+- Drag-to-size controls must update their CURRENT point in the move handler.
+  Capturing only the start point on pointerdown (or never writing
+  `drag.b = tile` in move) collapses every drag to a 1-tile stamp that still
+  passes a "something got created" smoke test. Verify with a TWO-POINT
+  synthetic drag and assert the resulting rect/dimensions, not merely that a
+  new object appeared.
 - A canvas click-to-action must be separated from a drag: record the down
   point, set a `moved` flag past ~5px, fire the action on `pointerup` only when
   `!moved`, and never on `pointercancel`. Compute the target's screen coords
@@ -274,5 +301,5 @@ server before the team accepts any claim of done.
 - `references/dashboard-embed-electron.md` — embedding a real Electron app's
   renderer inside the dashboard: engine CORS allowlist, serving the built
   `out/renderer`, iframe wiring, and the `/launch` desktop-app spawn endpoint.
-- `references/starnet-office-port.md` — concrete integration map: files, routes, roster.json shape, seat/`sit` anchoring + draw order, build mode (place/remove) + layout persistence, and the unported parity target (faithful BUILD MODE: rooms/hallways/surfaces/undo, equipment-as-capability).
+- `references/starnet-office-port.md` — concrete integration map: files, routes, roster.json shape, seat/`sit` anchoring + draw order, the faithful BUILD MODE toolset (rooms/hallways/surfaces/select/copy/undo) + layout persistence, and the still-unported parity target (equipment-as-capability).
 - `references/service-engine-re.md` — mapping/corroborating an HTTP service or engine (openapi contract, read-only state DB, per-job logs, state-machine trace, editing-surface pass) and extracting a competitor's render contract (crop/caption/layout constants) as data.
