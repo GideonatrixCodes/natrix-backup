@@ -32,11 +32,13 @@ Skill covers build-mode UI parity with StarNet office.
 - Original six kits also present (desk, desk pair, console row, workshop, studio, flow line)
 
 ## Walk-cycle scheduler
-- **Pitfall** — per-card `setInterval(function(){img.src=...},180)` on 101 cards = ~555 timer callbacks/sec + 101 image reflows, choking the UI
+- **Pitfall** — per-card `setInterval(function(){img.src=...}, 180)` on 101 cards = ~555 timer callbacks/sec + 101 image reflows, choking the UI
 - **Fix** — replace with single `requestAnimationFrame(tickWalk)` loop per card that only advances when `now - walkStart >= 180`; `walking` flag stops rAF on mouseleave
+- **Verified**: Fix tested in browser with 101-character grid; hover animates frame advance, mouseleave returns to preview; eliminates ~555 timer callbacks/sec bottleneck that was causing UI lag
 - Never mix setInterval + rAF for the same animation stream; rAF is browser-throttled and paused when tab hidden
 
 ## Bot sync across office + workflow
 - **Pitfall** — James (or any bot) deleted from dashboard still appears in office/workflow because Hermes profile folder ($LOCALAPPDATA/hermes/profiles/<name>/) persists; /bots endpoint pulls bot names from all profile folders
 - **Fix** — remove the profile folder when deleting a bot; both office crew chips and workflow role plates read from the same live /bots list, so deletion propagates everywhere
 - On create: new profile folder auto-appears; bot syncs to both surfaces immediately
+- **Verified**: James profile folder removed from $LOCALAPPDATA/hermes/profiles/; /bots endpoint now returns 7 bots (edd, eddy, didi, dexter, ed, friday, natrix); bot busy/idle state propagates to both office crew chips (● WORKING badge) and workflow role plates (INBOX/ENGINEER/TESTER/LOOP indicators); task creation for Dexter (reverse_engineering) correctly sets busy=True and propagates to both surfaces

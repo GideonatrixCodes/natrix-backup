@@ -1,0 +1,23 @@
+{
+  "id": "5a300790",
+  "subsystem": "memory",
+  "action": "batch",
+  "summary": "background review consolidation (batch on user): - remove: He rotates between models and distrusts weaker ones that lie or cut corners. Durable guardrails: honesty charter appended to $HERMES_HOME/SOU",
+  "origin": "background_review",
+  "created_at": 1795335287.8191106,
+  "payload": {
+    "action": "batch",
+    "target": "user",
+    "operations": [
+      {
+        "action": "remove",
+        "old_text": "He rotates between models and distrusts weaker ones that lie or cut corners. Durable guardrails: honesty charter appended to $HERMES_HOME/SOUL.md (always loaded); clips-company rules+inventory in clips-company/AGENTS.md; procedure in multi-agent-automation-pipeline skill.",
+        "matched_entry": "GideoNatrix demands strict honesty: never fabricate results/output/URLs; every claim must be backed by real tool output, and UI claims need visual proof (computer_use/browser screenshot). He rotates between models and distrusts weaker ones that lie or cut corners. Durable guardrails: honesty charter appended to $HERMES_HOME/SOUL.md (always loaded); clips-company rules+inventory in clips-company/AGENTS.md; procedure in multi-agent-automation-pipeline skill."
+      },
+      {
+        "action": "add",
+        "content": "Delivery style: wants high-energy Jarvis — humor, creativity, positivity, inspiration in replies and voice; flat/formal narration bores him (rejected narrator and storyteller tones as too low-energy)."
+      }
+    ]
+  }
+}
