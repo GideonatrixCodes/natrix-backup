@@ -23,7 +23,9 @@ sidebar profile rail, or Cmd/Ctrl+K → "Gateways"). **Test** probes both the HT
 WebSocket legs — a pass means chat really works, not just that the host pinged.
 
 ## Host prep — Windows: get a shell before anything else
-Driving an RDP session with GUI automation is unreliable (see the `computer-use` skill), so make
+Driving an RDP session with GUI automation is unreliable (mouse clicks land, synthetic
+keyboard input does not reliably reach the remote console — see
+`references/remote-host-provisioning.md` in the `natrix-os-backup` skill), so make
 the host reachable by SSH first. In an **Administrator PowerShell** on the host, install the
 OpenSSH Server optional capability, start it, and open its firewall port:
 
@@ -62,6 +64,9 @@ backup repo over `scp`/`sftp` instead of driving the GUI.
   audio plays there unless those ports are tunneled too.
 - **Tools act on the host's filesystem.** A remote session's file paths, MCP servers and
   plugins resolve on the host, not the client.
+- **Verify host state by effect, not by reading the screen.** A TCP probe for the port you
+  just opened, or a tiny HTTP listener on the controlling PC that the host fetches, proves a
+  command actually ran — reading remote pixels is unreliable.
 - **The host must be awake.** If it sleeps or shuts down, the client's agent goes with it.
 - **Restoring a host is cheap:** clone the backup repo and run `restore/restore.ps1` (see the
   `natrix-os-backup` skill) — a new machine becomes a working clone.

@@ -48,6 +48,10 @@ Never answer "Hermes can't do that" from memory. Hermes ships far more than this
 # Install (shell installer — bootstraps PM, Python, dependencies, and the launcher)
 curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
 
+# Windows (PowerShell / Windows Terminal) — no admin; installs into the per-user
+# LOCALAPPDATA hermes directory and adds hermes to the user PATH
+& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive -Channel main
+
 # Interactive chat (default surface; set display.interface: tui to launch the Ink TUI instead)
 hermes
 
