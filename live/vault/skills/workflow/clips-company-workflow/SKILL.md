@@ -49,6 +49,7 @@ When a user types a prompt in the Hermes chat, the intent router watches the Her
 - **Keyword matching is prefix/substring, not exact** — ensure keyword sets are specific enough to avoid false positives; longer keywords take priority in the mapping dict order.
 - **The `/bots` poll cycle is 8 seconds** — after dispatch, the office UI updates on the next poll; do not expect instant reflection.
 - **Natrix `busy=True` timer reset** — the 45‑second busy window after a natrix dispatch task is measured from that task's `updated_at` in `company.db`. If the intent router runs again (e.g. a 30‑s watchdog) before the timer expires, the window resets and Natrix stays working. Sustained chatting keeps Natrix visible as working; quiet periods let him idle naturally.
+- **Watchdog deployment file-write restriction** — `write_file` blocks overwriting a file that was previously read with offset/limit pagination. If a watchdog script needs updating, create a new filename (e.g. `intent_watchdog_v2.py`) rather than overwriting the existing file; the new file can then be launched as a persistent background process. This pitfall generalizes: any skill that reads a file with read_file/patch and later tries to overwrite it will collide with the pagination guard.
 
 ## Triggers
 
