@@ -124,7 +124,8 @@
 
     /* ---------- geometry ---------- */
     function buildGeo(){
-      var rooms = level.order.map(function(id){ return level.rooms[id]; });
+      var rooms = level.order.map(function(id){ return level.rooms[id]; })
+                             .filter(function(rm){ return rm && rm.rects; });
       var floor = {}, minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
       rooms.forEach(function(rm){
         rm.rects.forEach(function(rc){
@@ -1533,11 +1534,19 @@
         if(!selProps.length) return false;
         var dx=key==='ArrowLeft'?-step:key==='ArrowRight'?step:0;
         var dy=key==='ArrowUp'?-step:key==='ArrowDown'?step:0;
+        if(!dx&&!dy) return false;
         var orig=selProps.map(function(p){ return {p:p,x:p.x,y:p.y}; });
+        pushUndo('nudge');                             // snapshot pre-nudge state
         selProps.forEach(function(p){ p.x+=dx; p.y+=dy; });
         var bad=selProps.some(function(p){ return !propValid(p); });
-        if(bad){ orig.forEach(function(o){ o.p.x=o.x; o.p.y=o.y; }); rebuildWalk(); return false; }
-        pushUndo('nudge'); saveLayout(); applyLayout(false);
+        if(bad){
+          orig.forEach(function(o){ o.p.x=o.x; o.p.y=o.y; });
+          rebuildWalk(); if(undoStack.length) undoStack.pop();
+          if(opts.onHistoryChange) opts.onHistoryChange(historyState());
+          flashTip('blocked — snapped back');
+          return false;
+        }
+        saveLayout(); applyLayout(false);
         return true;
       }
       function stampDupe(t){
@@ -1570,6 +1579,7 @@
         else if(build.drag) build.stampRect=null;
         if(build.move){
           var dx=t.tx-build.move.a.tx, dy=t.ty-build.move.a.ty;
+          if((dx||dy) && !build.move.pushed){ pushUndo('move'); build.move.pushed=true; }
           build.move.props.forEach(function(m){ m.p.x=m.ox+dx; m.p.y=m.oy+dy; });
           rebuildWalk();
         }
@@ -1590,8 +1600,7 @@
           var hp=hoverPropAt(ev);
           if(hp){
             if(selProps.indexOf(hp)<0) selectProps([hp], ev.shiftKey);
-            pushUndo('move');                       // snapshot pre-drag state
-            build.move={a:{x:t.tx,y:t.ty},
+            build.move={a:{x:t.tx,y:t.ty}, pushed:false,
                         props:selProps.map(function(p){ return {p:p, ox:p.x, oy:p.y}; })};
           } else {
             selBox={x1:t.tx,y1:t.ty,x2:t.tx,y2:t.ty};
@@ -1782,6 +1791,8 @@
                  if(style) paintSel.style=style; if(mat) paintSel.mat=mat;
                  if(opts.onBuildChange) opts.onBuildChange(buildState()); return buildState(); },
                get tools(){ return TOOLS; }, get canUndo(){ return undoStack.length>0; },
+               get floorStyles(){ return FLOOR_STYLES; },
+               get floorMats(){ return Object.keys(FLOOR_PITCH); },
                get catalog(){ return propCatalog ? (propCatalog.props||{}) : {}; },
              /* diagnostics: what would THIS bot's route to its desk resolve to? */
                approachFor:function(id){

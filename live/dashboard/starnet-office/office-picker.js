@@ -275,39 +275,88 @@
     var st = S.office.buildState();
     bar.hidden = false;
     bar.innerHTML = '';
+    var tools = S.office.tools || [];
+    var cur = tools.filter(function (t) { return t.id === st.tool; })[0];
     function mk(label, cls, title, fn) {
       var b = document.createElement('button');
       b.className = 'sn-pbtn ' + cls; b.textContent = label; b.title = title || '';
       b.addEventListener('click', fn); bar.appendChild(b); return b;
     }
-    mk('＋ place', st.tool === 'place' ? 'on' : '', 'Place furniture from the catalog', function () {
-      S.office.armTool('place', S.office.buildState().type || firstCatalogType());
+    /* tool row — StarNet's ids, labels and key numbers */
+    tools.forEach(function (t) {
+      mk(t.label, st.tool === t.id ? 'on' : '', t.verb + '  ·  key ' + t.key, function () {
+        S.office.selectTool(t.id);
+        setHint('BUILD · ' + t.label + ' — ' + t.hint);
+      });
     });
-    mk('✕ remove', st.tool === 'remove' ? 'on' : '', 'Remove a placed prop', function () {
-      S.office.armTool('remove');
-    });
-    var strip = document.createElement('div'); strip.className = 'sn-strip'; bar.appendChild(strip);
-    Object.keys(S.catalog || {}).forEach(function (t) {
-      var d = S.catalog[t];
-      var c = document.createElement('button');
-      c.className = 'sn-pchip' + (st.tool === 'place' && st.type === t ? ' sel' : '');
-      c.title = t + ' · ' + d.w + '×' + d.h + (d.blocks ? ' · solid' : '') +
-                (d.seat ? ' · seat' : '') + (d.work ? ' · workstation' : '');
-      var im = document.createElement('img'); im.src = BASE + '/' + d.png; im.alt = ''; im.loading = 'lazy';
-      var nm = document.createElement('span'); nm.className = 'sn-pnm'; nm.textContent = t;
-      c.appendChild(im); c.appendChild(nm);
-      c.addEventListener('click', function () { S.office.armTool('place', t); });
-      strip.appendChild(c);
-    });
+    mk('↶ undo', st.history.undo ? '' : 'dim', 'Undo · Ctrl+Z', function () { S.office.undo(); });
+    mk('↷ redo', st.history.redo ? '' : 'dim', 'Redo · Ctrl+Shift+Z', function () { S.office.redo(); });
+
+    if (st.tool === 'prop') {
+      var strip = document.createElement('div'); strip.className = 'sn-strip'; bar.appendChild(strip);
+      Object.keys(S.catalog || {}).forEach(function (t) {
+        var d = S.catalog[t];
+        var c = document.createElement('button');
+        c.className = 'sn-pchip' + (st.type === t ? ' sel' : '');
+        c.title = t + ' · ' + d.w + '×' + d.h + (d.blocks ? ' · solid' : '') +
+                  (d.seat ? ' · seat' : '') + (d.work ? ' · workstation' : '');
+        var im = document.createElement('img'); im.src = BASE + '/' + d.png; im.alt = ''; im.loading = 'lazy';
+        var nm = document.createElement('span'); nm.className = 'sn-pnm'; nm.textContent = t;
+        c.appendChild(im); c.appendChild(nm);
+        c.addEventListener('click', function () { S.office.armTool('prop', t); });
+        strip.appendChild(c);
+      });
+    }
+
+    if (st.tool === 'paint') {
+      var row = document.createElement('div'); row.className = 'sn-prow'; bar.appendChild(row);
+      var lab = document.createElement('span'); lab.className = 'sn-plab'; lab.textContent = 'deck';
+      row.appendChild(lab);
+      Object.keys(S.office.floorStyles || {}).forEach(function (k) {
+        var s = document.createElement('button'); s.className = 'sn-swatch' + (st.paint.style === k ? ' sel' : '');
+        s.style.background = S.office.floorStyles[k]; s.title = k;
+        s.addEventListener('click', function () { S.office.setPaint(null, k, null); });
+        row.appendChild(s);
+      });
+      var mrow = document.createElement('div'); mrow.className = 'sn-prow'; bar.appendChild(mrow);
+      var mlab = document.createElement('span'); mlab.className = 'sn-plab'; mlab.textContent = 'material';
+      mrow.appendChild(mlab);
+      (S.office.floorMats || []).forEach(function (m) {
+        var b = document.createElement('button');
+        b.className = 'sn-mini' + (st.paint.mat === m ? ' sel' : '');
+        b.textContent = m; b.title = 'floor material ' + m;
+        b.addEventListener('click', function () { S.office.setPaint(null, null, m); });
+        mrow.appendChild(b);
+      });
+    }
+
+    if (st.tool === 'select' || st.tool === 'reclaim') {
+      var info = document.createElement('span'); info.className = 'sn-pcount';
+      info.textContent = st.selection.count
+        ? st.selection.count + ' selected · Del removes · arrows nudge (Shift ×5)'
+        : 'click a machine to select it · drag a box on empty floor for several';
+      bar.appendChild(info);
+    }
+    if (st.tool === 'dupe') {
+      var dinfo = document.createElement('span'); dinfo.className = 'sn-pcount';
+      dinfo.textContent = st.dupe
+        ? 'copying ' + st.dupe + ' — click stamps one · right-click puts it down'
+        : 'click a prop or a room to pick up a copy';
+      bar.appendChild(dinfo);
+    }
+
     var cnt = document.createElement('span'); cnt.className = 'sn-pcount';
-    cnt.textContent = st.count + ' props placed'; bar.appendChild(cnt);
-    mk('⟲ reset layout', '', 'Discard every placement/move and reload the shipped level', function () {
-      if (!global.confirm('Reset the office layout to the shipped level?')) return;
+    cnt.textContent = st.count + ' props · ' + st.rooms + ' rooms';
+    bar.appendChild(cnt);
+    mk('⟲ reset layout', '', 'Discard every edit and reload the shipped level', function () {
+      if (!global.confirm('Reset the whole office to the shipped level?')) return;
       S.office.resetLayout();
     });
-    setHint(st.tool === 'remove'
-      ? 'BUILD · REMOVE — click a prop to delete it. Right-click or Esc exits build mode.'
-      : 'BUILD — pick a prop, then click the floor to place it (green = ok, red = blocked). Right-click cancels, Esc exits.');
+    if (st.history.last) {
+      var h = document.createElement('span'); h.className = 'sn-pcount dim';
+      h.textContent = 'last: ' + st.history.last; bar.appendChild(h);
+    }
+    setHint('BUILD · ' + (cur ? cur.label + ' — ' + cur.hint : ''));
   }
 
   function assign(cid) {
@@ -418,7 +467,9 @@
       // build mode (station editor): the renderer is the source of truth for
       // which tool/prop is armed — mirror it into the palette.
       onBuildChange: function(){ if (S.buildOn) syncBuildUI(); },
-      onLayoutChange: function(){ if (S.buildOn) syncBuildUI(); }
+      onLayoutChange: function(){ if (S.buildOn) syncBuildUI(); },
+      onHistoryChange: function(){ if (S.buildOn) syncBuildUI(); },
+      onSelectionChange: function(){ if (S.buildOn) syncBuildUI(); }
     }).then(function (o) {
       S.office = o;
       S.roster = o.roster.characters || [];
