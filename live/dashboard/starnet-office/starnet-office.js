@@ -625,9 +625,9 @@
       {id:'prop',    key:'6', label:'PROPS',    verb:'click the deck to place it',
        hint:'pick equipment below, then click the deck to place your selection', cursor:'crosshair'},
       {id:'belt',  key:'7', label:'BELT',       verb:'click a machine, then another to connect with a belt',
-       hint:'click a machine, then another machine to connect them with a belt · shift+drag to lay belt along a path', cursor:'crosshair',}
+       hint:'click a machine, then another machine to connect them with a belt · shift+drag to lay belt along a path', cursor:'crosshair'},
       {id:'dupe',    key:'8', label:'COPY',     verb:'click a prop or room to copy it',
-       hint:'click a prop or room to pick up a copy · every later click stamps one', cursor:'copy',}
+       hint:'click a prop or room to pick up a copy · every later click stamps one', cursor:'copy'},
       {id:'conveyorLine', key:'9', label:'CONVEYOR LINE', verb:'place a conveyor line segment',
        hint:'click to place a conveyor line segment · shift+click to extend the line', cursor:'crosshair'}
         ];
@@ -1220,7 +1220,17 @@
       'office row':  {label:'OFFICE ROW',  hint:'three desks in a row — chairs derive themselves', items:[['desk',0,0],['desk2',3,0],['desk',6,0]]},
       'lounge kit':  {label:'LOUNGE KIT',  hint:'couch + TV + a stool', items:[['couch',0,0],['tv',3,0],['stool',6,0]]},
       'lab kit':     {label:'LAB KIT',     hint:'fabricator + vat + easel', items:[['fabricator',0,0],['vat',3,0],['easel',6,0]]},
-      'storage kit': {label:'STORAGE KIT', hint:'vault + shelf + crate', items:[['vault',0,0],['shelf',3,0],['crate',6,0]],}
+      'storage kit': {label:'STORAGE KIT', hint:'vault + shelf + crate', items:[['vault',0,0],['shelf',3,0],['crate',6,0]],},
+      'software_studio': {label:'SOFTWARE STUDIO', hint:'5 ROOMS \u00b7 2-STEP LINE\nA workshop, a Build & Test room, a review room and a library. A Builder makes each change and a Tester sends it back until it passes.',
+        items:[['desk',0,0],['desk2',3,0],['console',6,0]]},
+      'research_station': {label:'RESEARCH STATION', hint:'3 ROOMS \u00b7 2-STEP LINE\nAn analysis lab with a Research -> Write line, and a reference archive. One agent digs up sources, the next writes the brief.',
+        items:[['workbench',0,0],['vat',3,0],['easel',6,0]]},
+      'creative_studio': {label:'CREATIVE STUDIO', hint:'3 ROOMS \u00b7 2-STEP LINE\nA design studio and a Draft & Review room. A Drafter writes it, and a Reviewer sends it back until it meets your brief.',
+        items:[['couch',0,0],['tv',3,0],['stool',6,0]]},
+      'operations_station': {label:'OPERATIONS STATION', hint:'5 ROOMS \u00b7 3-STEP LINE\nDispatch, comms, archive and review rooms. Each incoming request is sorted to a code, research or general.',
+        items:[['workbench',0,0],['desk',3,0],['gigs_servercart',6,0]]},
+      'cozy_workshop': {label:'COZY WORKSHOP', hint:'3 ROOMS \u00b7 1-STEP LINE\nWarm wood floors, a furnished lounge, and a front desk where one agent handles any job within a $5-a-day cap.',
+        items:[['couch',0,0],['desk',3,0],['lamp',6,0]]}
     };
     function presetStamp(name, tx, ty){
       var pr=PRESETS[name]; if(!pr) return {ok:false, reason:'no preset'};
@@ -2149,7 +2159,7 @@
             if(opts.onBuildChange) opts.onBuildChange(buildState());
           } else stampDupe(t);
         }
-                } else if(build.tool==='belt'){
+        else if(build.tool==='belt'){
           flashTip('BELT tool active');
         }
         else if(build.tool==='conveyorLine'){
