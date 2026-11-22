@@ -6,6 +6,7 @@ Use when a second Windows box (the laptop at `192.168.0.7`) must become a Hermes
 - Port-scan the target: `for p in 22 3389 8642 9119 8765 8767 8768 11435; do timeout 3 bash -c "echo > /dev/tcp/<ip>/$p" 2>/dev/null && echo "OPEN $p" || echo "closed $p"; done`
 - Identify hostname, account, Windows version, whether Hermes or `hermes serve` already runs.
 - A target with only 3389 open needs OpenSSH Server (or a Remote-gateway bind) before it can be driven non-interactively.
+- **Confirm the execution host first.** `hostname`, the LAN IP and the listening-port set say which box your tools run on. A remote Desktop app linked as a *remote-gateway* client mirrors this host's session, so identical chat and terminal content on the remote screen is not evidence the agent runs there — and that link is client -> host, so it never yields shell access to the remote box.
 
 ## 2. The RDP input ladder — verify the channel before you build on it
 1. Mouse clicks into the session land: Start menu, window focus, launching apps all work.
@@ -45,4 +46,4 @@ Official one-liner; no admin needed, installs to `%LOCALAPPDATA%\hermes\` and ad
 ## Pitfalls
 - `hermes serve --insecure` is a no-op; a public bind always requires an auth provider. Prefer loopback + SSH tunnel.
 - `restore/restore.ps1` hardcodes this machine's roots and junctions — adapt before running it elsewhere.
-- `netsh advfirewall firewall add rule` needs elevation; the controlling PC's firewall must allow inbound for a call-back listener.
+- `netsh advfirewall firewall add rule` needs elevation **on whichever box you run it on** — expect a UAC prompt for the user, since the agent's shell is not elevated. The controlling PC's firewall must also allow inbound (domain/private/public are ON by default) before a call-back listener can be reached from the target.

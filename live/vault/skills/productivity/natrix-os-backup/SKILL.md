@@ -22,7 +22,7 @@ hermes:
 - **Watchdog:** `tools/natrix_backup_sync.py`, hidden via `pythonw`, lock port **8772**, checks every 60 s, pushes at most one commit per 120 s. Launched by `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\NatrixBackup.vbs`.
 - **Log:** `C:\Users\GideoNatrix\natrix-backup\backup_sync.log`.
 - **Google Drive** is a separate watchdog (`jarvis-network/drive_backup_watchdog.py`, port 8771) — see the `google-drive-backup` skill. The two do not overlap: Drive gets the raw trees, GitHub gets the curated mirror. Drive also mirrors the Hermes profile itself (`gdrive:JarvisBackup/hermes`, 45 s cadence) with the same secret/cache/runtime excludes; videos are still never uploaded.
-- **Second machine — the laptop:** `192.168.0.7`, driven from this PC over Remote Desktop. It is a clean Windows box: RDP open, no Hermes, no SSH, no `hermes serve`. Hosting the agent there starts with installing Hermes and restoring from this repo; enabling OpenSSH Server is what lets the Desktop app register it as an SSH connection. Install with `& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive -Channel main`. Driving that box is its own playbook — see `references/remote-host-provisioning.md`.
+- **Second machine — the laptop:** `192.168.0.7`, driven from this PC over Remote Desktop. Hermes is installed there but it is **not** this setup — it runs its own fresh profile (no Natrix profiles, skills, plugins or dashboard config) until the repo is restored onto it. OpenSSH Server is not enabled, so the box is RDP-only. Hosting the agent there = install Hermes, restore from this repo, then `hermes serve`. Install one-liner: `& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive -Channel main`. Driving that box is its own playbook — see `references/remote-host-provisioning.md`; the OpenSSH Server recipe lives in the `computer-use` skill's remote-RDP-hosts reference.
 
 ## Always-on rules
 - **Videos are never backed up.** No `.mp4/.mkv/.webm/.mov/.avi/.m4v/.ts` anywhere; `Clips/` is copied metadata-only (`*.json`, `*.md`, `*.txt`), never `Clips/full vods/`.
@@ -31,6 +31,7 @@ hermes:
 - **No file over 40 MB** is mirrored (GitHub rejects >100 MB).
 - Bundled runtimes (`tools/python-*`, `tools/node-*`, `tools/npm-*`), caches, browser profiles, `state.db*` and logs are never mirrored — Hermes re-downloads the runtimes.
 - Never hand-edit `config.yaml`; use `hermes config set`.
+- **Prove which machine your tools actually run on before trusting a topology claim.** `hostname`, the LAN IP and the listening-port set identify the execution host. A remote Desktop app linked as a *remote gateway* mirrors this host's session, so identical chat and terminal content on the remote screen is not evidence the agent runs there — and that link is client -> host, so it never gives this agent shell access to the remote box.
 
 ## Procedure — verify the backup is alive
 1. `tail -5 C:/Users/GideoNatrix/natrix-backup/backup_sync.log` — should end in `pushed: backup <timestamp>`.

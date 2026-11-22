@@ -71,3 +71,18 @@ Remote console text is small and OCR of it is unreliable (a prompt like
 `PS C:\Windows\system32>` gets misread repeatedly). Verify outcomes from the controlling
 machine instead — port probes, files landing, services answering — and never build a
 workflow on transcribing remote console output.
+
+### Looking vs. verifying
+
+For a *look* (what is open, what is missing, which window has focus), capture the RDP
+window itself rather than the whole virtual screen — a windowed session grab is
+low-resolution and unreadable. `scripts/capture_window.ps1` next to this reference uses
+user32 `PrintWindow` to dump the window handle 1:1:
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File <skill_dir>/scripts/capture_window.ps1 `
+  -ProcessName mstsc -Out <path.png>
+```
+
+Read the PNG with vision. This is for looking only — confirmation still comes from
+port probes, files landing and services answering.
