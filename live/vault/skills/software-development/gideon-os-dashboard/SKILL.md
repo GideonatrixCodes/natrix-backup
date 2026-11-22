@@ -19,6 +19,7 @@ Touching `jarvis-network/app.html`, the hub `server.py`, the embedded Clips Kitt
 - Dashboard: `C:\Users\GideoNatrix\jarvis-network\app.html`, served by hub `server.py` on :8768 (static files under HERE).
 - Real Clips Kitty studio build is copied to `C:\Users\GideoNatrix\jarvis-network\studio\` from `clips-studio-src/ui/out/renderer`. RE-COPY after any `npm run build` in ui/.
 - Dashboard Clips tab (`showView('clips')`) opens full-window `#ck-overlay` iframe -> `/studio/index.html`; `↗ desktop app` button calls hub `GET /launch?app=clips` (allowlist; spawns electron.exe detached from ui/node_modules).
+- Topbar (`#title` in app.html) carries a `#refreshbtn` pill (↻ REFRESH) left of the VOICE button; it calls `refreshPage()` (spin animation + `location.reload()`). `showView()` only rewrites the topbar's FIRST text node, so buttons after it survive view switches — keep new topbar controls as siblings after that text node.
 - Sidebar plugin `~/AppData/Local/hermes/desktop-plugins/jarvis-os/plugin.js` registers a single route `/dashboard`; `clips-dashboard-button` plugin was deleted 2026-11-21 per user.
 - Engine :8765 CORS allowlist lives in `clips-studio-src/server/api.py` `create_app()`; hubs :8768/:8766 were added so the studio can call the API cross-origin. `vary: Origin` without ACAO = origin not allowlisted.
 

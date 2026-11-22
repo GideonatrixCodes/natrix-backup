@@ -124,14 +124,16 @@ terminal:
 local_runtime:
   enabled: false
 fallback_providers:
-  - provider: custom
-    model: qwen2.5vl:7b
-    base_url: http://127.0.0.1:11435/v1
-    key_env: AUXILIARY_VISION_API_KEY
-  - provider: nous
-    model: qwen/qwen4-max:free
   - provider: nous
     model: meituan/longcat-2.5:free
+  - provider: nous
+    model: upstage/solar-mini4:free
+  - provider: nous
+    model: stepfun/step-3.7-flash:free
+  - provider: nvidia
+    model: nvidia/nemotron-3.5-lightning-30b-a3b
+  - provider: nvidia
+    model: z-ai/glm-5.3-flash
 auxiliary:
   vision:
     provider: auto
