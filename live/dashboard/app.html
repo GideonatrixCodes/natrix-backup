@@ -1283,8 +1283,15 @@ tickNet();setInterval(tickNet,4000);
 </script>
 <script src="jarvis-brain.js?v=20261120d"></script>
 <script src="jarvis-orb.js?v=20261120b"></script>
-<script src="starnet-office/starnet-office.js?v=20261122l"></script>
-<script src="starnet-office/office-picker.js?v=20261122l"></script>
+<script src="starnet-office/starnet-office.js?v=20261122m"></script>
+<script src="starnet-office/office-picker.js?v=20261122m"></script>
+<script>
+// Warm the complete StarNet Office while Hermes' dashboard is idle. Opening
+// Office still uses its normal full renderer; its assets are already resident.
+(function(){var warm=function(){try{if(window.StarnetOffice)window.StarnetOffice.preload();}catch(e){}};
+ if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:1800});else setTimeout(warm,900);
+})();
+</script>
 <script>
 let oBrain=null,tBrain=null,manualUntil=0;
 const SL={idle:'Idle',listening:'Listening',speaking:'Speaking',working:'Working'};

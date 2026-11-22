@@ -27,14 +27,14 @@
   var S = { office: null, container: null, bots: [], roster: null, catalog: {},
             assignments: {}, active: {}, selected: 'dexter',
             query: '', filter: 'all', collapsed: false, built: false, buildOn: false,
-            flowOn: false, mode: 'characters' };
+            flowOn: false, mode: 'characters', theme: 'natrix' };
 
   function load() {
     try {
       var raw = global.localStorage.getItem(LS_KEY);
       if (raw) { var p = JSON.parse(raw);
         S.assignments = p.assignments || {}; S.active = p.active || {};
-        S.selected = p.selected || 'dexter'; S.collapsed = !!p.collapsed; }
+        S.selected = p.selected || 'dexter'; S.collapsed = !!p.collapsed; S.theme = p.theme || 'natrix'; }
     } catch (e) { /* private mode etc. — fall through to defaults */ }
     Object.keys(DEFAULT_ASSIGN).forEach(function (id) {
       if (!S.assignments[id]) S.assignments[id] = DEFAULT_ASSIGN[id];
@@ -48,12 +48,12 @@
       if (c && !isAnimatedChar(c)) { S.assignments[id] = animatedDefault(id) || S.assignments[id]; repaired = true; }
     });
     if (repaired) try { global.localStorage.setItem(LS_KEY, JSON.stringify({
-      assignments: S.assignments, active: S.active, selected: S.selected, collapsed: S.collapsed })); } catch (e) {}
+      assignments: S.assignments, active: S.active, selected: S.selected, collapsed: S.collapsed, theme: S.theme })); } catch (e) {}
   }
   function save() {
     try { global.localStorage.setItem(LS_KEY, JSON.stringify({
       assignments: S.assignments, active: S.active,
-      selected: S.selected, collapsed: S.collapsed })); } catch (e) {}
+      selected: S.selected, collapsed: S.collapsed, theme: S.theme })); } catch (e) {}
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function agents() {
@@ -129,8 +129,8 @@
       '.sn-pbtn.on{background:#12241c;border-color:#34d399;color:#34d399}',
       '.sn-pcount{font-size:10px;color:#69737f;margin-left:auto}',
       /* LAYOUT PRESETS panel (scrollable card list) */
-      '.sn-presets{flex-basis:100%;min-width:0;max-height:430px;overflow-y:auto;overflow-x:hidden;padding:2px 6px 8px 0;scrollbar-width:thin}',
-      '.sn-presets[hidden]{display:none}',
+      '.sn-presets,.sn-themes{flex-basis:100%;min-width:0;max-height:430px;overflow-y:auto;overflow-x:hidden;padding:2px 6px 8px 0;scrollbar-width:thin}',
+      '.sn-presets[hidden],.sn-themes[hidden]{display:none}',
       '.sn-ps-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#8a94a0;padding:2px 0 6px}',
       '.sn-ps-head strong{font-size:11px;letter-spacing:.12em;color:#5ad0ff}',
       '.sn-ps-bar{display:flex;gap:6px;flex-wrap:wrap}',
@@ -185,7 +185,17 @@
       '.sn-search,.sn-sel,.sn-num{background:#040208 !important;border:1px solid #694ca3 !important;border-radius:0 !important;color:#e8e1ff !important;font-family:inherit !important}',
       '.sn-gh,.sn-tier{color:#9d8bbb !important;border-bottom-color:#30204f !important}.sn-ghc,.sn-cat,.sn-btitle{color:#67e8f9 !important}',
       '.sn-card .nm,.sn-ps-nm,.sn-insp-h{color:#eee9ff !important}.sn-card .rl,.sn-ps-ds,.sn-insp-m{color:#9d8bbb !important}',
-      '.sn-badge.ready,.sn-badge.duty{background:#27204a !important;color:#8be9fd !important;border-radius:0 !important}'
+      '.sn-badge.ready,.sn-badge.duty{background:#27204a !important;color:#8be9fd !important;border-radius:0 !important}',
+      /* Build-catalog previews expand above neighbouring controls instead of
+       * cropping large furniture art inside the small equipment rail. */
+      '.sn-pchip{position:relative;overflow:visible;transition:transform .14s ease,border-color .14s;z-index:1}',
+      '.sn-pchip:hover{transform:scale(1.65);z-index:20;background:#171025 !important;border-color:#67e8f9 !important;box-shadow:0 0 18px rgba(103,232,249,.4)}',
+      '.sn-pchip:hover img{height:52px;max-width:92px}.sn-pchip:hover .sn-pnm{max-width:100px;white-space:normal;color:#e9feff}',
+      /* Theme variables and variants. Natrix is the default; no green is forced. */
+      '.sn-panel[data-theme="natrix"]{--th-bg:#0a0712;--th-panel:#0d0918;--th-edge:#5b3c91;--th-field:#040208;--th-main:#d8c7ff;--th-sub:#9d8bbb;--th-hit:#67e8f9}',
+      '.sn-panel[data-theme="midnight"]{--th-bg:#060b16;--th-panel:#091225;--th-edge:#315b91;--th-field:#02060d;--th-main:#bddcff;--th-sub:#7f9cc4;--th-hit:#60a5fa}',
+      '.sn-panel[data-theme="ember"]{--th-bg:#13070a;--th-panel:#1a0b10;--th-edge:#a34b67;--th-field:#090204;--th-main:#ffd1dc;--th-sub:#c38a9b;--th-hit:#fb7185}',
+      '.sn-panel[data-theme]{background:var(--th-bg)!important;border-color:var(--th-edge)!important}.sn-panel[data-theme] .sn-head{background:linear-gradient(180deg,var(--th-panel),var(--th-bg))!important;border-color:var(--th-edge)!important}.sn-panel[data-theme] .sn-title,.sn-panel[data-theme] .sn-ghc,.sn-panel[data-theme] .sn-cat,.sn-panel[data-theme] .sn-btitle{color:var(--th-main)!important}.sn-panel[data-theme] .sn-status,.sn-panel[data-theme] .sn-count,.sn-panel[data-theme] .sn-hint,.sn-panel[data-theme] .sn-readout,.sn-panel[data-theme] .sn-note,.sn-panel[data-theme] .sn-ps-sub,.sn-panel[data-theme] .sn-gh,.sn-panel[data-theme] .sn-tier,.sn-panel[data-theme] .sn-card .rl,.sn-panel[data-theme] .sn-ps-ds,.sn-panel[data-theme] .sn-insp-m{color:var(--th-sub)!important}.sn-panel[data-theme] .sn-btn,.sn-panel[data-theme] .sn-pbtn,.sn-panel[data-theme] .sn-tab,.sn-panel[data-theme] .sn-mini,.sn-panel[data-theme] .sn-search,.sn-panel[data-theme] .sn-sel,.sn-panel[data-theme] .sn-num{border-color:var(--th-edge)!important}.sn-panel[data-theme] .sn-chip,.sn-panel[data-theme] .sn-card,.sn-panel[data-theme] .sn-ps-card,.sn-panel[data-theme] .sn-insp{background:var(--th-panel)!important;border-color:var(--th-edge)!important}.sn-panel[data-theme] .sn-search,.sn-panel[data-theme] .sn-sel,.sn-panel[data-theme] .sn-num{background:var(--th-field)!important;color:var(--th-main)!important}.sn-panel[data-theme] .sn-btn:hover,.sn-panel[data-theme] .sn-pbtn:hover,.sn-panel[data-theme] .sn-tab:hover,.sn-panel[data-theme] .sn-mini:hover,.sn-panel[data-theme] .sn-chip.sel,.sn-panel[data-theme] .sn-card.duty{border-color:var(--th-hit)!important;box-shadow:0 0 12px color-mix(in srgb,var(--th-hit) 35%,transparent)!important}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -356,6 +366,24 @@
     else if (S.office) S.office.setWorkflowPreview(false);
     applyMode();
   }
+  function setTheme(theme) {
+    S.theme = theme || 'natrix';
+    var panel = S.container && S.container.querySelector('.sn-panel');
+    if (panel) panel.dataset.theme = S.theme;
+    save();
+  }
+  function renderThemes() {
+    var box = S.container.querySelector('.sn-themes'); if (!box) return;
+    box.innerHTML = '<div class="sn-ps-head"><strong>OFFICE THEMES</strong><span class="sn-ps-sub">Choose the station palette. Your choice stays saved here.</span></div>';
+    [{id:'natrix',name:'NATRIX',desc:'Purple cabinet with cyan instrument highlights'},
+     {id:'midnight',name:'MIDNIGHT',desc:'Deep navy station with electric blue controls'},
+     {id:'ember',name:'EMBER',desc:'Dark plum station with rose signal lights'}].forEach(function(t){
+      var card=document.createElement('div'); card.className='sn-ps-card';
+      card.innerHTML='<div class="sn-ps-nm">'+t.name+'</div><div class="sn-ps-ds">'+t.desc+'</div>';
+      var btn=document.createElement('button'); btn.className='sn-pbtn'+(S.theme===t.id?' on':''); btn.textContent=S.theme===t.id?'ACTIVE':'APPLY';
+      btn.addEventListener('click',function(){setTheme(t.id);renderThemes();}); card.appendChild(btn); box.appendChild(card);
+    });
+  }
   function applyMode() {
     var m = S.mode || 'characters';
     var c = S.container;
@@ -364,6 +392,7 @@
     show('.sn-grid', m === 'characters');
     show('.sn-search', m === 'characters');
     show('.sn-sel', m === 'characters');
+    show('.sn-themes', m === 'themes');
     show('.sn-palette', m === 'build');
     show('.sn-presets', m === 'presets');
     if (m !== 'build') { var p = c.querySelector('.sn-palette'); if (p) p.hidden = true; }
@@ -373,9 +402,11 @@
     if (bb) bb.classList.toggle('on', m === 'build');
     if (fb) fb.classList.toggle('on', m === 'flow');
     if (m === 'presets') renderPresets();
+    if (m === 'themes') renderThemes();
     setHint(m === 'characters' ? 'CHARACTERS · pick a crew chip, then a character card. ⏻ toggles a shift.' :
             m === 'build' ? 'BUILD · choose a section tab below the canvas.' :
             m === 'presets' ? 'PRESETS · arm a layout kit, then click the deck to stamp it.' :
+            m === 'themes' ? 'THEMES · choose a saved visual palette for your office.' :
             'FLOW · dry-run: INBOX → ENGINEER → TESTER → LOOP (≤3) → OUTBOX. No agent runs, nothing is spent.');
   }
   function renderPresets() {
@@ -789,7 +820,7 @@
     if (S.office && S.office.destroy) { try { S.office.destroy(); } catch (e) {} }
     S.container = container; S.built = true;
     container.innerHTML =
-      '<div class="sn-panel' + (S.collapsed ? ' sn-collapsed' : '') + '">' +
+      '<div class="sn-panel' + (S.collapsed ? ' sn-collapsed' : '') + '" data-theme="' + S.theme + '">' +
       '  <div class="sn-head"><img class="sn-logo" src="dock/gideonatrix-office.png" alt=""/><span class="sn-title">GideoNatrix Office</span>' +
       '    <span class="sn-status">loading station…</span><span class="sp"></span>' +
       '    <button class="sn-btn sn-reset" title="Restore default crew assignments">reset</button>' +
@@ -797,12 +828,13 @@
       '      <button class="sn-btn sn-mode" data-mode="characters" title="Characters: assign skins to your crew">characters</button>' +
       '      <button class="sn-btn sn-mode" data-mode="build" title="Build mode: place or remove furniture">build</button>' +
       '      <button class="sn-btn sn-mode" data-mode="presets" title="Layout presets: stamp a whole room kit">presets</button>' +
+      '      <button class="sn-btn sn-mode" data-mode="themes" title="Themes: change the office palette">themes</button>' +
       '      <button class="sn-btn sn-mode" data-mode="flow" title="Workflow dry-run: a crate rides the belts (INBOX→ENGINEER→TESTER→LOOP→OUTBOX). No agent runs, nothing is spent.">flow</button>' +
       '    </span>' +
       '    <button class="sn-fold">collapse</button></div>' +
       '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
       '  <div class="sn-crew"></div>' +
-      '  <div class="sn-tools"><div class="sn-palette" hidden></div><div class="sn-presets" hidden></div><input class="sn-search" placeholder="search 101 characters…">' +
+      '  <div class="sn-tools"><div class="sn-palette" hidden></div><div class="sn-presets" hidden></div><div class="sn-themes" hidden></div><input class="sn-search" placeholder="search 101 characters…">' +
       '    <select class="sn-sel"><option value="all">all</option><option value="animated">animated</option><option value="duty">on duty</option></select>' +
       '    <span class="sn-count"></span></div>' +
       '  <div class="sn-grid"></div>' +
@@ -882,5 +914,23 @@
     });
   }
 
-  global.StarnetOffice = { mount: mount, state: S, setMode: setMode, applyMode: applyMode, renderPresets: renderPresets };
+  /* Warm the complete, normal-load asset set when the Hermes dashboard opens.
+   * This keeps the scene's full quality contract while moving its cost before
+   * the user opens Office. It does not create a hidden canvas or animate. */
+  function preload() {
+    if (S._preload) return S._preload;
+    var img = function (src) { return new Promise(function (done) { var i = new Image(); i.onload=i.onerror=function(){done();}; i.src=src; }); };
+    S._preload = Promise.all([fetch(BASE+'/roster.json').then(function(r){return r.json();}),
+      fetch(BASE+'/level.json').then(function(r){return r.json();}),
+      fetch(BASE+'/props.json').then(function(r){return r.json();})]).then(function(all){
+        var roster=all[0], level=all[1], props=all[2].props||{}, urls={}, chosen={};
+        (level.props||[]).forEach(function(p){if(props[p.t]) urls[props[p.t].png]=true;});
+        ['workstation','workstation-compact','remaster/workstation-e','remaster/workstation-n','remaster/workstation-compact-n','remaster/chair-s','remaster/chair-e','remaster/chair-n'].forEach(function(n){urls['assets/furniture/'+n+'.png']=true;});
+        load(); Object.keys(S.assignments).forEach(function(id){chosen[S.assignments[id]]=true;});
+        (roster.characters||[]).forEach(function(c){if(!chosen[c.id])return;Object.keys(c.tracks||{}).forEach(function(t){Object.keys(c.tracks[t]).forEach(function(d){(c.tracks[t][d]||[]).forEach(function(p){urls[p]=true;});});});});
+        return Promise.all(Object.keys(urls).map(function(p){return img(BASE+'/'+p);}));
+      }).catch(function(){ /* Office will perform its ordinary load if warming fails. */ });
+    return S._preload;
+  }
+  global.StarnetOffice = { mount: mount, preload: preload, state: S, setMode: setMode, applyMode: applyMode, renderPresets: renderPresets, renderThemes: renderThemes, setTheme: setTheme };
 })(typeof window !== 'undefined' ? window : this);
