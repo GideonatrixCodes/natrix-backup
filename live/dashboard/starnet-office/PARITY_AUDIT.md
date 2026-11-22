@@ -47,3 +47,33 @@ After that, add social/gaze/needs behaviours, then the more advanced traffic and
 - 2026-11-23: Initial source/target audit. No application source files changed.
 
 - 2026-11-23: Added the original prop interaction metadata (`use.kind`, `use.sit`, `use.approach`) to 13 matching entries in `props.json`. Existing footprint/blocking/build fields were retained. Backup: `props.json.bak-20261123-before-agent-interactions`. This is data preparation only; the renderer does not yet act on these new fields.
+
+## Agent leisure behaviour — implemented 2026-11-23
+- Added a task-preemptible leisure layer inside the Office renderer.
+- Supported use kinds: arcade, jukebox/music, TV, coffee, bookshelf/reading, couch/lounge, and sit-enabled seats.
+- Agents only select objects with a reachable walkable approach tile; navigation uses the existing BFS grid.
+- A prop is claimed while an agent is walking to it or using it, preventing two agents from choosing the same leisure object at once.
+- Agents spend most idle time at their assigned workstation; a portion of idle decisions now select a reachable leisure object instead of immediately returning to the desk.
+- Non-seat activities pause the agent facing the object and display a small activity label. Sit-enabled seats use the existing sit animation and then return the agent to a walkable approach tile.
+- The existing roster refresh preserves active leisure trips and activities. When Hermes marks an agent busy/pending, the leisure target is cleared and the agent routes to its assigned workstation. When the task clears, the work state is released.
+
+## Live browser QA — 2026-11-23
+Tested in isolated temporary Brave tabs against the running Hermes dashboard; test agents existed only in those tabs and did not alter backend agents or persistent data.
+- Dashboard mounted successfully: 101 characters, 7 crew on shift, 6 canvas elements; no JavaScript exceptions were reported.
+- A QA agent found a reachable leisure target and began walking to the TV.
+- A simulated three-second roster refresh preserved its active leisure destination.
+- Setting the QA agent to busy cleared its leisure destination and set `mustWork=true`; the agent began walking to its desk.
+- Clearing the task released `mustWork`.
+- Forced seat test: agent reached a stool, entered the sit pose, then exited to a walkable tile after the activity timer elapsed.
+- Task-preemption test while seated: leisure seat state was cleared immediately and the agent began routing to its workstation.
+- `node --check starnet-office.js` passed after the changes; local dashboard and Office asset routes returned HTTP 200.
+
+## Current limits
+- These are lightweight ambient activities, not full StarNet needs/personality simulation.
+- Arcade, TV, coffee, bookshelf and lounge visits currently use a facing/idle pause with a label; dedicated interaction animations, prop-specific effects, sound and social group behaviour remain future work.
+- Bed/sleep, pool, poker, gym and other specialised prop behaviours are intentionally not enabled yet.
+- No Hermes backend, task database, live roster data, or persistent room layout was modified by the isolated QA tests.
+
+## Change log
+- 2026-11-23: Added leisure selection, approach navigation, per-prop claims, activity labels, seat use/exit, roster-poll continuity and busy-task pre-emption to `starnet-office.js`.
+- Backup before renderer changes: `starnet-office.js.bak-20261123-before-leisure-behaviours`.
