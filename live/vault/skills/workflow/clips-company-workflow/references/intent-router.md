@@ -90,6 +90,7 @@ All above behaviors match the procedure and pitfalls documented in this skill.
 - **Keyword matching is prefix/substring, not exact** — ensure keyword sets are specific enough to avoid false matches; longer keywords take priority in the mapping dict order.
 - **The `/bots` poll cycle is 8 seconds** — after dispatch, the office UI updates on the next poll; do not expect instant reflection.
 - **Empty message or no match → no dispatch** — if the latest user message has no content or no keyword matches, the router silently stops; no tasks are inserted.
+- **Task status `processing` vs `pending`** — dispatching tasks with `status='processing'` only flips the UI `● WORKING` badge; the natrix daemon's `take_task(bot=bot)` queries `WHERE status='pending'`, so `processing` tasks are silently ignored and bots remain idle despite the working badge. Always insert tasks with `status='pending'` for actual execution.
 
 ## Related references
 - `scripts/intent_router.py` — the actual router implementation
