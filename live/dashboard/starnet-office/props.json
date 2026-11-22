@@ -573,7 +573,7 @@
    "w": 2,
    "h": 1,
    "blocks": true,
-   "desc": "WORKBENCH \u2014 grants the room's agent shell + verify, so it can run and test real code.",
+   "desc": "WORKBENCH — grants the room's agent shell + verify, so it can run and test real code.",
    "grants": [
     "shell",
     "verify"
@@ -591,7 +591,7 @@
    "w": 2,
    "h": 2,
    "blocks": true,
-   "desc": "INBOX \u2014 work arrives here (schedule, chat, watched folder, API) and rides the belt to the first BAY.",
+   "desc": "INBOX — work arrives here (schedule, chat, watched folder, API) and rides the belt to the first BAY.",
    "grants": [
     "workflow:in"
    ],
@@ -608,7 +608,7 @@
    "w": 2,
    "h": 2,
    "blocks": true,
-   "desc": "BAY \u2014 one step of a workflow: an agent does this step; the belt in brings the job, the belt out carries the result.",
+   "desc": "BAY — one step of a workflow: an agent does this step; the belt in brings the job, the belt out carries the result.",
    "grants": [
     "workflow:step"
    ],
@@ -625,7 +625,7 @@
    "w": 2,
    "h": 2,
    "blocks": true,
-   "desc": "OUTBOX \u2014 the dispatch chute where a finished run leaves the station; SEND TO forwards clean jobs to another line.",
+   "desc": "OUTBOX — the dispatch chute where a finished run leaves the station; SEND TO forwards clean jobs to another line.",
    "grants": [
     "workflow:out"
    ],
@@ -642,7 +642,7 @@
    "w": 1,
    "h": 1,
    "blocks": false,
-   "desc": "FILTER \u2014 sorts each job by task type (CODE / RESEARCH / EVERYTHING ELSE) onto its own belt.",
+   "desc": "FILTER — sorts each job by task type (CODE / RESEARCH / EVERYTHING ELSE) onto its own belt.",
    "grants": [
     "routing:filter"
    ],
@@ -659,7 +659,7 @@
    "w": 1,
    "h": 1,
    "blocks": false,
-   "desc": "MERGER \u2014 lets several belts share one; every job goes on by itself.",
+   "desc": "MERGER — lets several belts share one; every job goes on by itself.",
    "grants": [
     "routing:merge"
    ],
@@ -676,7 +676,7 @@
    "w": 1,
    "h": 1,
    "blocks": false,
-   "desc": "SPLITTER \u2014 one belt into several; with a JOINER after, every branch gets a copy.",
+   "desc": "SPLITTER — one belt into several; with a JOINER after, every branch gets a copy.",
    "grants": [
     "routing:split"
    ],
@@ -693,7 +693,7 @@
    "w": 1,
    "h": 1,
    "blocks": false,
-   "desc": "JOINER \u2014 waits for every branch of the same job, then sends one combined result on.",
+   "desc": "JOINER — waits for every branch of the same job, then sends one combined result on.",
    "grants": [
     "routing:join"
    ],
@@ -710,7 +710,7 @@
    "w": 1,
    "h": 1,
    "blocks": false,
-   "desc": "LOOP \u2014 sends work back for another pass until the reviewer approves it or the passes run out.",
+   "desc": "LOOP — sends work back for another pass until the reviewer approves it or the passes run out.",
    "grants": [
     "routing:loop"
    ],
@@ -727,7 +727,7 @@
    "w": 2,
    "h": 2,
    "blocks": true,
-   "desc": "DISH \u2014 gives the room's agent web search + fetch (live tools).",
+   "desc": "DISH — gives the room's agent web search + fetch (live tools).",
    "grants": [
     "web"
    ],
@@ -744,7 +744,7 @@
    "w": 1,
    "h": 1,
    "blocks": true,
-   "desc": "SERVER CART \u2014 memory + session storage for the room's agent.",
+   "desc": "SERVER CART — memory + session storage for the room's agent.",
    "grants": [
     "memory"
    ],
@@ -761,7 +761,7 @@
    "w": 1,
    "h": 2,
    "blocks": true,
-   "desc": "INTEL CAB \u2014 file + knowledge access for the room's agent.",
+   "desc": "INTEL CAB — file + knowledge access for the room's agent.",
    "grants": [
     "files"
    ],
@@ -778,11 +778,71 @@
    "w": 2,
    "h": 2,
    "blocks": true,
-   "desc": "STUDIO \u2014 media studio: the room's agent can generate & analyse images. Glows magenta while rendering.",
+   "desc": "STUDIO — media studio: the room's agent can generate & analyse images. Glows magenta while rendering.",
    "grants": [
     "media-studio"
    ],
    "market": true
+  },
+  "bookshelf": {
+   "id": "bookshelf",
+   "png": "assets/furniture/shelf.png",
+   "w": 2,
+   "h": 1,
+   "blocks": true,
+   "flat": false,
+   "seat": false,
+   "cat": "lounge",
+   "tier": "cosmetic"
+  },
+  "industrial_drawerbank": {
+   "id": "industrial_drawerbank",
+   "png": "assets/furniture/rack.png",
+   "w": 3,
+   "h": 1,
+   "blocks": true,
+   "flat": false,
+   "seat": false,
+   "cat": "storage",
+   "tier": "cosmetic"
+  },
+  "industrial_roundtable": {
+   "id": "industrial_roundtable",
+   "png": "assets/furniture/wartable.png",
+   "w": 2,
+   "h": 1,
+   "blocks": true,
+   "flat": false,
+   "seat": false,
+   "cat": "decor",
+   "tier": "cosmetic"
+  },
+  "dinerchair": {
+   "id": "dinerchair",
+   "png": "assets/furniture/chair.png",
+   "w": 1,
+   "h": 1,
+   "blocks": true,
+   "flat": false,
+   "seat": true,
+   "sit": {
+    "dx": 0.5,
+    "dy": -0.3,
+    "face": "north"
+   },
+   "cat": "decor",
+   "tier": "cosmetic"
+  },
+  "research_samplecart": {
+   "id": "research_samplecart",
+   "png": "assets/furniture/tank.png",
+   "w": 2,
+   "h": 1,
+   "blocks": true,
+   "flat": false,
+   "seat": false,
+   "cat": "lab",
+   "tier": "cosmetic"
   }
  }
 }
