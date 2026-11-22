@@ -1579,12 +1579,23 @@
       b.path=null; if(b.state==='walk') b.state='idle';
       return true;
     }
+    function personalityFor(id){
+      var s=String(id||'agent'),h=2166136261;
+      for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+      function unit(n){var x=(h^Math.imul(n+1,0x9e3779b1))>>>0;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);x^=x>>>16;return (x>>>0)/4294967295;}
+      var p={curiosity:0.25+unit(0)*0.7,sociability:0.2+unit(1)*0.75,focus:0.25+unit(2)*0.7,wanderlust:0.2+unit(3)*0.75,interests:{}};
+      var kinds=['arcade','juke','tv','coffee','bookshelf','couch','seat'];
+      kinds.forEach(function(k,i){p.interests[k]=0.2+unit(i+4)*0.8;});
+      p.archetype=p.curiosity>0.72?'curious':p.focus>0.72?'focused':p.sociability>0.72?'social':p.wanderlust>0.72?'explorer':'balanced';
+      return p;
+    }
     function makeBody(a, i){
       var charId = assignments[a.id] || opts.defaultCharacter || 'approved_android';
       if(!charsById[charId]) charId = Object.keys(charsById)[0];
       var st = spawnTile(i), sp = {x:st.x, y:st.y};
       var b = {
         id:a.id, name:a.name||a.id, accent:a.accent||a.color||'#5ad0ff',
+        personality:personalityFor(a.id),visitedProps:{},curiosityCount:0,
         charId:charId, px:(sp.x+0.5)*TILE+geo.ox, py:(sp.y+0.5)*TILE+geo.oy,
         tx:sp.x, ty:sp.y, dir:'south', dir8:'south', faceA:Math.PI/2, _rA:Math.PI/2, _rW:0,
         state:'idle', odo:0, spd:0, aph:rng()*6.28, pace:0.88+rng()*0.29, // temperament tilt (world.js:3472)
@@ -1626,9 +1637,23 @@
     var ACTIVITY_LABELS={arcade:"ARCADE",juke:"MUSIC",tv:"TV BREAK",coffee:"COFFEE",bookshelf:"READING",couch:"LOUNGE",seat:"REST"};
     function activityApproach(p){var d=propsById[p.t]||{},u=d.use||{},sides=["south","north","east","west"],tiles;if(u.approach&&u.approach!=="auto")sides=[u.approach];for(var i=0;i<sides.length;i++){tiles=centreOut(sideTilesOf(p,sides[i]));for(var j=0;j<tiles.length;j++)if(isWalk(tiles[j].tx,tiles[j].ty))return tiles[j];}return approachTile(p)||nearestWalkableNear(p,3);}
     function propClaimed(p,b){return bodies.some(function(o){return o!==b&&(o.desk===p||o.work===p||o.goalProp===p||o.activityProp===p);});}
-    function findLeisureProp(b){var c=(level.props||[]).filter(function(p){var d=propsById[p.t],u=d&&d.use;return !!(u&&LEISURE_KINDS[u.kind]&&p!==b.desk&&p!==b.work&&!propClaimed(p,b));});if(!c.length)return null;var start=Math.floor(rng()*c.length);for(var i=0;i<c.length;i++){var p=c[(start+i)%c.length],a=activityApproach(p);if(a&&bfs(b.tx,b.ty,a.tx,a.ty))return p;}return null;}
+    function findLeisureProp(b){
+      var c=(level.props||[]).filter(function(p){var d=propsById[p.t],u=d&&d.use;return !!(u&&LEISURE_KINDS[u.kind]&&p!==b.desk&&p!==b.work&&!propClaimed(p,b));});
+      if(!c.length)return null;
+      var viable=[];
+      c.forEach(function(p){var a=activityApproach(p);if(!a||!bfs(b.tx,b.ty,a.tx,a.ty))return;
+        var kind=(propsById[p.t].use||{}).kind,seen=!!b.visitedProps[p._id||p.t+'@'+p.x+','+p.y];
+        var interest=(b.personality.interests[kind]||0.5);
+        var novelty=seen?0.25:(0.7+b.personality.curiosity*1.8);
+        viable.push({p:p,weight:0.35+interest*1.15+novelty});
+      });
+      if(!viable.length)return null;
+      var total=viable.reduce(function(n,x){return n+x.weight;},0),pick=rng()*total;
+      for(var i=0;i<viable.length;i++){pick-=viable[i].weight;if(pick<=0)return viable[i].p;}
+      return viable[viable.length-1].p;
+    }
     function releaseLeisure(b){b.activityProp=null;b.goalProp=null;b.activityKind=null;b.activityLabel="";b.activityUntil=0;}
-    function arriveAtLeisure(b,now){var p=b.goalProp;if(!p){b.state="idle";b.idleUntil=now+1200;return;}var d=propsById[p.t]||{},u=d.use||{};b.goalProp=null;b.activityProp=p;b.activityKind=u.kind;b.activityLabel=ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase();b.path=null;b.spd=0;if(u.sit){applyPerch(b,seatSpot(p),p,now);b.working=false;b.activityUntil=b.sitUntil;}else{b.state="idle";b.dir=faceToward(b,p);b.dir8=b.dir;b.faceA=DIR4_A[b.dir]!=null?DIR4_A[b.dir]:b.faceA;b._rA=b.faceA;b.working=false;b.sitting=false;b.seated=false;b.seatLift=0;b.activityUntil=now+7000+rng()*9000;b.idleUntil=b.activityUntil;}}
+    function arriveAtLeisure(b,now){var p=b.goalProp;if(!p){b.state="idle";b.idleUntil=now+1200;return;}var d=propsById[p.t]||{},u=d.use||{},memoryKey=p._id||p.t+'@'+p.x+','+p.y;b.goalProp=null;b.activityProp=p;b.activityKind=u.kind;b.curiosityVisit=!b.visitedProps[memoryKey]&&b.personality.curiosity>0.42;if(b.curiosityVisit){b.visitedProps[memoryKey]=now;b.curiosityCount++;}b.activityLabel=b.curiosityVisit?'DISCOVER':(ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase());b.path=null;b.spd=0;if(u.sit){applyPerch(b,seatSpot(p),p,now);b.working=false;b.activityUntil=b.sitUntil;}else{b.state="idle";b.dir=faceToward(b,p);b.dir8=b.dir;b.faceA=DIR4_A[b.dir]!=null?DIR4_A[b.dir]:b.faceA;b._rA=b.faceA;b.working=false;b.sitting=false;b.seated=false;b.seatLift=0;b.activityUntil=now+7000+rng()*9000;b.idleUntil=b.activityUntil;}}
     function beginLeisure(b,p,now){var d=propsById[p.t]||{},u=d.use||{},a=activityApproach(p);if(!a||propClaimed(p,b))return false;var path=bfs(b.tx,b.ty,a.tx,a.ty);if(!path)return false;b.goalProp=p;b.activityKind=u.kind;b.activityLabel=ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase();b.path=path;b.state=path.length?"walk":"idle";b.goalDesk=null;b.idleUntil=now;if(!path.length)arriveAtLeisure(b,now);return true;}
     /* ---------- social awareness: rare, bounded face-to-face beats ---------- */
     var socialBeat=null, socialPairCooldown={}, socialNextAt=0;
@@ -1706,9 +1731,9 @@
         if(now>=b.idleUntil&&!b.socialPartner){
           /* a crew member with a workstation spends most idle time AT it, working
              (type/sit animation), like StarNet's crew at their stations */
-          if(b.desk&&rng()<0.72){if(gotoSeat(b,b.desk,now))return;}
+          if(b.desk&&rng()<(0.5+ b.personality.focus*0.32)){if(gotoSeat(b,b.desk,now))return;}
           var leisure=findLeisureProp(b);
-          if(leisure&&rng()<0.68&&beginLeisure(b,leisure,now))return;
+          if(leisure&&rng()<(0.38+b.personality.curiosity*0.48)&&beginLeisure(b,leisure,now))return;
           var t=pickTarget(b);startWalk(b,t[0],t[1]);
         }
         // standing facing: occasionally glance around
@@ -2159,6 +2184,7 @@
           /* Rebuilds happen every status poll: carry the OLD body's reality
            * forward so nobody teleports back to spawn and re-walks. */
           nb.px=old.px; nb.py=old.py; nb.tx=old.tx; nb.ty=old.ty;
+          nb.personality=old.personality||nb.personality;nb.visitedProps=old.visitedProps||{};nb.curiosityCount=old.curiosityCount||0;
           nb.dir=old.dir; nb.dir8=old.dir8; nb.faceA=old.faceA; nb._rA=old._rA;
           if(nb.mustWork && !old.mustWork){
             /* A newly assigned Hermes task interrupts leisure and routes from the CURRENT tile. */
@@ -2211,7 +2237,7 @@
     }
     function debug(){
       return bodies.map(function(b){
-        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,socialPartner:b.socialPartner||null,mustWork:!!b.mustWork,
+        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,socialPartner:b.socialPartner||null,personality:b.personality.archetype,traits:{curiosity:+b.personality.curiosity.toFixed(2),sociability:+b.personality.sociability.toFixed(2),focus:+b.personality.focus.toFixed(2),wanderlust:+b.personality.wanderlust.toFixed(2)},curiosityCount:b.curiosityCount,mustWork:!!b.mustWork,
                 dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),loaded:!!loadedSets[b.charId]};
       });
     }
