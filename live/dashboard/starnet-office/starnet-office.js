@@ -1589,13 +1589,33 @@
       p.archetype=p.curiosity>0.72?'curious':p.focus>0.72?'focused':p.sociability>0.72?'social':p.wanderlust>0.72?'explorer':'balanced';
       return p;
     }
+    function needsFor(id){
+      var h=2166136261,s=String(id||'agent');
+      for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+      function v(n){var x=(h^Math.imul(n+1,0x45d9f3b))>>>0;x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967295;}
+      return {energy:68+v(0)*28,social:45+v(1)*40,entertainment:42+v(2)*42,comfort:55+v(3)*35,stress:8+v(4)*18,satisfaction:62+v(5)*30,mood:'steady'};
+    }
+    function stepNeeds(b,now,dt){
+      var n=b.needs;if(!n)return;
+      var s=Math.min(0.25,Math.max(0,dt||0)/1000),busy=!!(b._agentBusy||b.mustWork),sitting=b.state==='sit',working=!!(b.working||busy),leisure=!!(b.activityProp),social=!!b.socialPartner;
+      n.energy=clampNeed(n.energy-(working?0.42:sitting? -0.78:b.state==='walk'?0.20:0.035)*s);
+      n.social=clampNeed(n.social+(social?-1.9:busy?0.10:0.10)*s);
+      n.entertainment=clampNeed(n.entertainment+(leisure?-1.65:busy?0.16:0.12)*s);
+      n.comfort=clampNeed(n.comfort+(sitting?-1.15:b.state==='walk'?0.13:0.04)*s);
+      n.stress=clampNeed(n.stress+(working?0.34:leisure?-0.52:social?-0.35:-0.12)*s);
+      n.satisfaction=clampNeed(n.satisfaction+(leisure?-0.22:social?-0.12:working?0.025:0)*s);
+      if(b._wasLeisure && !leisure){n.satisfaction=clampNeed(n.satisfaction+5);n.stress=clampNeed(n.stress-3);}
+      b._wasLeisure=leisure;
+      n.mood=n.stress>72?'strained':n.satisfaction>78&&n.stress<35?'content':n.energy<25?'tired':n.social<22?'lonely':n.entertainment<22?'bored':'steady';
+    }
+    function clampNeed(v){return Math.max(0,Math.min(100,v));}
     function makeBody(a, i){
       var charId = assignments[a.id] || opts.defaultCharacter || 'approved_android';
       if(!charsById[charId]) charId = Object.keys(charsById)[0];
       var st = spawnTile(i), sp = {x:st.x, y:st.y};
       var b = {
         id:a.id, name:a.name||a.id, accent:a.accent||a.color||'#5ad0ff',
-        personality:personalityFor(a.id),visitedProps:{},curiosityCount:0,
+        personality:personalityFor(a.id),needs:needsFor(a.id),visitedProps:{},curiosityCount:0,
         charId:charId, px:(sp.x+0.5)*TILE+geo.ox, py:(sp.y+0.5)*TILE+geo.oy,
         tx:sp.x, ty:sp.y, dir:'south', dir8:'south', faceA:Math.PI/2, _rA:Math.PI/2, _rW:0,
         state:'idle', odo:0, spd:0, aph:rng()*6.28, pace:0.88+rng()*0.29, // temperament tilt (world.js:3472)
@@ -1645,7 +1665,10 @@
         var kind=(propsById[p.t].use||{}).kind,seen=!!b.visitedProps[p._id||p.t+'@'+p.x+','+p.y];
         var interest=(b.personality.interests[kind]||0.5);
         var novelty=seen?0.25:(0.7+b.personality.curiosity*1.8);
-        viable.push({p:p,weight:0.35+interest*1.15+novelty});
+        var needBoost=(kind==='seat'||kind==='couch')?(b.needs.energy<35?2.2:0)+(b.needs.comfort<35?1.5:0):0;
+        if(kind==='arcade'||kind==='juke'||kind==='tv'||kind==='bookshelf')needBoost+=b.needs.entertainment<35?1.8:0;
+        if(kind==='coffee')needBoost+=b.needs.energy<45?0.8:0;
+        viable.push({p:p,weight:0.35+interest*1.15+novelty+needBoost});
       });
       if(!viable.length)return null;
       var total=viable.reduce(function(n,x){return n+x.weight;},0),pick=rng()*total;
@@ -1689,7 +1712,7 @@
         pairs.push({a:a,b:b,key:key});
       }
       if(!pairs.length)return;
-      var pair=pairs[Math.floor(rng()*pairs.length)],socialChance=0.06+((pair.a.personality.sociability+pair.b.personality.sociability)/2)*0.42;
+      var pair=pairs[Math.floor(rng()*pairs.length)],socialNeed=(100-Math.min(pair.a.needs.social,pair.b.needs.social))/100,socialChance=0.06+((pair.a.personality.sociability+pair.b.personality.sociability)/2)*0.42+socialNeed*0.32;
       if(rng()>socialChance)return;
       socialBeat={a:pair.a.id,b:pair.b.id,until:now+4200+rng()*2600};
       socialPairCooldown[pair.key]=now+75000+rng()*45000;
@@ -1725,6 +1748,7 @@
     }
     function updateBody(b, now, dt){
       var ch=charsById[b.charId];
+      stepNeeds(b,now,dt);
       if(b._agentBusy&&(b.activityProp||b.goalProp)){releaseLeisure(b);b.path=null;b.goalDesk=null;if(b.desk){b.state="idle";gotoSeat(b,b.desk,now);}}
       if(b.activityProp&&now>=b.activityUntil&&b.state!=="sit")releaseLeisure(b);
       faceSocialPartner(b);
@@ -1732,9 +1756,11 @@
         if(now>=b.idleUntil&&!b.socialPartner){
           /* a crew member with a workstation spends most idle time AT it, working
              (type/sit animation), like StarNet's crew at their stations */
-          if(b.desk&&rng()<(0.5+ b.personality.focus*0.32)){if(gotoSeat(b,b.desk,now))return;}
+          var needUrgent=b.needs.energy<30||b.needs.comfort<28||b.needs.entertainment<24;
+          if(b.desk&&!needUrgent&&rng()<(0.5+ b.personality.focus*0.32)){if(gotoSeat(b,b.desk,now))return;}
           var leisure=findLeisureProp(b);
-          if(leisure&&rng()<(0.38+b.personality.curiosity*0.48)&&beginLeisure(b,leisure,now))return;
+          var leisureDrive=0.38+b.personality.curiosity*0.28+(b.needs.entertainment<35?0.28:0)+(b.needs.energy<30?0.34:0)+(b.needs.comfort<30?0.22:0);
+          if(leisure&&rng()<Math.min(0.94,leisureDrive)&&beginLeisure(b,leisure,now))return;
           var t=pickTarget(b);startWalk(b,t[0],t[1]);
         }
         // standing facing: occasionally glance around
@@ -2181,7 +2207,7 @@
       bodies=agents.map(function(a,i){
         var old=bodies.filter(function(b){return b.id===a.id;})[0];
         var nb=makeBody(a,i); nb._item={kind:'body',b:nb};
-        if(old){nb.personality=old.personality||nb.personality;nb.visitedProps=old.visitedProps||{};nb.curiosityCount=old.curiosityCount||0;}
+        if(old){nb.personality=old.personality||nb.personality;nb.needs=old.needs||nb.needs;nb._wasLeisure=!!old._wasLeisure;nb.visitedProps=old.visitedProps||{};nb.curiosityCount=old.curiosityCount||0;}
         if(old && !dirty){
           /* Rebuilds happen every status poll: carry the OLD body's reality
            * forward so nobody teleports back to spawn and re-walks. */
@@ -2238,7 +2264,7 @@
     }
     function debug(){
       return bodies.map(function(b){
-        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityLabel:b.activityLabel||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,curiosityVisit:!!b.curiosityVisit,socialPartner:b.socialPartner||null,personality:b.personality.archetype,traits:{curiosity:+b.personality.curiosity.toFixed(2),sociability:+b.personality.sociability.toFixed(2),focus:+b.personality.focus.toFixed(2),wanderlust:+b.personality.wanderlust.toFixed(2)},curiosityCount:b.curiosityCount,mustWork:!!b.mustWork,
+        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityLabel:b.activityLabel||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,curiosityVisit:!!b.curiosityVisit,socialPartner:b.socialPartner||null,personality:b.personality.archetype,traits:{curiosity:+b.personality.curiosity.toFixed(2),sociability:+b.personality.sociability.toFixed(2),focus:+b.personality.focus.toFixed(2),wanderlust:+b.personality.wanderlust.toFixed(2)},needs:{energy:Math.round(b.needs.energy),social:Math.round(b.needs.social),entertainment:Math.round(b.needs.entertainment),comfort:Math.round(b.needs.comfort),stress:Math.round(b.needs.stress),satisfaction:Math.round(b.needs.satisfaction),mood:b.needs.mood},curiosityCount:b.curiosityCount,mustWork:!!b.mustWork,
                 dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),loaded:!!loadedSets[b.charId]};
       });
     }
