@@ -477,6 +477,23 @@ def bot_abilities(bot):
             out.append({"id": key[:-1] + ":" + k, "label": label, "icon": icon, "group": group})
     return out
 
+def market_catalog():
+    """The placeable market: workflow + capability props (INBOX/OUTBOX/BAY/belts,
+    WORKBENCH, DISH, SERVER CART, INTEL CAB, STUDIO media studio). Served straight
+    from props.json so the picker and the market never drift apart."""
+    pc = json.loads((STARNET_OFFICE / "props.json").read_text(encoding="utf-8")).get("props", {})
+    out = []
+    for k, v in pc.items():
+        if not v.get("market"):
+            continue
+        out.append({"id": k, "label": v.get("label", k), "cat": v.get("cat"), "tier": v.get("tier"),
+                    "w": v.get("w"), "h": v.get("h"),
+                    "blocks": bool(v.get("blocks")) and not v.get("flat"),
+                    "desc": v.get("desc"), "grants": v.get("grants") or [], "png": v.get("png")})
+    order = {"workstation": 0, "workflow": 1, "capability": 2}
+    out.sort(key=lambda e: (order.get(e["cat"], 9), e["label"]))
+    return out
+
 def abilities_registry():
     desks = _desk_map()
     bots = {}
@@ -485,7 +502,7 @@ def abilities_registry():
         bots[name] = {"role": b.get("role"), "emoji": b.get("emoji", "🤖"),
                       "app": (desks.get(name) or {}).get("app"),
                       "abilities": bot_abilities(b)}
-    return {"apps": _APPS, "bots": bots}
+    return {"apps": _APPS, "bots": bots, "market": market_catalog()}
 
 
 
