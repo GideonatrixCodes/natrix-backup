@@ -1051,24 +1051,33 @@
      * front edge. Leisure seats (bench/stool/chair, which carry a "sit" offset)
      * keep their own sprite and perch point. */
     function isWorkstation(t){ var d=propsById[t]; return !!(d && d.seat && d.cat==='workstation' && !d.sit); }
-    /* Seat anchor: where a body's feet go when it sits on prop d.
-     * Workstation -> StarNet's derived anchor (deskSeat/seatFoot): feet on the SOUTH
-     * edge line of the approach tile, x nudged toward the desk's true centre.
-     * Everything else keeps its authored per-prop "sit" offset. */
+    /* StarNet's deskSeat(): the derived anchor plus the FRACTIONAL centre used for
+     * the render/foot anchor — a 2-wide desk seats at x = x+w/2-0.5 (between its two
+     * tiles), never at a tile centre, which is what parked every chair half a tile
+     * to the right. Pathfinding keeps the integer tile; only pixels/feet use cx/cy. */
+    function seatCxOf(prop, tx){ var c=prop.x+((prop.w||1)/2)-0.5; return Math.abs(c-tx)<=0.5?c:tx; }
+    function seatCyOf(prop, ty){ var c=prop.y+((prop.h||1)/2)-0.5; return Math.abs(c-ty)<=0.5?c:ty; }
+    function deskAnchor(d){
+      var a=deriveSeatAnchor(d); if(!a) return null;
+      var s={tx:a.tx, ty:a.ty, face:a.face, cx:seatCxOf(d,a.tx), cy:null};
+      if(a.face==='east'||a.face==='west'){ s.cx=a.tx; s.cy=seatCyOf(d,a.ty); }   // world.js:3673
+      return s;
+    }
+    /* Seat anchor: where a body's feet go when it sits on prop d (world.js seatFoot). */
     function seatSpot(d){
       if(isWorkstation(d.t)){
-        var a=deriveSeatAnchor(d);
-        if(a){
-          var cx=d.x+((d.w||1)/2)-0.5;
-          if(Math.abs(cx-a.tx)>0.5) cx=a.tx;
-          return {tx:a.tx, ty:a.ty, px:(cx+0.5)*TILE+geo.ox, py:a.ty*TILE+TILE-1+geo.oy, face:a.face};
+        var s=deskAnchor(d);
+        if(s){
+          var fx=(s.cx==null?s.tx:s.cx)+0.5, fy=(s.cy==null?s.ty:s.cy);
+          return {tx:s.tx, ty:s.ty, px:fx*TILE+geo.ox, py:fy*TILE+TILE-1+geo.oy,
+                  face:s.face, cx:s.cx, cy:s.cy};
         }
       }
       var def=propsById[d.t]||{};
-      var s=def.sit||{};
-      var dx=(s.dx!=null?s.dx:0.5), dy=(s.dy!=null?s.dy:0.35), face=s.face||'north';
+      var st=def.sit||{};
+      var dx=(st.dx!=null?st.dx:0.5), dy=(st.dy!=null?st.dy:0.35), face=st.face||'north';
       var px=(d.x+d.w*dx)*TILE+geo.ox, py=(d.y+d.h+dy)*TILE+geo.oy;
-      return {tx:d.x+Math.floor(d.w*dx), ty:Math.round(d.y+d.h+dy), px:px, py:py, face:face};
+      return {tx:d.x+Math.floor(d.w*dx), ty:Math.round(d.y+d.h+dy), px:px, py:py, face:face, cx:null, cy:null};
     }
     /* Approach tile: the WALKABLE tile a body stands on before sitting. StarNet
      * resolves this from the prop anchor (world.js deskSeat -> deriveAnchor
