@@ -442,6 +442,7 @@
       '    <span class="sn-status">loading station…</span><span class="sp"></span>' +
       '    <button class="sn-btn sn-reset" title="Restore default crew assignments">reset</button>' +
       '    <button class="sn-btn sn-build" title="Build mode: place or remove furniture">build</button>' +
+      '    <button class="sn-btn sn-flow" title="Workflow dry-run: a crate rides the belts (INBOX→ENGINEER→TESTER→LOOP→OUTBOX). No agent runs, nothing is spent.">flow</button>' +
       '    <button class="sn-btn sn-fold">collapse</button></div>' +
       '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
       '  <div class="sn-crew"></div>' +
@@ -472,6 +473,14 @@
       if (S.office) S.office.setBuildMode(S.buildOn);
       syncBuildUI();
       if (!S.buildOn) setHint('Select a crew chip, then click a character to assign. ⏻ toggles an agent\'s shift. Picks persist in this browser.');
+    });
+    var flowBtn = container.querySelector('.sn-flow');
+    if (flowBtn) flowBtn.addEventListener('click', function () {
+      S.flowOn = !S.flowOn;
+      if (S.office) S.office.setWorkflowPreview(S.flowOn);
+      flowBtn.classList.toggle('on', !!S.flowOn);
+      flowBtn.textContent = S.flowOn ? 'flow ✓' : 'flow';
+      if (S.flowOn) setHint('Workflow dry-run: INBOX → ENGINEER builds → TESTER tests → LOOP retries (≤3) → OUTBOX ships. No agent runs, nothing is spent.');
     });
     var search = container.querySelector('.sn-search');
     search.value = S.query;
