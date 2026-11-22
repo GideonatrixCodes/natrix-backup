@@ -641,6 +641,12 @@
       if(opts.onSelectionChange) opts.onSelectionChange(selectionState()); }
     function selectionState(){ return {count:selProps.length,
       ids:selProps.map(function(p){ return p._id; })}; }
+    function deleteSelection(){
+      if(!selProps.length) return;
+      pushUndo('delete '+selProps.length+' piece(s)');
+      selProps.forEach(function(p){ var i=level.props.indexOf(p); if(i>=0) level.props.splice(i,1); });
+      relabelProps(); clearSelection(); applyLayout(false);
+    }
 
     /* Amber warning: the footprint touches a seat/work desk a bot is assigned to
      * (StarNet's warn tint = "this edit connects to / disturbs live machinery"). */
@@ -1523,12 +1529,6 @@
                             x2:t.tx-Math.floor(w/2)+w-1, y2:t.ty+len-1};
         return {x1:t.tx, y1:t.ty-Math.floor(w/2),
                 x2:t.tx+len-1, y2:t.ty-Math.floor(w/2)+w-1};
-      }
-      function deleteSelection(){
-        if(!selProps.length) return;
-        pushUndo('delete '+selProps.length+' piece(s)');
-        selProps.forEach(function(p){ var i=level.props.indexOf(p); if(i>=0) level.props.splice(i,1); });
-        relabelProps(); clearSelection(); applyLayout(false);
       }
       function nudgeSelection(key, step){
         if(!selProps.length) return false;
