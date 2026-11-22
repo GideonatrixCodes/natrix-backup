@@ -26,7 +26,8 @@
   };
   var S = { office: null, container: null, bots: [], roster: null, catalog: {},
             assignments: {}, active: {}, selected: 'dexter',
-            query: '', filter: 'all', collapsed: false, built: false, buildOn: false };
+            query: '', filter: 'all', collapsed: false, built: false, buildOn: false,
+            flowOn: false, mode: 'characters' };
 
   function load() {
     try {
@@ -304,6 +305,63 @@
     });
   }
   function setHint(t) { var h = S.container.querySelector('.sn-hint'); if (h) h.textContent = t; }
+
+  /* ---------- top-level sections: characters · build · presets · flow ---------- */
+  function setMode(m) {
+    S.mode = m;
+    if (m === 'build') { S.buildOn = true; if (S.office) S.office.setBuildMode(true); }
+    if (m === 'flow') { S.flowOn = true; if (S.office) S.office.setWorkflowPreview(true); }
+    else if (S.office) S.office.setWorkflowPreview(false);
+    applyMode();
+  }
+  function applyMode() {
+    var m = S.mode || 'characters';
+    var c = S.container;
+    function show(sel, on) { var el = c.querySelector(sel); if (el) el.style.display = on ? '' : 'none'; }
+    show('.sn-crew', m === 'characters');
+    show('.sn-grid', m === 'characters');
+    show('.sn-search', m === 'characters');
+    show('.sn-sel', m === 'characters');
+    show('.sn-palette', m === 'build');
+    show('.sn-presets', m === 'presets');
+    if (m !== 'build') { var p = c.querySelector('.sn-palette'); if (p) p.hidden = true; }
+    else if (S.buildOn) { var p2 = c.querySelector('.sn-palette'); if (p2) p2.hidden = false; }
+    c.querySelectorAll('.sn-mode').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === m); });
+    var bb = c.querySelector('.sn-build'), fb = c.querySelector('.sn-flow');
+    if (bb) bb.classList.toggle('on', m === 'build');
+    if (fb) fb.classList.toggle('on', m === 'flow');
+    if (m === 'presets') renderPresets();
+    setHint(m === 'characters' ? 'CHARACTERS · pick a crew chip, then a character card. ⏻ toggles a shift.' :
+            m === 'build' ? 'BUILD · choose a section tab below the canvas.' :
+            m === 'presets' ? 'PRESETS · arm a layout kit, then click the deck to stamp it.' :
+            'FLOW · dry-run: INBOX → ENGINEER → TESTER → LOOP (≤3) → OUTBOX. No agent runs, nothing is spent.');
+  }
+  function renderPresets() {
+    var box = S.container.querySelector('.sn-presets'); if (!box || !S.office) return;
+    box.innerHTML = '';
+    var head = document.createElement('div'); head.className = 'sn-ps-head';
+    head.innerHTML = '<strong>LAYOUT PRESETS</strong><span class="sn-ps-sub">stamp a whole kit on clear floor</span>';
+    box.appendChild(head);
+    Object.keys(S.office.presets || {}).forEach(function (name) {
+      var pr = S.office.presets[name] || {};
+      var card = document.createElement('div'); card.className = 'sn-ps-card';
+      var items = document.createElement('div'); items.className = 'sn-ps-items';
+      (pr.items || []).forEach(function (it) {
+        var d = (S.catalog || {})[it[0]] || {};
+        var im = document.createElement('img'); im.src = BASE + '/' + (d.png || ''); im.alt = it[0]; im.title = it[0];
+        items.appendChild(im);
+      });
+      var nm = document.createElement('div'); nm.className = 'sn-ps-nm'; nm.textContent = pr.label || name;
+      var ds = document.createElement('div'); ds.className = 'sn-ps-ds'; ds.textContent = pr.hint || '';
+      var use = document.createElement('button'); use.className = 'sn-pbtn'; use.textContent = 'USE ' + String(pr.label || name).toUpperCase();
+      use.addEventListener('click', function () {
+        S.office.setPresetStamp(name); setMode('build');
+        setHint('PRESET ' + (pr.label || name) + ' armed — click the deck to stamp it (right-click or Esc cancels).');
+      });
+      card.appendChild(items); card.appendChild(nm); card.appendChild(ds); card.appendChild(use);
+      box.appendChild(card);
+    });
+  }
 
   /* ---------- BUILD MODE (station editor) ----------
    * The original StarNet's signature verb: drop furniture from the catalog onto
