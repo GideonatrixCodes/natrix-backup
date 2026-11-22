@@ -134,7 +134,7 @@ server before the team accepts any claim of done.
   persisted client-side override (e.g. `localStorage['starnetOffice.layout.v1']`)
   and reload - a saved override silently replays stale coordinates/props over
   the file you just changed, so the probe reports your edit as not working.
-- An asset file present in the source tree is not proof the live renderer uses it:
+- **Port the LIVE renderer's assets and laws, not the asset tree.** A sprite
   copied from the source can be byte-identical and still be DEAD art: grep the
   source for who actually loads that path (an image-name table, a draw-dispatch
   function) before assuming the file you found is what users see. Legacy
@@ -346,9 +346,11 @@ server before the team accepts any claim of done.
   renderer inside the dashboard: engine CORS allowlist, serving the built
   `out/renderer`, iframe wiring, and the `/launch` desktop-app spawn endpoint.
 - `references/starnet-office-port.md` — concrete integration map: files, routes,
-  roster.json shape, seat/`sit` anchoring + draw order, the faithful BUILD MODE
-  toolset (rooms/hallways/surfaces/select/copy/undo) + layout persistence, the
-  equipment catalog shelves (`cat`/`tier`/`surface`/`stack`/`mount`), scraping a
-  JS catalog with a tolerant regex, and the two honestly-unported pieces
-  (capability gating, stacking z-layer).
+  roster.json shape, seat anchoring (authored `sit` offsets vs DERIVED workstation
+  chair) + draw order, the LIVE remaster workstation/chair texture set and its
+  fit geometry, the faithful BUILD MODE toolset (rooms/hallways/surfaces/
+  select/copy/undo) + layout persistence, the equipment catalog shelves
+  (`cat`/`tier`/`surface`/`stack`/`mount`), scraping a JS catalog with a
+  tolerant regex, and the two honestly-unported pieces (capability gating,
+  stacking z-layer).
 - `references/service-engine-re.md` — mapping/corroborating an HTTP service or engine (openapi contract, read-only state DB, per-job logs, state-machine trace, editing-surface pass) and extracting a competitor's render contract (crop/caption/layout constants) as data.
