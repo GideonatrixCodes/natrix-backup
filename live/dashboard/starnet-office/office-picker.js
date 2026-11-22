@@ -379,7 +379,10 @@
       var use = document.createElement('button'); use.className = 'sn-pbtn';
       use.textContent = 'USE ' + t.name;
       use.addEventListener('click', function () { applyStation(t.id, t.name); });
-      card.appendChild(nm); card.appendChild(ds); card.appendChild(use);
+      var th = document.createElement('img'); th.className = 'sn-ps-thumb'; th.alt = t.name;
+      try { var tu = S.office.templateThumb ? S.office.templateThumb(t.id) : null; if (tu) th.src = tu; } catch (e) {}
+      th.style.width = '100%'; th.style.display = 'block'; th.style.borderRadius = '6px'; th.style.margin = '2px 0 4px';
+      card.appendChild(nm); card.appendChild(th); card.appendChild(ds); card.appendChild(use);
       box.appendChild(card);
     });
   }
