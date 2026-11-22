@@ -442,6 +442,7 @@ def ensure_desks(bots):
         (STARNET_OFFICE / "level.json").write_text(json.dumps(lv, indent=1), encoding="utf-8")
         ws.append({"t": "desk", "x": spot[0], "y": spot[1], "w": 2, "h": 1})
         desks[name] = {"seat": f"desk@{spot[0]},{spot[1]}", "work": f"desk@{spot[0]},{spot[1]}", "app": app}
+        taken.add(f'desk@{spot[0]},{spot[1]}')          # never hand the same new desk out twice
         changed = True
     if changed:
         _save_desks(desks)
