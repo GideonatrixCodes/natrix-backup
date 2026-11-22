@@ -213,7 +213,7 @@ def snapshot():
             "active": active_n, "total": len(out), "nodes": out}
 
 
-VAULT = Path("D:/mysecondbrain_gideonatrix/mysecondbrain") if Path("D:/mysecondbrain_gideonatrix/mysecondbrain").exists() else Path("C:/Users/gideonatrixserver/mysecondbrain")
+VAULT = Path("D:/mysecondbrain_gideonatrix/mysecondbrain")
 
 
 def obsidian_graph():

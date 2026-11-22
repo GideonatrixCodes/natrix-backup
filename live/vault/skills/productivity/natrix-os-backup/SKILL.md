@@ -58,20 +58,47 @@ python C:/Users/GideoNatrix/natrix-backup/tools/natrix_backup_sync.py   # or wai
 ## Procedure — restore on a new PC
 1. Install Hermes Agent (Windows) from https://hermes-agent.nousresearch.com and run it once.
 2. `git clone https://github.com/GideonatrixCodes/natrix-backup.git`
-3. `powershell -ExecutionPolicy Bypass -File .\restore\restore.ps1` — copies `live/*` into place and rebuilds the three junctions (`hermes\skills`, `hermes\desktop-plugins` -> vault; `vault\plugins` -> `hermes\plugins`).
-4. Re-enter keys per `SECRETS.md`, then `hermes auth login` / `hermes model`.
-5. Install `restore\start_sync.vbs` into the Startup folder; verify `hermes doctor`.
+3. **Dynamic VAULT path fix** — the repo's `live/dashboard/server.py` now includes auto-detection:
+   `VAULT = Path("D:/mysecondbrain_gideonatrix/mysecondbrain") if Path("D:/mysecondbrain_gideonatrix/mysecondbrain").exists() else Path("C:/Users/gideonatrixserver/mysecondbrain")
+   - On PC: the D: path exists → uses the original vault location.
+   - On laptop: D: not found → falls back to `C:/Users/gideonatrixserver/mysecondbrain`.
+   This fixes the obsidian brain not loading on the laptop.
+4. `powershell -ExecutionPolicy Bypass -File .\restore\restore.ps1` — copies `live/*` into place and rebuilds the three junctions (`hermes\skills`, `hermes\desktop-plugins` -> vault; `vault\plugins` -> `hermes\plugins`).
+5. Re-enter keys per `SECRETS.md`, then `hermes auth login` / `hermes model`.
+6. Install `restore\start_sync.vbs` into the Startup folder; verify `hermes doctor`.
 
 ## Procedure — provision a second host over Remote Desktop
 Full playbook in `references/remote-host-provisioning.md`: recon, the RDP input ladder, command packaging, effect-based verification.
 
 1. Port-scan the target; identify hostname, account, OS, and whether Hermes already runs.
-2. Install Hermes (one-liner above), then restore from this repo.
-3. `hermes serve`, then register the box in the Desktop app here as an SSH or Remote-gateway connection.
+2. **Install Hermes** using the one-liner (no admin needed):
+   `
+& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive -Channel main
+`
+   `-NonInteractive` skips the interactive model setup — deliberate when the real config is arriving from the backup restore. Then open a **new** terminal and check `hermes --version`.
+3. Get the backup repo onto the box (clone from GitHub or LAN transfer) and restore, adapting `restore/restore.ps1` destinations first.
+4. **App source trees** — the repo now mirrors app sources under `live/apps/`: clips-studio, clips-company, omnivoice, colibri, jarvis-network. These contain code/config only (large binaries/excluded). The installer or user can fetch missing models/runtime as needed.
+5. `hermes serve`, then register the box in the Desktop app here as an SSH or Remote-gateway connection.
 
 **Do not build a remote install on synthetic keyboard input into an RDP session.** Probe the channel with a single keystroke first — mouse clicks land, keyboard does not reliably. If the probe fails, stop retrying and hand the user short commands to type; their own keyboard through RDP works, and UAC prompts need their credentials (never handle a password).
 
 **Verify remote state by effect, not by reading the screen.** Port probes from this PC and a local call-back HTTP listener beat reading remote pixels.
+
+## Pitfalls
+- **GCM hangs without a tty.** `git credential fill` blocks on `/dev/tty` and never returns. Always use `git -c credential.helper= -c credential.helper="manager --no-ui" credential fill`. The repo sets `credential.helper "manager --no-ui"` locally for the same reason — keep it.
+- `git push` from the watchdog must not prompt: `GIT_TERMINAL_PROMPT=0` is set in `git_run()`.
+- A push that fails leaves the commit local; it retries on the next change. Check the log, don't assume.
+- **`changes mirrored (N), push coalesced` is not a failure.** Inside `MIN_PUSH_GAP` the watchdog mirrors files but defers commit+push to a later cycle; the line means *deferred*, not *unsynced*. Wait for a `pushed:` line before reporting status.
+- mtime-only edits produce no git change — `commit_and_push()` re-checks `git status --porcelain` after `git add`, so it logs `clean` instead of failing.
+- **A watchdog's `git` calls fail with `WinError 5: Access is denied`.** The Hermes-bundled python resolves `git` to the WindowsApps execution alias, which `CreateProcess` refuses — `git_exe()` in the sync script pins `C:\Program Files\Git\cmd\git.exe` and rejects any `WindowsApps` candidate. See the `hermes-agent` skill's Windows-quirks reference.
+- **Multi-line paste into a remote console mangles quotes** and leaves a `>>` continuation prompt (clear it with Ctrl+C). Package a remote script as one quote-free line — `$b=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([IO.File]::ReadAllText($f))); Set-Clipboard -Value "powershell -EncodedCommand $b"` — and verify the round-trip locally before handing it over.
+- **RDP clipboard delivers nothing** — a paste that renders no text, produces no `>>` prompt, and returns no error is a channel failure, not a syntax or encoding issue. Do not attempt corrections or retries. Stop and have the user enter commands through their physical keyboard through RDP. Synthetic keyboard injection (SendInput/PostMessage) does not reliably reach the remote console. Probe with a single keystroke first; if it doesn't land, escalate to manual entry.
+- MSYS mangles `//`-style flags on native Windows binaries (`taskkill //PID`, `tasklist //FI`) — kill via `python -c` with `subprocess.run(["taskkill","/F","/PID",pid])`, and run `tasklist` unfiltered then grep.
+- The mirror is a **mirror**: deleting a live file deletes it from `live/`. Never point `LIVE` at a directory you can't afford to lose.
+- **Bare `git` from bash can hang on credentials and fake an empty remote.** The Hermes-bundled `git` earlier on PATH resolves a credential helper that blocks, so `git ls-remote origin HEAD` times out and looks like nothing was pushed. Pin `C:/Program Files/Git/cmd/git.exe` for ad-hoc verification, or put that directory first on PATH.
+- **`restore/restore.ps1` targets THIS machine.** It copies `live/*` into the Hermes home and rebuilds the three junctions against the vault, so its destination roots are this machine's. On a host with a different username, a different `%LOCALAPPDATA%\hermes`, or no `D:` drive, the copies land in the wrong place and the junction steps fail or point at the wrong tree — read the script and adapt the destination root and vault path before running it, never verbatim on a new box.
+- **SSH must be verified by port probe before proceeding.** After running `Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0`, wait for the optional feature installation to complete (30–90 s), then confirm port 22 is responding with `for i in $(seq 1 8); do if timeout 3 bash -c "echo > /dev/tcp/<ip>/22" 2>/dev/null; then echo READY; break; else echo pending; sleep 15; fi; done`. Do not proceed with repo restore, junction rebuild, or `hermes serve` until the port answers — the capability download and `Start-Service sshd` can take up to two minutes and may not produce visible symptoms beyond the port opening.
+- **Dynamic VAULT path** — `server.py` uses `if exists()` detection. On first restore to a new machine, verify the vault resolves correctly before assuming obsidian/graph will load. If the D: path doesn't exist, the fallback C: path is used automatically.
 
 ## Pitfalls
 - **GCM hangs without a tty.** `git credential fill` blocks on `/dev/tty` and never returns. Always use `git -c credential.helper= -c credential.helper="manager --no-ui" credential fill`. The repo sets `credential.helper "manager --no-ui"` locally for the same reason — keep it.
