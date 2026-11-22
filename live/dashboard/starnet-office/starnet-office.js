@@ -1642,7 +1642,7 @@
         if(now>=b.idleUntil){
           /* a crew member with a workstation spends most idle time AT it, working
              (type/sit animation), like StarNet's crew at their stations */
-          if(b.desk && rng()<0.92){
+          if(b.desk && rng()<0.97){
             if(gotoSeat(b, b.desk, now)) return;   // stroll over and perch
           }
           var t=pickTarget(b); startWalk(b,t[0],t[1]);
@@ -1650,7 +1650,7 @@
         // standing facing: occasionally glance around
         if(rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
       } else if(b.state==='sit'){
-        if(now>=b.sitUntil && !b.mustWork){ b.state='idle'; b.working=false; b.idleUntil=now+500+rng()*1200;   // back to the post shortly
+        if(now>=b.sitUntil && !b.mustWork){ b.state='idle'; b.working=false; b.idleUntil=now+250+rng()*650;   // straight back to the post
           b.sitting=false; b.seated=false; b.seatLift=0;
           // stand up on the WALKABLE approach tile, never inside the chair
           var ap=approachTile(b.desk);
