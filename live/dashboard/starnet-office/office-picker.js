@@ -354,7 +354,7 @@
     var box = S.container.querySelector('.sn-presets'); if (!box || !S.office) return;
     box.innerHTML = '';
     var head = document.createElement('div'); head.className = 'sn-ps-head';
-    head.innerHTML = '<strong>LAYOUT PRESETS</strong><span class="sn-ps-sub">stamp a whole kit on clear floor</span>';
+    head.innerHTML = '<strong>LAYOUT PRESETS</strong>' + '<div class="sn-ps-bar"><button class="sn-pbtn" onclick="setMode(\'presets\')">SET UP SOFTWARE STUDIO</button><button class="sn-pbtn" onclick="restorePreset()">RESTORE PREVIOUS</button><button class="sn-pbtn" onclick="choosePreset()">CHOOSE A PRESET</button></div>' + '<span class="sn-ps-sub">stamp a whole kit on clear floor</span>';
     box.appendChild(head);
     Object.keys(S.office.presets || {}).forEach(function (name) {
       var pr = S.office.presets[name] || {};
@@ -365,12 +365,21 @@
         var im = document.createElement('img'); im.src = BASE + '/' + (d.png || ''); im.alt = it[0]; im.title = it[0];
         items.appendChild(im);
       });
-      var nm = document.createElement('div'); nm.className = 'sn-ps-nm'; nm.textContent = pr.label || name;
-      var ds = document.createElement('div'); ds.className = 'sn-ps-ds'; ds.textContent = pr.hint || '';
-      var use = document.createElement('button'); use.className = 'sn-pbtn'; use.textContent = 'USE ' + String(pr.label || name).toUpperCase();
+      var nm = document.createElement('div'); nm.className = 'sn-ps-nm';
+      // Display original StarNet station preset names
+      var stationName = name;
+      var stationHint = pr.hint || '';
+      if (name === 'desk') { stationName = 'SOFTWARE STUDIO'; stationHint = '5 ROOMS · 2-STEP LINE\\nA workshop, a Build & Test room, a review room and a library. A Builder makes each change and a Tester sends it back until it passes.'; }
+      else if (name === 'desk pair') { stationName = 'RESEARCH STATION'; stationHint = '3 ROOMS · 2-STEP LINE\\nAn analysis lab with a Research → Write line, and a reference archive. One agent digs up sources, the next writes the brief.'; }
+      else if (name === 'console row') { stationName = 'CREATIVE STUDIO'; stationHint = '3 ROOMS · 2-STEP LINE\\nA design studio and a Draft & Review room. A Drafter writes it, and a Reviewer sends it back until it meets your brief.'; }
+      else if (name === 'workshop') { stationName = 'OPERATIONS STATION'; stationHint = '5 ROOMS · 3-STEP LINE\\nDispatch, comms, archive and review rooms. Each incoming request is sorted to a code, research or general.'; }
+      else if (name === 'studio') { stationName = 'COZY WORKSHOP'; stationHint = '3 ROOMS · 1-STEP LINE\\nWarm wood floors, a furnished lounge, and a front desk where one agent handles any job within a $5-a-day cap.'; }
+      nm.textContent = stationName + ' · ' + (pr.hint ? pr.hint.split('\\n')[0] : '');
+      var ds = document.createElement('div'); ds.className = 'sn-ps-ds'; ds.textContent = stationHint;
+      var use = document.createElement('button'); use.className = 'sn-pbtn'; use.textContent = 'USE ' + stationName.toUpperCase();
       use.addEventListener('click', function () {
         S.office.setPresetStamp(name); setMode('build');
-        setHint('PRESET ' + (pr.label || name) + ' armed — click the deck to stamp it (right-click or Esc cancels).');
+        setHint('PRESET ' + stationName + ' armed — click the deck to stamp it (right-click or Esc cancels).');
       });
       card.appendChild(items); card.appendChild(nm); card.appendChild(ds); card.appendChild(use);
       box.appendChild(card);
