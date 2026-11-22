@@ -141,6 +141,11 @@ server before the team accepts any claim of done.
   workstation list alone marks valid records dangling and silently reassigns
   them. Prove idempotency by polling the endpoint twice and diffing the bodies,
   not by inspecting the code path once.
+- Multi-piece placements (preset kits, machine groups) must be ATOMIC: validate
+  EVERY piece against the placement rules before committing ANY, commit them in
+  ONE undo entry, then re-seat/rebuild once. A stamp that drops its first desk
+  and fails its second leaves a half-built layout the user has to clean up, and
+  per-piece undo entries make "undo" restore only part of the kit.
 - Verify a persisted-data edit by reading the file back IN THE SAME PROCESS,
   immediately after the write, and again after a few seconds - never from the
   writer's own print. Mirrored/junctioned project dirs on this host can show a

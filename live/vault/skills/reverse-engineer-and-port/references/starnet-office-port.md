@@ -533,6 +533,37 @@ class-level rules, not a substitute for a live probe.
     here it stays `bot-desks.json` because that file is the hub's source of
     truth for crew placement.
 
+## Build-mode chrome parity (top bar · library tabs · selection inspector)
+Ported onto `.sn-palette`, mirroring the original `#refit` chrome:
+- **Top bar**: `BUILD MODE` · readout `OUTPOST · N ROOMS · N HALLS · N TILES ·
+  N OBJECTS` (halls = rooms whose `kind === 'corridor'`; tiles = `geo.floor`
+  size) · zoom cluster `− / <pct>% / +` (clicking the % resets to fit) ·
+  `↶ UNDO` `↷ REDO` · `⊹ FIT` · `SAVE & EXIT` (exits build mode; the layout was
+  already persisted by each mutation).
+- **BUILD LIBRARY tabs** `Props · Rooms · Surfaces · Conveyors · Edit`
+  (`S.tab`; picking a tool auto-switches to its tab). Props carries the
+  source's search box over the existing tier/category shelves (match
+  name/id/cat/label). Rooms = `ROOM ▸ TYPE` chips (HAB/BRIDGE/LAB/FOUNDRY/
+  QUARTERS/STORAGE → `office.setRoomKind(k)`, honoured by room drag/dupe) plus
+  the source's "a type is just the deck it starts with" note and
+  `HALLWAY ▸ WIDTH` (1/2/3 tiles → `setHallWidth(w)`, feeds `STAMP.hall.width`).
+  Surfaces = target tiers `▧ DECK / ▤ WALLS / ▥ SHELL` (`S.surfAxis`, passed to
+  `setPaint(axis, ...)`) then the hue swatches and material chips. Conveyors = the
+  source hotbar 1–8 (BAY, INBOX, OUTBOX, SPLITTER, MERGER, JOINER, FILTER, LOOP)
+  each arming `armTool('prop', t)`. Edit = the presets strip + undo/redo.
+- **Selection inspector** (`#refit-selection` equivalent) shows whenever
+  `selProps` is non-empty, regardless of active tool: header (name + `✕`
+  deselect), meta line `t · W×H tiles · facing <south|west|north|east>
+  [· flipped] · drag it to move · arrows nudge`, buttons `TURN FLIP DUPLICATE
+  COPY DELETE`, a `POSITION` X/Y pair with `APPLY POSITION`, and for workstations
+  `WHO SITS HERE` with `NOBODY` + one chip per bot. Backing APIs:
+  `selectionDetails()` (per-prop `{t,x,y,w,h,r,m,label,agentId,workstation}`),
+  `duplicateSelection()`, `moveSelectionTo(x,y)`, `setPropAgent(t,x,y,agentId)`.
+- An inspector field is only real if something CONSUMES it: `deskFor(id)` now
+  falls back to a prop carrying `agentId === id` when the bot-desks.json ref no
+  longer resolves, so clicking a WHO SITS HERE chip visibly moves the bot.
+  Verify by assigning through `setPropAgent` and re-reading `deskFor`.
+
 ## Workflow preview — belts as routing data (shipped)
 The office carries a routing PLAN as data and plays it as a declared dry-run; it is
 not a job engine. No agent moves, no task row changes, nothing is spent.
