@@ -341,15 +341,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T05:53:36.342197+00:00",
-    "last_reused_patch_generation": 123,
-    "last_used_at": "2026-11-22T05:52:00.700091+00:00",
-    "last_viewed_at": "2026-11-22T05:52:00.636167+00:00",
+    "last_reused_patch_generation": 127,
+    "last_used_at": "2026-11-22T06:31:17.394658+00:00",
+    "last_viewed_at": "2026-11-22T06:31:17.322942+00:00",
     "patch_count": 127,
     "patch_generation": 127,
     "pinned": false,
     "state": "active",
-    "use_count": 111,
-    "view_count": 111
+    "use_count": 112,
+    "view_count": 112
   },
   "test-driven-development": {
     "archived_at": null,
