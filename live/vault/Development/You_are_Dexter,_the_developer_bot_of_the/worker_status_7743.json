@@ -1,0 +1,6 @@
+{
+  "task_id": 7743,
+  "state": "failed",
+  "updated": "2026-11-22T23:06:52.062671",
+  "error": "gateway_build failed after 3 attempts: HTTP Error 500: Internal Server Error"
+}
