@@ -835,5 +835,5 @@
     });
   }
 
-  global.StarnetOffice = { mount: mount, state: S };
+  global.StarnetOffice = { mount: mount, state: S, setMode: setMode, applyMode: applyMode, renderPresets: renderPresets };
 })(typeof window !== 'undefined' ? window : this);
