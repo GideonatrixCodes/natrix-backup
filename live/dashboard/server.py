@@ -213,7 +213,7 @@ def snapshot():
             "active": active_n, "total": len(out), "nodes": out}
 
 
-VAULT = Path("D:/mysecondbrain_gideonatrix/mysecondbrain")
+VAULT = Path("D:/mysecondbrain_gideonatrix/mysecondbrain") if Path("D:/mysecondbrain_gideonatrix/mysecondbrain").exists() else Path("C:/Users/gideonatrixserver/mysecondbrain")
 
 
 def obsidian_graph():
@@ -705,7 +705,7 @@ def bot_tasks(bot, status="done", limit=25):
     return {"bot": bot, "status": status, "tasks": out}
 
 
-MEDIA_ROOTS = [Path("D:/mysecondbrain_gideonatrix/mysecondbrain"),
+MEDIA_ROOTS = [VAULT,
                Path("C:/Users/GideoNatrix/clips-company"),
                Path("C:/Users/GideoNatrix/jarvis-network"),
                Path("C:/Users/GideoNatrix/AppData/Local/Clips Studio")]
