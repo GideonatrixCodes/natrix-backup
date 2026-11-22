@@ -5,7 +5,7 @@ description: Build-mode UI parity with StarNet office.
 ---
 # starnet-office-ui
 
-Skill covers build-mode UI parity with StarNet office.
+Version note: This skill targets StarNet 0.15.0 conventions; the downloaded source zip is 0.15.4 with additional features/fixes documented below.
 
 ## Dock mode toggles
 - Three top-level sections: **characters**, **build**, **presets**, **flow** (toggle from dock header)
@@ -38,7 +38,7 @@ Skill covers build-mode UI parity with StarNet office.
 ## Walk-cycle scheduler
 - **Pitfall** — per-card `setInterval(function(){img.src=...}, 180)` on 101 cards = ~555 timer callbacks/sec + 101 image reflows, choking the UI
 - **Fix** — replace with single `requestAnimationFrame(tickWalk)` loop per card that only advances when `now - walkStart >= 180`; `walking` flag stops rAF on mouseleave
-- **Verified**: Fix tested in browser with 101-character grid; hover animates frame advance, mouseleave returns to preview; eliminates ~555 timer callbacks/sec bottleneck that was causing UI lag
+- **Verified**: Fix tested in browser with 101-character grid (0.15.0 codebase); the 0.15.4 source retains the same pitfall pattern. Hover animates frame advance, mouseleave returns to preview; eliminates ~555 timer callbacks/sec bottleneck that was causing UI lag
 - Never mix setInterval + rAF for the same animation stream; rAF is browser-throttled and paused when tab hidden
 
 ## Bot sync across office + workflow
