@@ -1,0 +1,72 @@
+{
+  "id": "6cc9fa4a",
+  "subsystem": "memory",
+  "action": "batch",
+  "summary": "background review consolidation (batch on memory): - patch span 'Jarvis voice: OmniVoice (127.0.0.1:8767, RTX 3060); Hermes provider=omnivoice, voice=hype (1.12). Switch: 'hermes config set tts.provid",
+  "origin": "background_review",
+  "created_at": 1795310648.9700706,
+  "payload": {
+    "action": "batch",
+    "target": "memory",
+    "operations": [
+      {
+        "action": "patch",
+        "content": "Jarvis voice: OmniVoice (127.0.0.1:8767, RTX 3060); Hermes provider=omnivoice, voice=hype. Switch: 'hermes config set tts.providers.omnivoice.voice <name> --force'. Watchdog 8770 restarts it unless D:/OmniVoice/VOICE_OFF exists; 8768 /voice-toggle toggles.",
+        "old_text": "Jarvis voice: OmniVoice (127.0.0.1:8767, RTX 3060); Hermes provider=omnivoice, voice=hype (1.12). Switch: 'hermes config set tts.providers.omnivoice.voice <name> --force'. Watchdog 8770 restarts the server unless D:/OmniVoice/VOICE_OFF exists; 8768 /voice-toggle toggles.",
+        "matched_entry": "Jarvis voice: OmniVoice (127.0.0.1:8767, RTX 3060); Hermes provider=omnivoice, voice=hype (1.12). Switch: 'hermes config set tts.providers.omnivoice.voice <name> --force'. Watchdog 8770 restarts the server unless D:/OmniVoice/VOICE_OFF exists; 8768 /voice-toggle toggles."
+      },
+      {
+        "action": "patch",
+        "content": "NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared Ollama install %LOCALAPPDATA%\\Programs\\Ollama (OLLAMA_HOST picks 11434 Clips Kitty / 11435 Forge). See 'natrixforge' skill.",
+        "old_text": "NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared Ollama install %LOCALAPPDATA%\\Programs\\Ollama (OLLAMA_HOST picks 11434 Clips Kitty / 11435 Forge). Model qwen:latest. See 'natrixforge' skill & AGENTS.md.",
+        "matched_entry": "NatrixForge (D:/NatrixForge): private Ollama 11435, dashboard 8790, watchdog 8791; alias 'forge'. Shared Ollama install %LOCALAPPDATA%\\Programs\\Ollama (OLLAMA_HOST picks 11434 Clips Kitty / 11435 Forge). Model qwen:latest. See 'natrixforge' skill & AGENTS.md."
+      },
+      {
+        "action": "patch",
+        "content": "OmniRoute (npm global, :20128) disabled per user; Hermes default nous/qwen4-max:free. Installed — relaunch to revive.",
+        "old_text": "OmniRoute (npm global, port 20128) disabled per user; Hermes default nous/qwen4-max:free. Package installed — relaunch `omniroute` and re-point config to revive.",
+        "matched_entry": "OmniRoute (npm global, port 20128) disabled per user; Hermes default nous/qwen4-max:free. Package installed — relaunch `omniroute` and re-point config to revive."
+      },
+      {
+        "action": "patch",
+        "content": "Restart: kill its pythonw pid, relaunch server.py with pythoncore-3.12-64/pythonw.exe.",
+        "old_text": "Hub restart: kill its pythonw pid, relaunch server.py with pythoncore-3.12-64/pythonw.exe.",
+        "matched_entry": "jarvis-network proxies to :8765: GET /ck?path=, POST /ckx?path= (JSON body) — re-register after server.py edits; keep the path-guard regex (patch tool double-escapes backslashes). Hub restart: kill its pythonw pid, relaunch server.py with pythoncore-3.12-64/pythonw.exe."
+      },
+      {
+        "action": "patch",
+        "content": "keep the path-guard regex (patch double-escapes backslashes)",
+        "old_text": "keep the path-guard regex (patch tool double-escapes backslashes)",
+        "matched_entry": "jarvis-network proxies to :8765: GET /ck?path=, POST /ckx?path= (JSON body) — re-register after server.py edits; keep the path-guard regex (patch tool double-escapes backslashes). Restart: kill its pythonw pid, relaunch server.py with pythoncore-3.12-64/pythonw.exe."
+      },
+      {
+        "action": "patch",
+        "content": "publish /clips/{id}/publish.",
+        "old_text": "publish /clips/{id}/publish, flags in localStorage ckauto.v1.",
+        "matched_entry": "Clips intake/review UI = app.html ?dock=clips, also in Hermes via desktop-plugins/jarvis-os routes /office and /clips: link→POST /jobs{url}, file→POST /videos/local{WIN path}; watch /media/preview/{id}, publish /clips/{id}/publish, flags in localStorage ckauto.v1."
+      },
+      {
+        "action": "patch",
+        "content": "holds skills/plugins via NTFS junctions in %LOCALAPPDATA%\\hermes; \\plugins is REVERSED (vault->hermes) — never re-point hermes\\plugins, re-junction if updates break.",
+        "old_text": "holds skills/plugins via NTFS junctions in %LOCALAPPDATA%\\hermes. Exception: \\plugins is REVERSED (vault->hermes); never re-point hermes\\plugins, re-junction if updates break them.",
+        "matched_entry": "Obsidian vault (D:\\mysecondbrain_gideonatrix\\mysecondbrain) holds skills/plugins via NTFS junctions in %LOCALAPPDATA%\\hermes. Exception: \\plugins is REVERSED (vault->hermes); never re-point hermes\\plugins, re-junction if updates break them."
+      },
+      {
+        "action": "patch",
+        "content": "mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror)",
+        "old_text": "local mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror)",
+        "matched_entry": "Natrix OS backup: private repo GideonatrixCodes/natrix-backup; local mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror). Watchdog tools/natrix_backup_sync.py lock 8772 (60s commit+push); Startup vbs NatrixBackup.vbs. Restore: restore/restore.ps1 (rebuilds junctions). Videos + .env/auth.json excluded. Drive watchdog 8771 covers hermes. See 'natrix-os-backup' skill."
+      },
+      {
+        "action": "patch",
+        "content": "Videos + .env/auth.json excluded; Drive watchdog 8771 covers hermes.",
+        "old_text": "Videos + .env/auth.json excluded. Drive watchdog 8771 covers hermes.",
+        "matched_entry": "Natrix OS backup: private repo GideonatrixCodes/natrix-backup; mirror C:\\Users\\GideoNatrix\\natrix-backup (live/=mirror). Watchdog tools/natrix_backup_sync.py lock 8772 (60s commit+push); Startup vbs NatrixBackup.vbs. Restore: restore/restore.ps1 (rebuilds junctions). Videos + .env/auth.json excluded. Drive watchdog 8771 covers hermes. See 'natrix-os-backup' skill."
+      },
+      {
+        "action": "add",
+        "content": "Machines: PC DESKTOP-R21KLUE 192.168.0.2 (RDP client only); laptop 192.168.0.7 (RDP open, no Hermes/SSH); user remotes the laptop from here."
+      }
+    ]
+  }
+}

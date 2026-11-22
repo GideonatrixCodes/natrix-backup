@@ -35,3 +35,4 @@ hermes:
 - A second watchdog instance exits silently when the lock port is taken. Port free + no sync = the process died: respawn it and read `drive_backup.log`.
 - Google returns `RATE_LIMIT_EXCEEDED` on rclone's shared client id — transient. One folder may sync while the rest fail; retry later and re-verify rather than declaring the backup broken. rclone also prints a client_id retirement NOTICE — that is not an error.
 - Judge success by `rclone lsf`/`size` output, not by a sync exit code you did not read.
+- **A big first upload is partial by design, and slow progress is not a stall.** Google's `RATE_LIMIT_EXCEEDED` aborts a tree mid-flight and the next run re-lists from the top, so `rclone size <dst>` climbs in bursts while the log shows only `SYNC FAIL`. Compare the object/byte count between two checks — a rising count means it is working.

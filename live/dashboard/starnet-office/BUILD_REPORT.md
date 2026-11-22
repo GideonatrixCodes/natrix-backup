@@ -156,3 +156,56 @@ The port had drag-to-move only; the original StarNet ships a station editor
   frames/2 s; desk-click app open path untouched.
 - Restored to the shipped layout afterwards (75 props, no stored layout).
 
+## Phase 3b — faithful BUILD MODE port (2026-11-22, hermes)
+The simplified place/remove palette was replaced by the original toolset,
+ported from `frontend/app/build.js` (spec extracted from the real source, not
+approximated).
+
+- **Tools** (ids/labels/keys/verbs/hints verbatim): SELECT 0 · ROOM 1 · HALLWAY 2
+  · SURFACE 3 (`paint`) · DELETE 5 (`reclaim`) · PROPS 6 · COPY 8 (`dupe`), plus
+  undo/redo buttons. BELT 7 / CONVEYOR LINES 9 deliberately omitted (factory
+  workflow, no office equivalent).
+- **Rooms/hallways**: click stamps the remembered size (room 7×5, corridor 2×8),
+  drag sizes/resizes; validators refuse <3×3 rooms, corridors shorter than 3,
+  overlaps with an existing room, anything covering a solid machine, and edits
+  outside the buildable deck (±8 tiles).
+- **Surfaces**: click a room interior → `floorStyle`/`floorMat`; click its rim →
+  `wallStyle`/`wallMat`; drag paints per-tile `room.floorPaint`, which `bake()`
+  now draws (flat swatch + hairline cell edge).
+- **SELECT**: click to select (Shift adds), drag a selection to move it, drag a
+  box on empty floor to multi-select, Del deletes, arrows nudge ×1 / Shift ×5.
+  Invalid drops snap back.
+- **COPY**: click a prop or room to pick up a copy, every later click stamps one;
+  right-click puts it down.
+- **DELETE**: click a prop or an empty room; drag across props clears several in
+  ONE undo entry.
+- **Undo/redo**: worldmodel-shaped — deep `{order,rooms,props}` snapshot per
+  mutation, cap 120, redo cleared on edit, Ctrl/Cmd+Z, Ctrl+Shift+Z / Ctrl+Y.
+- **Grid + crosshair**: minor lattice (alpha .05 idle / .15 armed), major every 8
+  tiles, hidden below ~5 device px/tile; row/column crosshair on placing tools.
+- **Ghosts**: green legal / red refused / amber when the footprint touches a bot's
+  seat or work desk ("re-seats the crew").
+- **Persistence**: `starnetOffice.layout.v1` = `{sig,props,rooms,order}`, sig
+  covers props AND rooms/order/surfaces/floorPaint.
+- Fixed along the way: block-scoped `deleteSelection` crashed init (ReferenceError
+  at the export literal); `redo()` restored a raw snapshot into `{label,doc}`
+  shape; drag `build.drag.b` was never updated (every room drag collapsed to 1×1);
+  palette flex item blew out to min-content (~2846px) inside `.sn-tools`.
+
+### Verification (real browser)
+- Mount clean: `READY — 101 characters · 7 crew on shift`, 75 props / 10 rooms,
+  `0` page errors; tool row renders SELECT·ROOM·HALLWAY·SURFACE·DELETE·PROPS·COPY
+  + undo/redo (visually confirmed on a zoomed crop: PROPS highlighted green,
+  48-thumbnail strip below, `75 props · 10 rooms`).
+- Place plant 75→76; undo→75; redo→76.
+- SELECT drag coffee → selected=1; deleteSelection 75→74; undo→75.
+- COPY chair → hand='prop', 75→76, history label 'copy chair'.
+- HALLWAY drag (-2,13)→(-2,19) → corridor 2×8, floor tiles 746→…;
+  ROOM drag (-6,13)→(-4,18) → 'ROOM 12' 3×6; a further 2×2 drag rejected
+  (rooms stayed 12); persisted to `layout.v1` (`props` + `rooms`) and survived
+  reload (rooms 12, floor tiles 780).
+- SURFACE: LOUNGE oak/plank → teal/plank, history 'surface LOUNGE'.
+- Keyboard: `1` arms ROOM, `6` arms PROPS (palette re-rendered with chips).
+- Restored to shipped layout afterwards (75 props, 10 rooms, 746 floor tiles).
+
+

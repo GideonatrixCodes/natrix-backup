@@ -22,6 +22,7 @@ hermes:
 - **Watchdog:** `tools/natrix_backup_sync.py`, hidden via `pythonw`, lock port **8772**, checks every 60 s, pushes at most one commit per 120 s. Launched by `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\NatrixBackup.vbs`.
 - **Log:** `C:\Users\GideoNatrix\natrix-backup\backup_sync.log`.
 - **Google Drive** is a separate watchdog (`jarvis-network/drive_backup_watchdog.py`, port 8771) — see the `google-drive-backup` skill. The two do not overlap: Drive gets the raw trees, GitHub gets the curated mirror. Drive also mirrors the Hermes profile itself (`gdrive:JarvisBackup/hermes`, 45 s cadence) with the same secret/cache/runtime excludes; videos are still never uploaded.
+- **Second machine — the laptop:** `192.168.0.7`, driven from this PC over Remote Desktop. It is a clean Windows box: RDP open, no Hermes, no SSH, no `hermes serve`. Hosting the agent there starts with installing Hermes and restoring from this repo; enabling OpenSSH Server is what lets the Desktop app register it as an SSH connection.
 
 ## Always-on rules
 - **Videos are never backed up.** No `.mp4/.mkv/.webm/.mov/.avi/.m4v/.ts` anywhere; `Clips/` is copied metadata-only (`*.json`, `*.md`, `*.txt`), never `Clips/full vods/`.
