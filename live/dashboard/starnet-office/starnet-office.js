@@ -106,6 +106,7 @@
     var rng = mulberry32(opts.seed != null ? opts.seed : 1337);
     var ctx = canvas.getContext('2d');
     var destroyed = false, raf = 0;
+    var focusMode = !!opts.focusMode;
     var roster = null, level = null, propCatalog = null, botDesks = {};
     var charsById = {}, propsById = {};
     var imgCache = {}, tintCache = {}, padCache = new WeakMap();
@@ -1597,7 +1598,7 @@
     }
     function stepNeeds(b,now,dt){
       var n=b.needs;if(!n)return;
-      var s=Math.min(0.25,Math.max(0,dt||0)/1000),busy=!!(b._agentBusy||b.mustWork),sitting=b.state==='sit',working=!!(b.working||busy),leisure=!!(b.activityProp),social=!!b.socialPartner;
+      var s=Math.min(0.25,Math.max(0,dt||0)/1000),busy=!!(b._agentBusy||b.working),sitting=b.state==='sit',working=!!(b.working||busy),leisure=!!(b.activityProp),social=!!b.socialPartner;
       n.energy=clampNeed(n.energy-(working?0.42:sitting? -0.78:b.state==='walk'?0.20:0.035)*s);
       n.social=clampNeed(n.social+(social?1.9:-0.10)*s);
       n.entertainment=clampNeed(n.entertainment+(leisure?1.65:-0.12)*s);
@@ -1608,19 +1609,23 @@
     }
     function clampNeed(v){return Math.max(0,Math.min(100,v));}
     function makeBody(a, i){
+      var taskState=String(a.task||'idle').toLowerCase();
+      var queuePending=Math.max(0,Number(a.queuePending)||0),queueProcessing=Math.max(0,Number(a.queueProcessing)||0);
+      var queuedState=queuePending>0||['pending','queued','awaiting_approval','waiting_approval'].indexOf(taskState)>=0;
+      var activeState=!!a.busy||queueProcessing>0||['processing','running','working','in_progress','executing'].indexOf(taskState)>=0;
       var charId = assignments[a.id] || opts.defaultCharacter || 'approved_android';
       if(!charsById[charId]) charId = Object.keys(charsById)[0];
       var st = spawnTile(i), sp = {x:st.x, y:st.y};
       var b = {
         id:a.id, name:a.name||a.id, accent:a.accent||a.color||'#5ad0ff',
-        personality:personalityFor(a.id),needs:needsFor(a.id),socialAffinity:{},greetingCount:0,followingId:null,followKind:null,followCooldownUntil:0,hangoutPrefs:{},favoriteHangoutId:null,mimicTargetId:null,visitedProps:{},curiosityCount:0,
+        personality:personalityFor(a.id),needs:needsFor(a.id),socialAffinity:{},greetingCount:0,followingId:null,followKind:null,followCooldownUntil:0,hangoutPrefs:{},favoriteHangoutId:null,mimicTargetId:null,visitedProps:{},curiosityCount:0,_workQueued:queuedState,_workQueuePending:queuePending,_workQueueProcessing:queueProcessing,_workLockReason:activeState?'active':queuedState?'queued':null,mustWork:activeState||queuedState,
         charId:charId, px:(sp.x+0.5)*TILE+geo.ox, py:(sp.y+0.5)*TILE+geo.oy,
         tx:sp.x, ty:sp.y, dir:'south', dir8:'south', faceA:Math.PI/2, _rA:Math.PI/2, _rW:0,
         state:'idle', odo:0, spd:0, aph:rng()*6.28, pace:0.88+rng()*0.29, // temperament tilt (world.js:3472)
         path:null, idleUntil:performance.now()+1000+rng()*4000,
-        desk:null,work:null,app:null,sitUntil:0,working:false,
+        desk:null,work:null,app:null,sitUntil:0,working:activeState,
         activityProp:null,goalProp:null,activityKind:null,activityLabel:"",activityUntil:0,
-        _agentBusy:!!(a.busy||a.task==='pending'),_renderFrame:0,_pose:null
+        _agentBusy:activeState,_renderFrame:0,_pose:null
       };
       // home workstation: bot-desks.json wins; positional seats are the fallback.
       // StarNet binds an agent to the WORKSTATION prop (prop.agentId + assignDesk):
