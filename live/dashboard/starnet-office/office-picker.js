@@ -331,7 +331,7 @@
   function applyMode() {
     var m = S.mode || 'characters';
     var c = S.container;
-    function show(sel, on) { var el = c.querySelector(sel); if (el) el.style.display = on ? '' : 'none'; }
+    function show(sel, on) { var el = c.querySelector(sel); if (el) { el.style.display = on ? '' : 'none'; el.hidden = !on; } }
     show('.sn-crew', m === 'characters');
     show('.sn-grid', m === 'characters');
     show('.sn-search', m === 'characters');
