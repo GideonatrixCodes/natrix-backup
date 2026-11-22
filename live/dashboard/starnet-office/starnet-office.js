@@ -1630,6 +1630,56 @@
     function releaseLeisure(b){b.activityProp=null;b.goalProp=null;b.activityKind=null;b.activityLabel="";b.activityUntil=0;}
     function arriveAtLeisure(b,now){var p=b.goalProp;if(!p){b.state="idle";b.idleUntil=now+1200;return;}var d=propsById[p.t]||{},u=d.use||{};b.goalProp=null;b.activityProp=p;b.activityKind=u.kind;b.activityLabel=ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase();b.path=null;b.spd=0;if(u.sit){applyPerch(b,seatSpot(p),p,now);b.working=false;b.activityUntil=b.sitUntil;}else{b.state="idle";b.dir=faceToward(b,p);b.dir8=b.dir;b.faceA=DIR4_A[b.dir]!=null?DIR4_A[b.dir]:b.faceA;b._rA=b.faceA;b.working=false;b.sitting=false;b.seated=false;b.seatLift=0;b.activityUntil=now+7000+rng()*9000;b.idleUntil=b.activityUntil;}}
     function beginLeisure(b,p,now){var d=propsById[p.t]||{},u=d.use||{},a=activityApproach(p);if(!a||propClaimed(p,b))return false;var path=bfs(b.tx,b.ty,a.tx,a.ty);if(!path)return false;b.goalProp=p;b.activityKind=u.kind;b.activityLabel=ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase();b.path=path;b.state=path.length?"walk":"idle";b.goalDesk=null;b.idleUntil=now;if(!path.length)arriveAtLeisure(b,now);return true;}
+    /* ---------- social awareness: rare, bounded face-to-face beats ---------- */
+    var socialBeat=null, socialPairCooldown={}, socialNextAt=0;
+    function endSocial(){
+      if(socialBeat){
+        bodies.forEach(function(b){if(b.id===socialBeat.a||b.id===socialBeat.b)b.socialPartner=null;});
+      }
+      socialBeat=null;
+    }
+    function stepSocial(now){
+      if(socialBeat){
+        var a=bodies.filter(function(b){return b.id===socialBeat.a;})[0];
+        var b=bodies.filter(function(q){return q.id===socialBeat.b;})[0];
+        if(!a||!b||now>=socialBeat.until||a._agentBusy||b._agentBusy||a.mustWork||b.mustWork||
+           a.state!=='idle'||b.state!=='idle'||a.activityProp||b.activityProp||a.goalProp||b.goalProp){
+          endSocial();
+        }else{
+          a.socialPartner=b.id;b.socialPartner=a.id;return;
+        }
+      }
+      if(now<socialNextAt)return;
+      socialNextAt=now+12000+rng()*12000;
+      var pairs=[];
+      for(var i=0;i<bodies.length;i++)for(var j=i+1;j<bodies.length;j++){
+        var a=bodies[i],b=bodies[j];
+        if(a.state!=='idle'||b.state!=='idle'||a._agentBusy||b._agentBusy||a.mustWork||b.mustWork||
+           a.working||b.working||a.sitting||b.sitting||a.activityProp||b.activityProp||
+           a.goalProp||b.goalProp||a.goalDesk||b.goalDesk)continue;
+        var dx=a.tx-b.tx,dy=a.ty-b.ty;
+        if(dx*dx+dy*dy>25)continue;
+        var key=[String(a.id),String(b.id)].sort().join('|');
+        if((socialPairCooldown[key]||0)>now)continue;
+        pairs.push({a:a,b:b,key:key});
+      }
+      if(!pairs.length||rng()>0.24)return;
+      var pair=pairs[Math.floor(rng()*pairs.length)];
+      socialBeat={a:pair.a.id,b:pair.b.id,until:now+4200+rng()*2600};
+      socialPairCooldown[pair.key]=now+75000+rng()*45000;
+      pair.a.socialPartner=pair.b.id;pair.b.socialPartner=pair.a.id;
+    }
+    function faceSocialPartner(b){
+      if(!b.socialPartner||b.state!=='idle')return;
+      var partner=bodies.filter(function(q){return q.id===b.socialPartner;})[0];
+      if(!partner)return;
+      var dx=partner.px-b.px,dy=partner.py-b.py;
+      var heading=Math.atan2(dy,dx),turn=ang(heading-b.faceA);
+      b.faceA=ang(b.faceA+Math.sign(turn)*Math.min(Math.abs(turn),0.16));
+      var best='south',bd=1e9;
+      for(var d in DIR4_A){var e=Math.abs(ang(b.faceA-DIR4_A[d]));if(e<bd){bd=e;best=d;}}
+      b.dir=best;b.dir8=best;
+    }
     function pickTarget(b){
       // prefer own room, sometimes roam the whole station
       var keys=Object.keys(geo.walk);
@@ -1651,6 +1701,7 @@
       var ch=charsById[b.charId];
       if(b._agentBusy&&(b.activityProp||b.goalProp)){releaseLeisure(b);b.path=null;b.goalDesk=null;if(b.desk){b.state="idle";gotoSeat(b,b.desk,now);}}
       if(b.activityProp&&now>=b.activityUntil&&b.state!=="sit")releaseLeisure(b);
+      faceSocialPartner(b);
       if(b.state==='idle'){
         if(now>=b.idleUntil){
           /* a crew member with a workstation spends most idle time AT it, working
@@ -1768,6 +1819,7 @@
       if('imageSmoothingQuality' in g) g.imageSmoothingQuality='high';
       g.drawImage(src,x,y,dw,dh);
       if(b.activityProp&&b.activityUntil>now&&b.activityLabel){g.save();g.font='7px "Courier New",monospace';g.textAlign="center";g.textBaseline="middle";var tag=b.activityLabel,tw=g.measureText(tag).width+8,ty=y-17;g.fillStyle="rgba(8,10,12,0.82)";g.fillRect(b.px-tw/2,ty-5,tw,10);g.fillStyle="#ffd08a";g.fillText(tag,b.px,ty);g.restore();}
+      if(b.socialPartner){g.save();g.font='bold 7px "Courier New",monospace';g.textAlign="center";g.textBaseline="middle";var sw=g.measureText("CHAT").width+8,sy=y-17;g.fillStyle="rgba(8,10,12,0.82)";g.fillRect(b.px-sw/2,sy-5,sw,10);g.fillStyle="#8fe7c2";g.fillText("CHAT",b.px,sy);g.restore();}
       b._drawH=dh;b._drawY=y;b._pad=pad;
     }
     function drawNameplate(g,b){
@@ -2068,7 +2120,7 @@
       if(offline) return; // canvas scrolled out of view: keep the loop, skip the draw
       var dt=lastT?now-lastT:16; lastT=now;
       if(dt>250) dt=250;
-      if(opts.wander!==false) bodies.forEach(function(b){ updateBody(b,now,dt); });
+      if(opts.wander!==false){stepSocial(now);bodies.forEach(function(b){ updateBody(b,now,dt); });}
       paint(now);
     }
     function frame(now){
