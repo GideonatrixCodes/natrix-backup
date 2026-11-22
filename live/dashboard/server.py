@@ -45,8 +45,16 @@ def _clips_counts():
     try:
         conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
         pending = conn.execute("SELECT COUNT(*) FROM tasks WHERE status='pending'").fetchone()[0]
-        running = conn.execute("SELECT COUNT(*) FROM tasks WHERE status='processing'").fetchone()[0]
-        busy_bots = conn.execute("SELECT COUNT(DISTINCT bot) FROM tasks WHERE status='processing'").fetchone()[0]
+        # Ignore abandoned processing rows after 60s; both Python ISO timestamps
+        # and SQLite datetime strings are parsed by julianday().
+        running = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE status='processing' "
+            "AND julianday(updated_at) >= julianday('now','-60 seconds')"
+        ).fetchone()[0]
+        busy_bots = conn.execute(
+            "SELECT COUNT(DISTINCT bot) FROM tasks WHERE status='processing' "
+            "AND julianday(updated_at) >= julianday('now','-60 seconds')"
+        ).fetchone()[0]
         conn.close()
     except Exception:
         pass
