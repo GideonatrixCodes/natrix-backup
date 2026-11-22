@@ -1703,7 +1703,7 @@
       if(b.activityProp&&now>=b.activityUntil&&b.state!=="sit")releaseLeisure(b);
       faceSocialPartner(b);
       if(b.state==='idle'){
-        if(now>=b.idleUntil){
+        if(now>=b.idleUntil&&!b.socialPartner){
           /* a crew member with a workstation spends most idle time AT it, working
              (type/sit animation), like StarNet's crew at their stations */
           if(b.desk&&rng()<0.72){if(gotoSeat(b,b.desk,now))return;}
@@ -1712,7 +1712,7 @@
           var t=pickTarget(b);startWalk(b,t[0],t[1]);
         }
         // standing facing: occasionally glance around
-        if(rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
+        if(!b.socialPartner&&rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
       } else if(b.state==='sit'){
         if(now>=b.sitUntil && !b.mustWork){var leavingProp=b.activityProp||b.desk;if(b.activityProp)releaseLeisure(b);b.state='idle';b.working=false;b.idleUntil=now+250+rng()*650;
           b.sitting=false;b.seated=false;b.seatLift=0;
@@ -2143,7 +2143,7 @@
       vnow+=gap; lastT=0;
       // keep simulating even while occluded (state must not desync from the
       // visible world), but don't burn frames painting what nobody can see
-      if(opts.wander!==false) bodies.forEach(function(b){ updateBody(b,vnow,gap); });
+      if(opts.wander!==false){stepSocial(vnow);bodies.forEach(function(b){ updateBody(b,vnow,gap); });}
       if(!offline) paint(vnow);
     },250);
     /* ---------- public surface ---------- */
@@ -2211,7 +2211,7 @@
     }
     function debug(){
       return bodies.map(function(b){
-        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,mustWork:!!b.mustWork,
+        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,socialPartner:b.socialPartner||null,mustWork:!!b.mustWork,
                 dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),loaded:!!loadedSets[b.charId]};
       });
     }
@@ -2670,6 +2670,7 @@
               * where requestAnimationFrame is paused (a hidden tab). */
                step:function(ms){
                  vnow+=(ms||16);
+                 stepSocial(vnow);
                  bodies.forEach(function(b){ updateBody(b,vnow,ms||16); });
                  paint(vnow);   // render a frame even where rAF is paused (hidden tab)
                },
