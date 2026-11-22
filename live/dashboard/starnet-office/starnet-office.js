@@ -1211,7 +1211,12 @@
       'console row': {label:'CONSOLE ROW', hint:'console L + console', items:[['consoleL',0,0],['console',4,0]]},
       'workshop':    {label:'WORKSHOP',    hint:'workbench + desk + server cart', items:[['workbench',0,0],['desk',3,0],['gigs_servercart',6,0]]},
       'studio':      {label:'STUDIO',      hint:'media studio + intel cab', items:[['studio',0,0],['war_intelcab',3,0]]},
-      'line':        {label:'FLOW LINE',   hint:'INBOX + BAY + BAY + LOOP + OUTBOX', items:[['intake',0,0],['bay',3,0],['bay',6,0],['loop',8,0],['outbox',3,2]]}
+      'line':        {label:'FLOW LINE',   hint:'INBOX + BAY + BAY + LOOP + OUTBOX', items:[['intake',0,0],['bay',3,0],['bay',6,0],['loop',8,0],['outbox',3,2]]},
+      /* layout presets — multi-piece room kits stamped on clear floor */
+      'office row':  {label:'OFFICE ROW',  hint:'three desks in a row — chairs derive themselves', items:[['desk',0,0],['desk2',3,0],['desk',6,0]]},
+      'lounge kit':  {label:'LOUNGE KIT',  hint:'couch + TV + a stool', items:[['couch',0,0],['tv',3,0],['stool',6,0]]},
+      'lab kit':     {label:'LAB KIT',     hint:'fabricator + vat + easel', items:[['fabricator',0,0],['vat',3,0],['easel',6,0]]},
+      'storage kit': {label:'STORAGE KIT', hint:'vault + shelf + crate', items:[['vault',0,0],['shelf',3,0],['crate',6,0]]}
     };
     function presetStamp(name, tx, ty){
       var pr=PRESETS[name]; if(!pr) return {ok:false, reason:'no preset'};

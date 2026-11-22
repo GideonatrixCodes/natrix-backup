@@ -676,12 +676,18 @@
       '  <div class="sn-head"><img class="sn-logo" src="dock/gideonatrix-office.png" alt=""/><span class="sn-title">GideoNatrix Office</span>' +
       '    <span class="sn-status">loading station…</span><span class="sp"></span>' +
       '    <button class="sn-btn sn-reset" title="Restore default crew assignments">reset</button>' +
-      '    <button class="sn-btn sn-build" title="Build mode: place or remove furniture">build</button>' +
-      '    <button class="sn-btn sn-flow" title="Workflow dry-run: a crate rides the belts (INBOX→ENGINEER→TESTER→LOOP→OUTBOX). No agent runs, nothing is spent.">flow</button>' +
-      '    <button class="sn-btn sn-fold">collapse</button></div>' +
+      '    <span class="sn-modes" id="snModes">' +
+      '      <button class="sn-btn sn-mode" data-mode="characters" title="Characters: assign skins to your crew">characters</button>' +
+      '      <button class="sn-btn sn-mode" data-mode="build" title="Build mode: place or remove furniture">build</button>' +
+      '      <button class="sn-btn sn-mode" data-mode="presets" title="Layout presets: stamp a whole room kit">presets</button>' +
+      '      <button class="sn-btn sn-mode" data-mode="flow" title="Workflow dry-run: a crate rides the belts (INBOX→ENGINEER→TESTER→LOOP→OUTBOX). No agent runs, nothing is spent.">flow</button>' +
+      '    </span>' +
+      '    <button class="sn-btn sn-build" title="Build mode (same as the build tab)">build ▸</button>' +
+      '    <button class="sn-btn sn-flow" title="Workflow dry-run (same as the flow tab)">flow ▸</button>' +
+      '    <button class="sn-fold">collapse</button></div>' +
       '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
       '  <div class="sn-crew"></div>' +
-      '  <div class="sn-tools"><div class="sn-palette" hidden></div><input class="sn-search" placeholder="search 101 characters…">' +
+      '  <div class="sn-tools"><div class="sn-palette" hidden></div><div class="sn-presets" hidden></div><input class="sn-search" placeholder="search 101 characters…">' +
       '    <select class="sn-sel"><option value="all">all</option><option value="animated">animated</option><option value="duty">on duty</option></select>' +
       '    <span class="sn-count"></span></div>' +
       '  <div class="sn-grid"></div>' +
