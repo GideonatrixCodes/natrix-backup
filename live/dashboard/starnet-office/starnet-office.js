@@ -2252,6 +2252,16 @@
             nb.activityProp=old.activityProp;nb.activityKind=old.activityKind;nb.activityLabel=old.activityLabel;nb.activityUntil=old.activityUntil;
             nb.goalProp=null;nb.goalDesk=null;nb.path=null;nb.state=old.state;nb.working=false;nb.mustWork=false;
             nb.sitting=!!old.sitting;nb.seated=!!old.seated;nb.seatLift=old.seatLift||0;nb.sitUntil=old.sitUntil;nb.idleUntil=old.activityUntil;
+          } else if(old.followingId && old.path && old.path.length){
+            /* Keep a friend-follow journey alive across the three-second roster poll. */
+            var friendOld=bodies.filter(function(q){return q.id===old.followingId;})[0];
+            var friendAgent=agents.filter(function(q){return q.id===old.followingId;})[0];
+            var followOffsets=[[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]],followPath=null;
+            if(friendOld&&friendAgent&&!friendAgent.busy&&friendAgent.task!=='pending'){
+              followOffsets.forEach(function(o){var tx=friendOld.tx+o[0],ty=friendOld.ty+o[1];if(!isWalk(tx,ty))return;var fp=bfs(nb.tx,nb.ty,tx,ty);if(fp&&fp.length&&(!followPath||fp.length<followPath.length))followPath=fp;});
+            }
+            nb.followingId=followPath?old.followingId:null;nb.goalDesk=null;nb.path=followPath;nb.state=followPath?'walk':'idle';
+            if(!followPath)nb.idleUntil=performance.now()+900;
           } else if(old.path&&old.path.length){
             nb.state='walk';
             var ap=approachTile(nb.goalDesk||old.goalDesk)||nearestWalkableNear(old.goalDesk||nb.desk,3);

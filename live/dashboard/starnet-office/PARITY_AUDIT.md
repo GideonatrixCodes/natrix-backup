@@ -79,7 +79,7 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Nearby idle agents can occasionally pause and face one another; two-agent chats and three-agent huddles display CHAT / HUDDLE indicators.
 - Only one group of up to three can be in a social beat at a time. Per-pair cooldowns prevent repetitive looping.
 - Agents must be idle, unoccupied and not using leisure props. The interaction ends on timeout, missing participant, movement/state change, or when either agent becomes busy / mustWork.
-- Roster polling is supported: the coordinator reattaches the active pair to refreshed body instances by agent ID.
+- Roster polling is supported: the coordinator reattaches active group members to refreshed body instances by agent ID. Relationship affinity and active follow paths are rebuilt by agent ID across the three-second poll.
 - The public deterministic step(ms) test surface now advances social decisions; debug() reports socialPartner for QA.
 
 ## Social awareness QA — 2026-11-23
@@ -153,3 +153,5 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Marking a following agent busy caused Hermes work priority to take over and cleared the follow target.
 - Debug output exposed the new relationship, greeting, social-state and following fields. `node --check starnet-office.js` passed.
 - All tests used temporary browser-only test agents. No live Hermes roster, task database, persistent layout or real agent record was changed.
+- Follow-path continuity was explicitly verified across a roster refresh: the follower retained its target colleague and continued walking after `setAgents()` rebuilt the bodies.
+- Busy-task pre-emption was re-tested after following: a new busy task removed the follow target and set the agent to its work-priority state.
