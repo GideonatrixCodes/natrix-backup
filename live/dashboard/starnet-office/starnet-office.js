@@ -1470,8 +1470,8 @@
       b.atPost=false; b.goal=null;
       if(isWorkstation(d.t)){ b.sitting=true; b.seated=false; b.seatLift=0; }
       else { b.sitting=true; b.seated=true; b.seatLift=SEAT_LIFT[d.t]||0; }
-      b.working=true; b.sitUntil=b.mustWork?Number.MAX_SAFE_INTEGER:(now+9000+rng()*16000);
-      if(b.mustWork) b.workSince=now;
+      b.working=!!b._agentBusy; b.sitUntil=b.mustWork?Number.MAX_SAFE_INTEGER:(now+9000+rng()*16000);
+      if(b._agentBusy) b.workSince=now;
     }
     function gotoSeat(b, d, now){
       /* Walk to the seat's approach tile, then perch. Returns true when the
@@ -1644,9 +1644,8 @@
       b.canSit = true;
       /* react to real work: a busy/pending agent goes to its desk and STAYS
        * there working (no spawn teleport unless the walk is unreachable). */
-      if((a.busy||a.task==='pending') && b.desk){
-        b.mustWork=true;
-        b.working=!!a.busy;
+      if(b.mustWork && b.desk){
+        b.working=activeState;
         b.workSince=null;             // set when they actually reach the desk
         gotoSeat(b, b.desk, performance.now());
         if(b.state==='sit'){ b.sitUntil=Number.MAX_SAFE_INTEGER; b.workSince=performance.now(); }
@@ -1687,7 +1686,7 @@
     function socialPairKey(a,b){return [String(a.id),String(b.id)].sort().join('|');}
     function affinity(a,b){return (a.socialAffinity&&a.socialAffinity[b.id])||0;}
     function addAffinity(a,b,amount){a.socialAffinity=a.socialAffinity||{};a.socialAffinity[b.id]=Math.max(0,Math.min(100,affinity(a,b)+amount));}
-    function socialReady(b){return b&&b.state==='idle'&&!b._agentBusy&&!b.mustWork&&!b.working&&!b.sitting&&!b.activityProp&&!b.goalProp&&!b.goalDesk;}
+    function socialReady(b){return !focusMode&&b&&b.state==='idle'&&!b._agentBusy&&!b.mustWork&&!b.working&&!b.sitting&&!b.activityProp&&!b.goalProp&&!b.goalDesk;}
     function endSocial(){
       if(socialBeat){
         bodies.forEach(function(b){if(socialBeat.members.indexOf(b.id)>=0){b.socialPartner=null;b.socialKind=null;b.mimicTargetId=null;}});
@@ -1695,6 +1694,7 @@
       socialBeat=null;
     }
     function stepSocial(now){
+      if(focusMode){endSocial();return;}
       if(socialBeat){
         var members=socialBeat.members.map(function(id){return bodies.filter(function(b){return b.id===id;})[0];});
         if(members.some(function(b){return !socialReady(b);})||now>=socialBeat.until){endSocial();}
@@ -1748,7 +1748,7 @@
       b.dir=best;b.dir8=best;
     }
     function tryFollowFriend(b,now){
-      if(b._agentBusy||b.mustWork||now<(b.followCooldownUntil||0))return false;
+      if(focusMode||b._agentBusy||b.mustWork||now<(b.followCooldownUntil||0))return false;
       var friends=bodies.filter(function(f){
         if(f===b||f._agentBusy||f.mustWork||f.socialPartner||f.activityProp||f.goalProp)return false;
         var a=affinity(b,f),moving=f.state==='walk'&&f.path&&f.path.length;
@@ -1786,7 +1786,22 @@
     function updateBody(b, now, dt){
       var ch=charsById[b.charId];
       stepNeeds(b,now,dt);
-      if(b._agentBusy&&(b.activityProp||b.goalProp)){releaseLeisure(b);b.path=null;b.goalDesk=null;if(b.desk){b.state="idle";gotoSeat(b,b.desk,now);}}
+      var priorityLock=!!(b.mustWork||focusMode);
+      if(priorityLock){
+        if(b.socialPartner)endSocial();
+        if(b.followingId){b.followingId=null;b.followKind=null;b.mimicTargetId=null;}
+        if(b.activityProp||b.goalProp){
+          var leaving=b.activityProp||b.goalProp;
+          if(b.state==='sit'&&leaving){var leaveTile=activityApproach(leaving)||approachTile(leaving);if(leaveTile){b.tx=leaveTile.tx;b.ty=leaveTile.ty;b.px=(leaveTile.tx+0.5)*TILE+geo.ox;b.py=(leaveTile.ty+0.5)*TILE+geo.oy;}b.state='idle';b.sitting=false;b.seated=false;b.seatLift=0;}
+          releaseLeisure(b);b.path=null;b.goalProp=null;b.spd=0;
+        }
+        if(b.state==='walk'&&!b.goalDesk){b.path=null;b.state='idle';b.spd=0;}
+        if(b.state==='sit'){if(b.mustWork)b.sitUntil=Number.MAX_SAFE_INTEGER;b.working=!!b._agentBusy;return;}
+        if(b.state==='idle'){
+          if(b.desk&&!b.atPost){gotoSeat(b,b.desk,now);if(b.state==='walk')return;if(b.state==='sit'){if(b.mustWork)b.sitUntil=Number.MAX_SAFE_INTEGER;b.working=!!b._agentBusy;return;}}
+          b.working=!!b._agentBusy;b.idleUntil=Number.MAX_SAFE_INTEGER;return;
+        }
+      }
       if(b.activityProp&&now>=b.activityUntil&&b.state!=="sit")releaseLeisure(b);
       faceSocialPartner(b);
       if(b.state==='idle'){
@@ -2294,11 +2309,11 @@
             var p=ap?bfs(nb.tx,nb.ty,ap.tx,ap.ty):null;
             nb.path=(p&&p.length)?p:null;
             if(!nb.path) nb.state='idle';
-          } else if(old.state==='sit' && (a.busy||a.task==='pending')){
+          } else if(old.state==='sit' && nb.mustWork){
             nb.state='sit'; nb.working=old.working; nb.mustWork=old.mustWork;
             nb.sitUntil=old.sitUntil; nb.goalDesk=null; nb.atPost=false;
             nb.workSince=old.workSince||null;
-          } else if(old.atPost && (a.busy||a.task==='pending')){
+          } else if(old.atPost && nb.mustWork){
             nb.state='idle'; nb.working=!!a.busy; nb.mustWork=true; nb.atPost=true;
             nb.idleUntil=Number.MAX_SAFE_INTEGER; nb.goalDesk=null;
             nb.workSince=old.workSince||null;
@@ -2329,11 +2344,12 @@
     function setAccent(id,color){
       bodies.forEach(function(b){ if(b.id===id) b.accent=color; });
     }
+    function setFocusMode(on){focusMode=!!on;var now=performance.now();if(focusMode)endSocial();bodies.forEach(function(b){b.idleUntil=now+(focusMode?0:500);});return focusMode;}
     function debug(){
       return bodies.map(function(b){
         var friendIds=Object.keys(b.socialAffinity||{}).sort(function(a,c){return (b.socialAffinity[c]||0)-(b.socialAffinity[a]||0);});
         var companionId=friendIds.filter(function(fid){return (b.socialAffinity[fid]||0)>=55;})[0]||null;
-        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityLabel:b.activityLabel||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,curiosityVisit:!!b.curiosityVisit,socialPartner:b.socialPartner||null,socialKind:b.socialKind||null,mimicTargetId:b.mimicTargetId||null,followingId:b.followingId||null,followKind:b.followKind||null,companionId:companionId,favoriteHangoutId:b.favoriteHangoutId||null,hangoutVisits:Object.keys(b.hangoutPrefs||{}).length,friends:friendIds.slice(0,3).map(function(fid){return {id:fid,affinity:Math.round(b.socialAffinity[fid]||0)};}),greetingCount:b.greetingCount||0,personality:b.personality.archetype,traits:{curiosity:+b.personality.curiosity.toFixed(2),sociability:+b.personality.sociability.toFixed(2),focus:+b.personality.focus.toFixed(2),wanderlust:+b.personality.wanderlust.toFixed(2)},needs:{energy:Math.round(b.needs.energy),social:Math.round(b.needs.social),entertainment:Math.round(b.needs.entertainment),comfort:Math.round(b.needs.comfort),stress:Math.round(b.needs.stress),satisfaction:Math.round(b.needs.satisfaction),mood:b.needs.mood},curiosityCount:b.curiosityCount,mustWork:!!b.mustWork,
+        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityLabel:b.activityLabel||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,curiosityVisit:!!b.curiosityVisit,socialPartner:b.socialPartner||null,socialKind:b.socialKind||null,mimicTargetId:b.mimicTargetId||null,followingId:b.followingId||null,followKind:b.followKind||null,companionId:companionId,favoriteHangoutId:b.favoriteHangoutId||null,hangoutVisits:Object.keys(b.hangoutPrefs||{}).length,friends:friendIds.slice(0,3).map(function(fid){return {id:fid,affinity:Math.round(b.socialAffinity[fid]||0)};}),greetingCount:b.greetingCount||0,personality:b.personality.archetype,traits:{curiosity:+b.personality.curiosity.toFixed(2),sociability:+b.personality.sociability.toFixed(2),focus:+b.personality.focus.toFixed(2),wanderlust:+b.personality.wanderlust.toFixed(2)},needs:{energy:Math.round(b.needs.energy),social:Math.round(b.needs.social),entertainment:Math.round(b.needs.entertainment),comfort:Math.round(b.needs.comfort),stress:Math.round(b.needs.stress),satisfaction:Math.round(b.needs.satisfaction),mood:b.needs.mood},curiosityCount:b.curiosityCount,mustWork:!!b.mustWork,workQueued:!!b._workQueued,queuePending:b._workQueuePending||0,queueProcessing:b._workQueueProcessing||0,workLockReason:b._workLockReason||null,focusMode:focusMode,
                 dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),loaded:!!loadedSets[b.charId]};
       });
     }
@@ -2752,8 +2768,8 @@
       raf=requestAnimationFrame(frame);
       return Promise.all(bodies.map(function(b){ return loadSet(b.charId); }));
     }).then(function(){
-      return { setAgents:setAgents, setAssignments:setAssignments, setAccent:setAccent,
-               debug:debug, destroy:destroy, previewFrame:previewFrame, roster:roster, level:level,
+      return { setAgents:setAgents, setAssignments:setAssignments, setAccent:setAccent, setFocusMode:setFocusMode,
+               get focusMode(){return focusMode;}, debug:debug, destroy:destroy, previewFrame:previewFrame, roster:roster, level:level,
                deskFor:deskFor, openPropApp:openPropApp,
              /* BUILD MODE (station editor, ported from StarNet build.js) */
                setBuildMode:setBuildMode, armTool:armTool, selectTool:selectTool,

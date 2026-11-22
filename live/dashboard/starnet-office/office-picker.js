@@ -27,14 +27,14 @@
   var S = { office: null, container: null, bots: [], roster: null, catalog: {},
             assignments: {}, active: {}, selected: 'dexter',
             query: '', filter: 'all', collapsed: false, built: false, buildOn: false,
-            flowOn: false, mode: 'characters', theme: 'natrix' };
+            flowOn: false, mode: 'characters', theme: 'natrix', focusMode: false };
 
   function load() {
     try {
       var raw = global.localStorage.getItem(LS_KEY);
       if (raw) { var p = JSON.parse(raw);
         S.assignments = p.assignments || {}; S.active = p.active || {};
-        S.selected = p.selected || 'dexter'; S.collapsed = !!p.collapsed; S.theme = p.theme || 'natrix'; }
+        S.selected = p.selected || 'dexter'; S.collapsed = !!p.collapsed; S.theme = p.theme || 'natrix'; S.focusMode = !!p.focusMode; }
     } catch (e) { /* private mode etc. — fall through to defaults */ }
     Object.keys(DEFAULT_ASSIGN).forEach(function (id) {
       if (!S.assignments[id]) S.assignments[id] = DEFAULT_ASSIGN[id];
@@ -59,7 +59,7 @@
   function agents() {
     return S.bots.map(function (b) {
       return { id: b.name, name: cap(b.name), accent: ACCENTS[b.name] || '#9ab0c0',
-               role: b.role || '', busy: !!b.busy, task: b.task || '' };
+               role: b.role || '', busy: !!b.busy, task: b.task || '', queuePending: Number((b.counts||{}).pending)||0, queueProcessing: Number((b.counts||{}).processing)||0 };
     });
   }
   function activeAgents() { return agents().filter(function (a) { return S.active[a.id] !== false; }); }
@@ -88,6 +88,7 @@
       '.sn-head .sp{flex:1}',
       '.sn-btn{background:#171c22;color:#cfd6dd;border:1px solid #333c47;border-radius:6px;font-size:11px;padding:4px 10px;cursor:pointer}',
       '.sn-btn:hover{border-color:#5ad0ff;color:#fff}',
+      '.sn-btn.sn-focus.on{background:#16271e;border-color:#34d399;color:#86efac;box-shadow:0 0 9px rgba(52,211,153,.15)}',
       '.sn-canvaswrap{padding:10px 14px 0}',
       '.sn-canvas{width:100%;height:430px;display:block;background:#070605;border:1px solid #2b2820;border-radius:8px}',
       '.sn-crew{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}',
@@ -339,7 +340,8 @@
       var cid = S.assignments[a.id];
       as.textContent = cid ? ((charsById[cid] || {}).label || cid) : 'unassigned';
       chip.appendChild(dot); chip.appendChild(who); chip.appendChild(as);
-      if (a.busy) { var bz = document.createElement('span'); bz.className = 'busy'; bz.textContent = '● WORKING'; chip.appendChild(bz); }
+      if (a.busy || a.queueProcessing>0) { var bz = document.createElement('span'); bz.className = 'busy'; bz.textContent = '● WORKING'; chip.appendChild(bz); }
+      else if (a.queuePending>0 || a.task==='pending' || a.task==='queued') { var qz = document.createElement('span'); qz.className = 'busy'; qz.textContent = '● QUEUED'; chip.appendChild(qz); }
       var pwr = document.createElement('button'); pwr.className = 'sn-pwr'; pwr.textContent = '⏻';
       pwr.title = 'toggle ' + a.name + ' on/off shift';
       pwr.addEventListener('click', function (ev) {
@@ -786,6 +788,7 @@
   }
   function syncScene() {
     if (!S.office) return;
+    S.office.setFocusMode(S.focusMode);
     S.office.setAgents(activeAgents());
     S.office.setAssignments(activeAssignments());
   }
@@ -803,8 +806,8 @@
           fetch('/active-tasks').then(function(r){return r.json();}).catch(function(){return null;})
         ]).then(function(m){
           var d=m[0], t=m[1]||{};
-          S.bots=(d&&d.bots)||[];
-          S.bots.forEach(function(b){ b.task=t[b.name]||'idle'; });
+          if(d&&Array.isArray(d.bots))S.bots=d.bots;
+          if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ if(Object.prototype.hasOwnProperty.call(t,b.name))b.task=t[b.name]; });
           if(S.office) S.office.setAgents(activeAgents()); buildCrew();
         }).catch(function(){});
       }catch(e){}
@@ -813,6 +816,7 @@
     pollStatus();
     S._poll = setInterval(pollStatus, 3000);
     if (S.built && S.container === container && S.office) {
+      S.office.setFocusMode(S.focusMode);
       /* fast path: scene persists across loadBots() refreshes */
       syncScene(); buildCrew(); refreshBadges();
       return;
@@ -824,6 +828,7 @@
       '  <div class="sn-head"><img class="sn-logo" src="dock/gideonatrix-office.png" alt=""/><span class="sn-title">GideoNatrix Office</span>' +
       '    <span class="sn-status">loading station…</span><span class="sp"></span>' +
       '    <button class="sn-btn sn-reset" title="Restore default crew assignments">reset</button>' +
+      '    <button class="sn-btn sn-focus' + (S.focusMode ? ' on' : '') + '" title="Focus Mode: pause optional social and leisure behaviour; task priority is always enforced">' + (S.focusMode ? 'FOCUS: ON' : 'FOCUS: OFF') + '</button>' +
       '    <span class="sn-modes" id="snModes">' +
       '      <button class="sn-btn sn-mode" data-mode="characters" title="Characters: assign skins to your crew">characters</button>' +
       '      <button class="sn-btn sn-mode" data-mode="build" title="Build mode: place or remove furniture">build</button>' +
@@ -849,6 +854,9 @@
       this.textContent = S.collapsed ? 'expand' : 'collapse';
     });
     if (S.collapsed) container.querySelector('.sn-fold').textContent = 'expand';
+    var focusBtn = container.querySelector('.sn-focus');
+    function refreshFocusButton(){if(!focusBtn)return;focusBtn.textContent=S.focusMode?'FOCUS: ON':'FOCUS: OFF';focusBtn.classList.toggle('on',S.focusMode);focusBtn.title=S.focusMode?'Focus Mode ON: agents stay at their workstations; optional social/leisure is paused.':'Focus Mode OFF: task priority remains enforced; free agents may socialise.';}
+    if(focusBtn)focusBtn.addEventListener('click',function(){S.focusMode=!S.focusMode;save();if(S.office)S.office.setFocusMode(S.focusMode);refreshFocusButton();setHint(S.focusMode?'Focus Mode enabled. Agents will prioritise their workstations; social and leisure behaviour is paused.':'Focus Mode disabled. Work priority remains active; agents with no queued work may socialise.');});
     container.querySelector('.sn-reset').addEventListener('click', function () {
       if (!global.confirm('Restore default character assignments and shifts?')) return;
       S.assignments = JSON.parse(JSON.stringify(DEFAULT_ASSIGN));
@@ -872,7 +880,7 @@
       return;
     }
     global.initOffice(canvas, {
-      base: BASE, agents: activeAgents(), assignments: activeAssignments(),
+      base: BASE, agents: activeAgents(), assignments: activeAssignments(), focusMode: S.focusMode,
       seed: 20261120, gesturePeriod: 120000,
       // desk click -> open that bot's app window in THIS dashboard (works the
       // same as a top document or an iframe: always resolve the real parent).
@@ -891,6 +899,7 @@
       onSelectionChange: function(){ if (S.buildOn) syncBuildUI(); }
     }).then(function (o) {
       S.office = o;
+      o.setFocusMode(S.focusMode); refreshFocusButton();
       S.roster = o.roster.characters || [];
       S.catalog = o.catalog || {};
       if (S.buildOn) { o.setBuildMode(true); syncBuildUI(); }
@@ -932,5 +941,5 @@
       }).catch(function(){ /* Office will perform its ordinary load if warming fails. */ });
     return S._preload;
   }
-  global.StarnetOffice = { mount: mount, preload: preload, state: S, setMode: setMode, applyMode: applyMode, renderPresets: renderPresets, renderThemes: renderThemes, setTheme: setTheme };
+  global.StarnetOffice = { mount: mount, preload: preload, state: S, setFocusMode: function(on){S.focusMode=!!on;save();if(S.office)S.office.setFocusMode(S.focusMode);var b=S.container&&S.container.querySelector('.sn-focus');if(b){b.textContent=S.focusMode?'FOCUS: ON':'FOCUS: OFF';b.classList.toggle('on',S.focusMode);}return S.focusMode;}, setMode: setMode, applyMode: applyMode, renderPresets: renderPresets, renderThemes: renderThemes, setTheme: setTheme };
 })(typeof window !== 'undefined' ? window : this);
