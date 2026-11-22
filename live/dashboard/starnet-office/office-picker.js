@@ -354,36 +354,41 @@
     var box = S.container.querySelector('.sn-presets'); if (!box || !S.office) return;
     box.innerHTML = '';
     var head = document.createElement('div'); head.className = 'sn-ps-head';
-    head.innerHTML = '<strong>LAYOUT PRESETS</strong>' + '<div class="sn-ps-bar"><button class="sn-pbtn" onclick="setMode(\'presets\')">SET UP SOFTWARE STUDIO</button><button class="sn-pbtn" onclick="restorePreset()">RESTORE PREVIOUS</button><button class="sn-pbtn" onclick="choosePreset()">CHOOSE A PRESET</button></div>' + '<span class="sn-ps-sub">stamp a whole kit on clear floor</span>';
+    head.innerHTML = '<strong>LAYOUT PRESETS</strong>' +
+      '<div class="sn-ps-bar">' +
+      '<button class="sn-pbtn" id="snPsSoftware">SET UP SOFTWARE STUDIO</button>' +
+      '<button class="sn-pbtn" id="snPsRestore">RESTORE LAST SAVED</button>' +
+      '</div>' +
+      '<span class="sn-ps-sub">pick a station template — it replaces the whole layout</span>';
     box.appendChild(head);
-    Object.keys(S.office.presets || {}).forEach(function (name) {
-      var pr = S.office.presets[name] || {};
+    head.querySelector('#snPsSoftware').addEventListener('click', function () { applyStation('software', 'SOFTWARE STUDIO'); });
+    head.querySelector('#snPsRestore').addEventListener('click', function () {
+      if (!global.confirm('Restore the last saved layout? Unsaved edits are lost.')) return;
+      try { S.office.resetLayout(); } catch (e) {}
+    });
+    var templates = (S.office.stationTemplates || []);
+    if (!templates.length) {
+      var p0 = document.createElement('div'); p0.className = 'sn-ps-sub';
+      p0.textContent = 'no station templates loaded'; box.appendChild(p0); return;
+    }
+    templates.forEach(function (t) {
       var card = document.createElement('div'); card.className = 'sn-ps-card';
-      var items = document.createElement('div'); items.className = 'sn-ps-items';
-      (pr.items || []).forEach(function (it) {
-        var d = (S.catalog || {})[it[0]] || {};
-        var im = document.createElement('img'); im.src = BASE + '/' + (d.png || ''); im.alt = it[0]; im.title = it[0];
-        items.appendChild(im);
-      });
       var nm = document.createElement('div'); nm.className = 'sn-ps-nm';
-      // Display original StarNet station preset names
-      var stationName = name;
-      var stationHint = pr.hint || '';
-      if (name === 'desk') { stationName = 'SOFTWARE STUDIO'; stationHint = '5 ROOMS · 2-STEP LINE\\nA workshop, a Build & Test room, a review room and a library. A Builder makes each change and a Tester sends it back until it passes.'; }
-      else if (name === 'desk pair') { stationName = 'RESEARCH STATION'; stationHint = '3 ROOMS · 2-STEP LINE\\nAn analysis lab with a Research → Write line, and a reference archive. One agent digs up sources, the next writes the brief.'; }
-      else if (name === 'console row') { stationName = 'CREATIVE STUDIO'; stationHint = '3 ROOMS · 2-STEP LINE\\nA design studio and a Draft & Review room. A Drafter writes it, and a Reviewer sends it back until it meets your brief.'; }
-      else if (name === 'workshop') { stationName = 'OPERATIONS STATION'; stationHint = '5 ROOMS · 3-STEP LINE\\nDispatch, comms, archive and review rooms. Each incoming request is sorted to a code, research or general.'; }
-      else if (name === 'studio') { stationName = 'COZY WORKSHOP'; stationHint = '3 ROOMS · 1-STEP LINE\\nWarm wood floors, a furnished lounge, and a front desk where one agent handles any job within a $5-a-day cap.'; }
-      nm.textContent = stationName + ' · ' + (pr.hint ? pr.hint.split('\\n')[0] : '');
-      var ds = document.createElement('div'); ds.className = 'sn-ps-ds'; ds.textContent = stationHint;
-      var use = document.createElement('button'); use.className = 'sn-pbtn'; use.textContent = 'USE ' + stationName.toUpperCase();
-      use.addEventListener('click', function () {
-        S.office.setPresetStamp(name); setMode('build');
-        setHint('PRESET ' + stationName + ' armed — click the deck to stamp it (right-click or Esc cancels).');
-      });
-      card.appendChild(items); card.appendChild(nm); card.appendChild(ds); card.appendChild(use);
+      nm.textContent = t.name + ' \u00b7 ' + t.rooms + (t.rooms === 1 ? ' room' : ' rooms');
+      var ds = document.createElement('div'); ds.className = 'sn-ps-ds'; ds.textContent = t.desc || '';
+      var use = document.createElement('button'); use.className = 'sn-pbtn';
+      use.textContent = 'USE ' + t.name;
+      use.addEventListener('click', function () { applyStation(t.id, t.name); });
+      card.appendChild(nm); card.appendChild(ds); card.appendChild(use);
       box.appendChild(card);
     });
+  }
+  function applyStation(id, label) {
+    var r = (S.office && S.office.applyLayoutPreset) ? S.office.applyLayoutPreset(id) : null;
+    if (!r || !r.ok) { setHint('PRESET ' + (label || id) + ' failed: ' + ((r && r.reason) || 'not available')); return; }
+    setMode('build');
+    setHint('LAYOUT ' + (label || id) + ' applied \u2014 ' + r.rooms + ' rooms \u00b7 ' + r.props +
+            ' pieces \u00b7 ' + r.belts + ' line(s). Saved to this browser.');
   }
 
   /* ---------- BUILD MODE (station editor) ----------

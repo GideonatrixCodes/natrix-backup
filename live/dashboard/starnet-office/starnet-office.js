@@ -295,7 +295,8 @@
           sig:baseSig,
           props:(level.props||[]).map(function(p){return {t:p.t,x:p.x,y:p.y,w:p.w,h:p.h};}),
           rooms:JSON.parse(JSON.stringify(level.rooms||{})),
-          order:(level.order||[]).slice()
+          order:(level.order||[]).slice(),
+          belts:JSON.parse(JSON.stringify(level.belts||[]))
         }));
       }catch(e){}
     }
@@ -319,6 +320,7 @@
               level.rooms=JSON.parse(JSON.stringify(d.rooms));
               level.order=d.order.slice();
             }
+            if(Array.isArray(d.belts)) level.belts=JSON.parse(JSON.stringify(d.belts));
             level.props.forEach(function(p,i){ p._id='p'+i; });
             return true;
           }
@@ -2398,6 +2400,7 @@
               setWorkflowPreview:setWorkflowPreview, workflowPlan:workflowPlan,
               get wfDebug(){ return {on:wfOn, pos:wfLast, caption:wfLastCap}; },
               presets:PRESETS, setPresetStamp:setPresetStamp, presetStamp:presetStamp,
+              stationTemplates:STATION_TEMPLATES, applyLayoutPreset:applyLayoutPreset,
               setRoomKind:setRoomKind, setHallWidth:setHallWidth,
               orientSelection:orientSelection, mirrorSelection:mirrorSelection,
               selectionDetails:selectionDetails, duplicateSelection:duplicateSelection,
