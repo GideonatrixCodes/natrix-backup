@@ -38,14 +38,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T08:57:21.604406+00:00",
     "last_reused_patch_generation": 104,
-    "last_used_at": "2026-11-22T08:57:27.679149+00:00",
-    "last_viewed_at": "2026-11-22T08:57:27.259213+00:00",
+    "last_used_at": "2026-11-22T09:01:21.409074+00:00",
+    "last_viewed_at": "2026-11-22T09:01:21.342744+00:00",
     "patch_count": 104,
     "patch_generation": 104,
     "pinned": false,
     "state": "active",
-    "use_count": 107,
-    "view_count": 107
+    "use_count": 110,
+    "view_count": 110
   },
   "clips-kitty-dashboard": {
     "archived_at": null,
@@ -54,14 +54,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-21T22:55:27.357779+00:00",
     "last_reused_patch_generation": 5,
-    "last_used_at": "2026-11-21T22:55:50.074520+00:00",
-    "last_viewed_at": "2026-11-21T22:55:50.004662+00:00",
+    "last_used_at": "2026-11-22T09:00:42.575719+00:00",
+    "last_viewed_at": "2026-11-22T09:00:42.504286+00:00",
     "patch_count": 5,
     "patch_generation": 5,
     "pinned": false,
     "state": "active",
-    "use_count": 8,
-    "view_count": 8
+    "use_count": 9,
+    "view_count": 9
   },
   "competitor-news-monitor": {
     "archived_at": null,
