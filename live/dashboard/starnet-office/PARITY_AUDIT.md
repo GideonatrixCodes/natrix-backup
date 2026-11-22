@@ -34,12 +34,12 @@ Updated: 2026-11-23
 ## Main parity gap
 StarNet's original `world.js` is a 13,034-line live-world simulation. The current renderer is a 2,600-line standalone reimplementation with a deliberately small body state machine (`makeBody`, `pickTarget`, `startWalk`, `updateBody`). It has the visual and basic movement foundation, but not the full agent-life system.
 
-The first purposeful-object slice is now implemented and browser-tested: reachable leisure visits, per-prop claims, seat occupancy and immediate task pre-emption. A second, deliberately small social slice now adds rare face-to-face conversations between nearby idle agents. The remaining major gap is the deeper StarNet life simulation: needs/personality/curiosity, richer social groups and companions, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
+The purposeful-object, personality/curiosity and basic social slices are now implemented and browser-tested. Remaining major gaps are a real needs/mood system, richer social groups and companions, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
 
 ## Change log
 - 2026-11-23: Initial source/target audit. No application source files changed.
 
-- 2026-11-23: Added the original prop interaction metadata (`use.kind`, `use.sit`, `use.approach`) to 13 matching entries in `props.json`. Existing footprint/blocking/build fields were retained. Backup: `props.json.bak-20261123-before-agent-interactions`. This is data preparation only; the renderer does not yet act on these new fields.
+- 2026-11-23: Added the original prop interaction metadata (`use.kind`, `use.sit`, `use.approach`) to 13 matching entries in `props.json`. Existing footprint/blocking/build fields were retained. Backup: `props.json.bak-20261123-before-agent-interactions`. The renderer subsequently gained leisure and curiosity behaviours that consume this metadata.
 
 ## Agent leisure behaviour — implemented 2026-11-23
 - Added a task-preemptible leisure layer inside the Office renderer.
@@ -52,7 +52,7 @@ The first purposeful-object slice is now implemented and browser-tested: reachab
 
 ## Live browser QA — 2026-11-23
 Tested in isolated temporary Brave tabs against the running Hermes dashboard; test agents existed only in those tabs and did not alter backend agents or persistent data.
-- Dashboard mounted successfully: 101 characters, 7 crew on shift, 6 canvas elements; no JavaScript exceptions were reported.
+- Dashboard mounted successfully: 101 characters, 7 crew on shift, 1 Office scene canvas; no JavaScript exceptions or failed network requests were reported in the final smoke test.
 - A QA agent found a reachable leisure target and began walking to the TV.
 - A simulated three-second roster refresh preserved its active leisure destination.
 - Setting the QA agent to busy cleared its leisure destination and set `mustWork=true`; the agent began walking to its desk.
@@ -62,9 +62,9 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - `node --check starnet-office.js` passed after the changes; local dashboard and Office asset routes returned HTTP 200.
 
 ## Current limits
-- These are lightweight ambient activities, not full StarNet needs/personality simulation.
+- Personality is currently a deterministic local trait profile, not a needs/mood system or a learned long-term psychology model.
 - Arcade, TV, coffee, bookshelf and lounge visits currently use a facing/idle pause with a label; dedicated interaction animations, prop-specific effects and sound remain future work.
-- Social awareness is intentionally conservative: one nearby idle pair at a time, short face-to-face holds, long per-pair cooldowns, and immediate cancellation when either agent becomes busy. It does not yet include three-agent huddles, dialogue, companion affinity, greetings or movement-based encounters.
+- Social awareness is intentionally conservative: one nearby idle pair at a time, short face-to-face holds, long per-pair cooldowns, sociability-weighted chance, and immediate cancellation when either agent becomes busy. It does not yet include three-agent huddles, dialogue, companion affinity, greetings or movement-based encounters.
 - Bed/sleep, pool, poker, gym and other specialised prop behaviours are intentionally not enabled yet.
 - No Hermes backend, task database, live roster data, or persistent room layout was modified by the isolated QA tests.
 
@@ -96,3 +96,21 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Dashboard title resolved to GideoNatrix Office; visible page content reported 101 characters and 7 crew on shift; six canvas elements were present.
 - `window.makeBrain`, `window.makeOrb` and `window.initOffice` were all available; no page JavaScript errors were reported.
 - One sprite request transiently returned connection refused during the first browser pass; a direct follow-up request for the exact PNG returned HTTP 200, so this was not a missing asset.
+
+
+## Personality and curiosity — implemented 2026-11-23
+- Each agent receives a deterministic, ID-derived personality profile: curiosity, sociability, focus, wanderlust, and per-activity interest weights. Profiles remain stable across page sessions and do not require a database or network call.
+- Focus influences the probability of returning to the assigned workstation; curiosity and per-kind interests influence leisure selection; wanderlust changes the chance of roaming outside the current room; sociability weights the chance of a social encounter.
+- First-time visits to supported leisure props are marked `DISCOVER`. Per-agent prop-visit memory and discovery counts survive roster polling and layout rebuilds; repeated visits use the normal activity label.
+- Debug output exposes archetype, trait values, curiosity count and current discovery label for QA.
+- Task priority remains absolute: real busy/pending state prevents ambient leisure/social selection and interrupts active leisure.
+- Backup before these renderer changes: `starnet-office.js.bak-20261123-before-personality-curiosity`.
+
+## Personality / curiosity / social QA — 2026-11-23
+- Isolated headless browser test loaded the Office test harness with seven agents and no page errors.
+- Seven agents produced four distinct deterministic archetypes; trait profiles were stable within repeated reads.
+- Forced an agent to a reachable coffee prop: it navigated there, displayed `DISCOVER`, and recorded one discovery.
+- Simulated a Hermes roster refresh: profile, discovery count and visited-prop memory were preserved.
+- Forced two nearby agents to high sociability: a social encounter started; marking one busy immediately cancelled it.
+- Final live dashboard smoke test: `app.html?dock=bots` returned GideoNatrix Office, mounted the Office scene canvas and renderer, showed 101 characters / 7 crew, with zero JavaScript errors and zero failed network requests.
+- `node --check starnet-office.js` and `node --check office-picker.js` passed.
