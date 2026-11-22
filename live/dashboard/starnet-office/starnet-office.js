@@ -117,6 +117,15 @@
     var bodies = [], agents = [], assignments = {};
     var geo = null, baseCv = null, lightCv = null, starsCv = null;
     var propImgs = {}, lamps = [];
+    /* StarNet's LIVE workstation art is the remaster texture set
+     * (frontend/app/industriatextures.js names[] -> assets/industrial/*.png),
+     * not the legacy furniture/*.png sprites. Loaded verbatim from the source
+     * tree; drawWorkstation() below applies the original workstationFit(). */
+    var remasterImgs = {};
+    var REMASTER_TEX = ['workstation', 'workstation-compact',
+                        'remaster/workstation-e', 'remaster/workstation-n',
+                        'remaster/workstation-compact-n',
+                        'remaster/chair-s', 'remaster/chair-e', 'remaster/chair-n'];
     var cam = { scale: 2, panX: 0, panY: 0 };
     var lastT = 0;
 
@@ -1004,11 +1013,53 @@
     }
 
     /* ---------- bodies / behaviour ---------- */
-    /* Seat anchor: where a body's feet go when it sits on prop d. Authored per
-     * prop in props.json ("sit": {dx, dy, face}) — dx/dy are tile units relative
-     * to the prop's own box, so dy:0 puts the feet on the prop's bottom edge
-     * (inside the furniture art) instead of floating a tile south of it. */
+    /* StarNet's workstation seat law (propanchor.js: deriveAnchor/sideTiles/centreOut/facingToward,
+     * world.js deskSeat/seatCx/seatFoot). A workstation's chair is DERIVED, not hand-placed:
+     * centre-out along the front (south) edge, first walkable tile wins. */
+    function sideTilesOf(prop, side){
+      var x=prop.x, y=prop.y, w=prop.w||1, h=prop.h||1, out=[];
+      var i;
+      if(side==='south') for(i=0;i<w;i++) out.push({tx:x+i,ty:y+h});
+      else if(side==='north') for(i=0;i<w;i++) out.push({tx:x+i,ty:y-1});
+      else if(side==='east') for(i=0;i<h;i++) out.push({tx:x+w,ty:y+i});
+      else if(side==='west') for(i=0;i<h;i++) out.push({tx:x-1,ty:y+i});
+      return out;
+    }
+    function centreOut(tiles){
+      var mid=(tiles.length-1)/2;
+      return tiles.map(function(t,i){return {t:t,i:i};})
+        .sort(function(a,b){ return (Math.abs(a.i-mid)-Math.abs(b.i-mid)) || (b.i-a.i); })
+        .map(function(o){return o.t;});
+    }
+    function facingToward(tx,ty,prop){
+      var x=prop.x,y=prop.y,w=prop.w||1,h=prop.h||1;
+      if(ty>=y+h) return 'north'; if(ty<y) return 'south';
+      if(tx>=x+w) return 'west'; if(tx<x) return 'east'; return 'north';
+    }
+    var CW_TURN={south:'west',west:'north',north:'east',east:'south'};
+    function deriveSeatAnchor(d){
+      var order=['south','north','east','west'], r=(d.r||0)&3, i, k, j;
+      for(i=0;i<r;i++){ var nx=order.map(function(s){return CW_TURN[s]||s;}); order=nx; }
+      for(k=0;k<order.length;k++){
+        var tiles=centreOut(sideTilesOf(d,order[k]));
+        for(j=0;j<tiles.length;j++){ if(isWalk(tiles[j].tx,tiles[j].ty)) return {tx:tiles[j].tx,ty:tiles[j].ty,face:facingToward(tiles[j].tx,tiles[j].ty,d)}; }
+      }
+      return null;
+    }
+    function isWorkstation(t){ var d=propsById[t]; return !!(d && d.seat && d.cat==='workstation'); }
+    /* Seat anchor: where a body's feet go when it sits on prop d.
+     * Workstation -> StarNet's derived anchor (deskSeat/seatFoot): feet on the SOUTH
+     * edge line of the approach tile, x nudged toward the desk's true centre.
+     * Everything else keeps its authored per-prop "sit" offset. */
     function seatSpot(d){
+      if(isWorkstation(d.t)){
+        var a=deriveSeatAnchor(d);
+        if(a){
+          var cx=d.x+((d.w||1)/2)-0.5;
+          if(Math.abs(cx-a.tx)>0.5) cx=a.tx;
+          return {tx:a.tx, ty:a.ty, px:(cx+0.5)*TILE+geo.ox, py:a.ty*TILE+TILE-1+geo.oy, face:a.face};
+        }
+      }
       var def=propsById[d.t]||{};
       var s=def.sit||{};
       var dx=(s.dx!=null?s.dx:0.5), dy=(s.dy!=null?s.dy:0.35), face=s.face||'north';
@@ -1052,7 +1103,7 @@
       /* Walk to the seat's approach tile, then perch. Returns true when the
        * walk started; false means unreachable -> caller decides (sit skins
        * perch in place, standing skins simply stay put). */
-      var ap=approachTile(d)||nearestWalkableNear(d,3);
+      var ap = isWorkstation(d.t) ? deriveSeatAnchor(d) : (approachTile(d)||nearestWalkableNear(d,3));
       if(ap){
         var p=bfs(b.tx,b.ty,ap.tx,ap.ty);
         if(p&&p.length){ b.path=p; b.state='walk'; b.goalDesk=d; return true; }
@@ -1095,17 +1146,21 @@
         path:null, idleUntil:performance.now()+1000+rng()*4000,
         desk:null, work:null, app:null, sitUntil:0, working:false, _renderFrame:0, _pose:null
       };
-      // home workstation: bot-desks.json wins; positional seats are the fallback
+      // home workstation: bot-desks.json wins; positional seats are the fallback.
+      // StarNet binds an agent to the WORKSTATION prop (prop.agentId + assignDesk):
+      // the desk IS the seat, and its chair is derived at the desk's front edge.
       var home=deskFor(a.id);
-      if(home){ b.desk=home.seat; b.work=home.work; b.app=home.app; }
+      if(home){ b.desk=home.work||home.seat; b.work=home.work; b.app=home.app; }
       else {
         var seats=(level.props||[]).filter(function(p){ var d=propsById[p.t]; return d&&d.seat; });
         if(seats.length && i<seats.length){ b.desk=seats[i]; }
       }
-      /* does this skin actually ship sit/type frames? (industrial sheets are
-       * rotations-only; those bots stand at their desk instead of fake-sitting) */
-      var ch0=charsById[b.charId];
-      b.canSit = !!(ch0 && (ch0.tracks.sit || ch0.tracks.type));
+      /* StarNet has no "skin cannot sit" gate: assets.js picks
+       * pick(set,['sit','rot'],dir) — a rotations-only sheet (the industrial_* sets
+       * ship only rot_*.png) still sits, drawn on its stand pose. Blocking that made
+       * ed/friday/natrix never take their chair, so the desk's work animation never
+       * ran. Mirror the original: always allow the perch; the frame picker falls back. */
+      b.canSit = true;
       /* react to real work: a busy/pending agent goes to its desk and STAYS
        * there working (no spawn teleport unless the walk is unreachable). */
       if((a.busy||a.task==='pending') && b.desk){
@@ -1794,7 +1849,11 @@
       return Promise.all(Object.keys(needed).map(function(t){
         var def=propsById[t]; if(!def) return null;
         return loadImage(url(def.png)).then(function(im){ if(im) propImgs[t]=im; });
-      }));
+      })).then(function(){
+        return Promise.all(REMASTER_TEX.map(function(n){
+          return loadImage(url('assets/furniture/'+n+'.png')).then(function(im){ if(im) remasterImgs[n]=im; });
+        }));
+      });
     }).then(function(){
       bake();
       setAgents(opts.agents||[]);
