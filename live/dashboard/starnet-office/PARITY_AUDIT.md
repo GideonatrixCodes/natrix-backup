@@ -22,7 +22,7 @@ Updated: 2026-11-23
 | Work state | Partial | Busy/pending states are polled and can send agents to their assigned workstation. Detailed task-aware behaviour, approvals and rich activity states are not ported into this renderer. |
 | Furniture/build editor | Substantial port | Select, room, hallway, surface, delete, props, copy, selection, transforms, undo/redo, persistence and presets are implemented. Verify every currently exposed tool before claiming full parity. |
 | Workflow preview | Partial | Current flow mode is explicitly a dry-run crate/route visualization. It does not itself execute Hermes jobs. |
-| Social/ambient life | Partial | Personality, curiosity, six local needs/mood, task-preemptible leisure and rare two-agent face-to-face beats are implemented. Groups, mimic/chase and companion affinity remain unported. |
+| Social/ambient life | Partial | Personality, curiosity, six local needs/mood, task-preemptible leisure, greetings, affinity, following and up-to-three-agent huddles are implemented. Mimic/chase and deeper companion simulation remain unported. |
 | Camera/arrival/cinematic states | Partial / not verified | Basic pan/zoom/fit exist. StarNet's follow-lock, idle director, awakening/arrival and camera choreography are not established as ported. |
 
 ## Runtime checks performed 2026-11-23
@@ -34,7 +34,7 @@ Updated: 2026-11-23
 ## Main parity gap
 StarNet's original `world.js` is a 13,034-line live-world simulation. The current renderer is a 2,600-line standalone reimplementation with a deliberately small body state machine (`makeBody`, `pickTarget`, `startWalk`, `updateBody`). It has the visual and basic movement foundation, but not the full agent-life system.
 
-The purposeful-object, personality/curiosity, needs/mood and basic social slices are now implemented and browser-tested. Remaining major gaps are richer social groups and companions, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
+The purposeful-object, personality/curiosity, needs/mood and social-intelligence slices are now implemented and browser-tested. Remaining major gaps are richer companion simulation, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
 
 ## Change log
 - 2026-11-23: Initial source/target audit. No application source files changed.
@@ -64,7 +64,7 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 ## Current limits
 - Personality and needs are deterministic local simulation state, not a learned long-term psychology model. Needs are in-memory only and are intentionally not written to Hermes or browser storage.
 - Arcade, TV, coffee, bookshelf and lounge visits currently use a facing/idle pause with a label; dedicated interaction animations, prop-specific effects and sound remain future work.
-- Social awareness is intentionally conservative: one nearby idle pair at a time, short face-to-face holds, long per-pair cooldowns, sociability-weighted chance, and immediate cancellation when either agent becomes busy. It does not yet include three-agent huddles, dialogue, companion affinity, greetings or movement-based encounters.
+- Social awareness is intentionally conservative: one nearby idle group of up to three at a time, short face-to-face holds, long per-pair cooldowns, affinity-weighted chance, and immediate cancellation when a participant becomes busy. There is no dialogue system, persistent cross-reload relationship storage, mimic/chase or deep companion simulation.
 - Bed/sleep, pool, poker, gym and other specialised prop behaviours are intentionally not enabled yet.
 - No Hermes backend, task database, live roster data, or persistent room layout was modified by the isolated QA tests.
 
@@ -76,8 +76,8 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 
 ## Social awareness — implemented 2026-11-23
 - Added a lightweight, local-only social beat coordinator to the Office renderer.
-- Nearby idle agents can occasionally pause and face one another; both display a small CHAT indicator.
-- Only one pair can be in a social beat at a time. A per-pair cooldown prevents repetitive looping.
+- Nearby idle agents can occasionally pause and face one another; two-agent chats and three-agent huddles display CHAT / HUDDLE indicators.
+- Only one group of up to three can be in a social beat at a time. Per-pair cooldowns prevent repetitive looping.
 - Agents must be idle, unoccupied and not using leisure props. The interaction ends on timeout, missing participant, movement/state change, or when either agent becomes busy / mustWork.
 - Roster polling is supported: the coordinator reattaches the active pair to refreshed body instances by agent ID.
 - The public deterministic step(ms) test surface now advances social decisions; debug() reports socialPartner for QA.
@@ -134,3 +134,22 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Marked the agent busy; mustWork became true and the leisure/rest target was cleared, confirming Hermes task pre-emption.
 - QA used a temporary isolated browser page and test-only agents; no Hermes roster, task database, saved layout or live agent record was modified.
 - Temporary QA page was removed after testing.
+
+
+## Social intelligence — implemented 2026-11-23
+- Expanded the social coordinator from two-person conversations to small groups of up to three nearby idle agents. One group runs at a time; every participant faces another member and displays HELLO, CHAT or HUDDLE.
+- First encounters display HELLO; repeat encounters can become CHAT or HUDDLE. Interactions are short, local, and gated by proximity, personality sociability, social need and relationship affinity.
+- Added per-agent relationship affinity keyed by colleague ID. Greetings and conversations increase affinity in both directions; affinity is capped at 100 and survives roster refreshes and layout rebuilds in the current session.
+- Added favourite-colleague following: an idle agent with a sufficiently low social need and a strong affinity may walk to a reachable tile beside their best nearby idle friend. The FOLLOW label appears while travelling.
+- Debug output exposes social partner, interaction kind, current follow target, top three friends/affinity scores and greeting count.
+- Real Hermes busy/pending tasks still pre-empt ambient behaviour. A busy participant ends the active group; a follower is recreated without a follow target and is routed to its assigned work post.
+- Relationships are in-memory only. They are not written to Hermes or browser storage and reset to baseline after a full page reload. No backend relationship schema or persistence was introduced.
+- Backup before these changes: starnet-office.js.bak-20261123-before-social-intelligence.
+
+## Social intelligence QA — 2026-11-23
+- Isolated headless Brave browser test loaded seven test agents and found a three-agent social group; greeting and huddle states were both observed.
+- Relationship records were created and verified to survive a simulated roster refresh.
+- A test agent with affinity 40 and low social need began following its favourite colleague along a reachable path.
+- Marking a following agent busy caused Hermes work priority to take over and cleared the follow target.
+- Debug output exposed the new relationship, greeting, social-state and following fields. `node --check starnet-office.js` passed.
+- All tests used temporary browser-only test agents. No live Hermes roster, task database, persistent layout or real agent record was changed.

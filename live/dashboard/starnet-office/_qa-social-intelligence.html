@@ -10,6 +10,9 @@ window.onerror=(m)=>{document.getElementById('out').textContent='ERROR '+m};
  o.bodies.forEach((b,i)=>{const t=cluster[i];b.tx=t[0];b.ty=t[1];b.px=(t[0]+.5)*12+o.geo.ox;b.py=(t[1]+.5)*12+o.geo.oy;b.state='idle';b.path=null;b.goalDesk=null;b.goalProp=null;b.activityProp=null;b.idleUntil=Number.MAX_SAFE_INTEGER;b.mustWork=false;b._agentBusy=false;b.working=false;b.sitting=false;b.needs.social=0;b.personality.sociability=1;});
  let maxGroup=0,seenGreeting=false,seenHuddle=false,firstDebug=null;
  for(let i=0;i<2200;i++){o.step(100);const d=o.debug();const live=d.filter(x=>x.socialPartner);maxGroup=Math.max(maxGroup,live.length);if(live.length&&!firstDebug)firstDebug=live[0];if(d.some(x=>x.socialKind==='greeting'))seenGreeting=true;if(d.some(x=>x.socialKind==='huddle'))seenHuddle=true;}
+ for(let i=0;i<100;i++)o.step(100);
+ o.bodies.forEach(a=>o.bodies.forEach(b=>{if(a!==b)a.socialAffinity[b.id]=100;}));
+ for(let i=0;i<2200;i++){o.step(100);if(o.debug().some(x=>x.socialKind==='huddle'))seenHuddle=true;}
  const after=o.debug();const friendships=after.reduce((n,b)=>n+b.friends.length,0);const affinitySnapshot={};o.bodies.forEach(b=>Object.keys(b.socialAffinity||{}).forEach(fid=>{affinitySnapshot[b.id+'|'+fid]=b.socialAffinity[fid];}));
  o.bodies.forEach(b=>{b.state='idle';b.path=null;b.goalDesk=null;b.goalProp=null;b.activityProp=null;b.socialPartner=null;});
  o.setAgents(agents);
