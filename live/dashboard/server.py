@@ -541,15 +541,15 @@ def _task_brief(pay):
 
 
 def clear_bot_tasks(bot=None):
-    """Reset bot counters to zero by deleting task history (one bot or all)."""
+    """Reset one explicitly named bot. Bulk deletion is deliberately disabled."""
+    if not isinstance(bot, str) or not bot.strip() or bot.strip().lower() == "all":
+        return {"ok": False, "error": "Bulk task reset is disabled; specify one bot name."}
+    bot = bot.strip()
     conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=rw", uri=True, timeout=15)
     try:
-        if bot and bot != "all":
-            cur = conn.execute("DELETE FROM tasks WHERE bot=?", (bot,))
-        else:
-            cur = conn.execute("DELETE FROM tasks")
+        cur = conn.execute("DELETE FROM tasks WHERE bot=?", (bot,))
         conn.commit()
-        return {"ok": True, "deleted": cur.rowcount, "bot": bot or "all"}
+        return {"ok": True, "deleted": cur.rowcount, "bot": bot}
     finally:
         conn.close()
 
@@ -2132,7 +2132,14 @@ class H(BaseHTTPRequestHandler):
         if self.path.split("?")[0] == "/bots-clear":
             n = int(self.headers.get("Content-Length", 0) or 0)
             b = json.loads(self.rfile.read(n) or b"{}")
-            self._send(200, json.dumps(clear_bot_tasks(b.get("bot", "all"))), "application/json")
+            bot = b.get("bot")
+            if not isinstance(bot, str) or not bot.strip() or bot.strip().lower() == "all":
+                self._send(400, json.dumps({
+                    "ok": False,
+                    "error": "Bulk task reset is disabled. An explicit bot name is required."
+                }), "application/json")
+                return
+            self._send(200, json.dumps(clear_bot_tasks(bot)), "application/json")
             return
         if self.path.split("?")[0] == "/revenue-add":
             n = int(self.headers.get("Content-Length", 0) or 0)
