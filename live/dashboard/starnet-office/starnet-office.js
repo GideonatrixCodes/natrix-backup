@@ -1286,6 +1286,16 @@
       var t=null; STATION_TEMPLATES.forEach(function(x){ if(x.id===id) t=x; });
       if(!t) return null;
       var rooms={}, order=[], props=[], belts=[];
+      /* every preset is built on StarNet's starterDoc(): a seeded 18x11 HOME hub
+         with the five essentials, which the wing rooms/halls attach to. */
+      rooms['r_base']={id:'r_base', kind:'hab', name:'HOME', rects:[{x1:0,y1:0,x2:17,y2:10}],
+        floorStyle:'hull', floorMat:'resin', wallStyle:null, wallMat:null, hullStyle:null, hullMat:null, tier:0, floorPaint:{}};
+      order.push('r_base');
+      [['desk',8,1],['war_intelcab',1,0],['gigs_servercart',1,9],['comms_dish',14,0],
+       ['workbench',3,1],['studio',14,8],['plant',0,0],['plant',17,0]].forEach(function(p){
+        var def=propsById[p[0]]; if(!def) return;
+        props.push({t:p[0], x:p[1], y:p[2], w:def.w, h:def.h, r:0});
+      });
       t.wings.forEach(function(w){
         var key=w[0], side=w[1], R=TEMPLATE_ROOMS[key], S=TEMPLATE_SLOTS[side];
         if(!R||!S) return;
