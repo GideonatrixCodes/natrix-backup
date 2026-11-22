@@ -48,7 +48,6 @@
     });
     if (repaired) try { global.localStorage.setItem(LS_KEY, JSON.stringify({
       assignments: S.assignments, active: S.active, selected: S.selected, collapsed: S.collapsed })); } catch (e) {}
-    Object.keys(DEFAULT_ASSIGN).forEach(function (id) {
   }
   function save() {
     try { global.localStorage.setItem(LS_KEY, JSON.stringify({
@@ -304,6 +303,36 @@
     mk('↶ undo', st.history.undo ? '' : 'dim', 'Undo · Ctrl+Z', function () { S.office.undo(); });
     mk('↷ redo', st.history.redo ? '' : 'dim', 'Redo · Ctrl+Shift+Z', function () { S.office.redo(); });
 
+    /* workstation PRESETS — arm a kit, then click the deck to stamp it */
+    var vrow = document.createElement('div'); vrow.className = 'sn-prow'; bar.appendChild(vrow);
+    var vlab = document.createElement('span'); vlab.className = 'sn-plab'; vlab.textContent = 'presets';
+    vrow.appendChild(vlab);
+    Object.keys(S.office.presets || {}).forEach(function (name) {
+      var pr = S.office.presets[name];
+      mk(pr.label || name, '', (pr.hint || name) + ' — click the deck to stamp it', function () {
+        S.office.setPresetStamp(name);
+        setHint('PRESET ' + name + ' armed — click the deck to stamp it (right-click or Esc cancels).');
+      });
+    });
+
+    /* viewport controls (the wheel zooms, these make it discoverable) */
+    var zrow = document.createElement('div'); zrow.className = 'sn-prow'; bar.appendChild(zrow);
+    var zlab = document.createElement('span'); zlab.className = 'sn-plab'; zlab.textContent = 'view';
+    zrow.appendChild(zlab);
+    mk('−', '', 'Zoom out', function () { S.office.zoomBy(1 / 1.25); });
+    mk('+', '', 'Zoom in', function () { S.office.zoomBy(1.25); });
+    mk('⤢ reset', '', 'Reset the viewport', function () { S.office.zoomReset(); });
+
+    if (st.tool === 'select' && st.selection && st.selection.count) {
+      var srow = document.createElement('div'); srow.className = 'sn-prow'; bar.appendChild(srow);
+      var slab = document.createElement('span'); slab.className = 'sn-plab';
+      slab.textContent = 'selection ×' + st.selection.count;
+      srow.appendChild(slab);
+      mk('⟳ turn', '', 'Turn clockwise · R (Shift+R anticlockwise)', function () { S.office.orientSelection(1); });
+      mk('⟲ anticlockwise', '', 'Turn anticlockwise · Shift+R', function () { S.office.orientSelection(-1); });
+      mk('⇋ flip', '', 'Mirror the selected piece · M', function () { S.office.mirrorSelection(); });
+    }
+
     if (st.tool === 'prop') {
       /* StarNet's palette shelves: TIER_LABEL (⚙ SYSTEMS / ✦ DECOR), each holding
          CAT_LABEL groups (WORKSTATIONS, STORAGE, LOUNGE, …). */
@@ -549,6 +578,13 @@
       S.catalog = o.catalog || {};
       if (S.buildOn) { o.setBuildMode(true); syncBuildUI(); }
       charsById = {}; S.roster.forEach(function (c) { charsById[c.id] = c; });
+      /* roster is known only now: repair any saved pick still sitting on a static skin */
+      var fix = false;
+      Object.keys(S.assignments).forEach(function (id) {
+        var c = charsById[S.assignments[id]];
+        if (c && !isAnimatedChar(c)) { S.assignments[id] = animatedDefault(id) || S.assignments[id]; fix = true; }
+      });
+      if (fix) { save(); o.setAssignments(activeAssignments()); buildCrew(); }
       /* the first pollStatus() can resolve before the scene is ready; re-apply
        * the crew now so task state (busy/pending/idle) is never lost to the race */
       o.setAgents(activeAgents());
