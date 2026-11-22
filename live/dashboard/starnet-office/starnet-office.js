@@ -1445,15 +1445,35 @@
       drawRunClocks(ctx, now);   // G0.2 run clocks over the scene, world-space
       ctx.setTransform(dpr,0,0,dpr,0,0);
     }
-    function frame(now){
+    function tick(now){
+      lastTickAt=now;
       if(destroyed) return;
-      raf=requestAnimationFrame(frame);
       if(offline) return; // canvas scrolled out of view: keep the loop, skip the draw
       var dt=lastT?now-lastT:16; lastT=now;
       if(dt>250) dt=250;
       if(opts.wander!==false) bodies.forEach(function(b){ updateBody(b,now,dt); });
       paint(now);
     }
+    function frame(now){
+      raf=requestAnimationFrame(frame);
+      tick(now);
+    }
+    /* requestAnimationFrame is PAUSED whenever the tab/window is hidden or
+     * occluded (headless too) — before this, the crew froze mid-walk forever and
+     * no sit/typing animation ever played. If frames stop arriving, drive the
+     * same sim from a timer on the virtual clock instead. */
+    var lastTickAt=performance.now();
+    var stallWatch=setInterval(function(){
+      if(destroyed||!bodies) return;
+      var t=performance.now();
+      if(t-lastTickAt<600) return;                 // rAF healthy — normal path
+      var gap=Math.min(1000,t-lastTickAt); lastTickAt=t;
+      vnow+=gap; lastT=0;
+      // keep simulating even while occluded (state must not desync from the
+      // visible world), but don't burn frames painting what nobody can see
+      if(opts.wander!==false) bodies.forEach(function(b){ updateBody(b,vnow,gap); });
+      if(!offline) paint(vnow);
+    },250);
 
     /* ---------- public surface ---------- */
     function setAgents(list){
@@ -1506,7 +1526,7 @@
                 loaded:!!loadedSets[b.charId]};
       });
     }
-    function destroy(){ destroyed=true; cancelAnimationFrame(raf); if(io&&io.disconnect) io.disconnect(); }
+    function destroy(){ destroyed=true; cancelAnimationFrame(raf); if(stallWatch) clearInterval(stallWatch); if(io&&io.disconnect) io.disconnect(); }
     /* pause drawing when the canvas is scrolled out of view (the office view is
      * long: crew row + 101-card grid sit below the scene). Measured 60 fps while
      * visible, dpr 1 — this only saves the redraw when nobody can see it. */
