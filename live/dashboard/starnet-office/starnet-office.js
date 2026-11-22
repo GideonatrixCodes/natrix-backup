@@ -1589,7 +1589,9 @@
         tx:sp.x, ty:sp.y, dir:'south', dir8:'south', faceA:Math.PI/2, _rA:Math.PI/2, _rW:0,
         state:'idle', odo:0, spd:0, aph:rng()*6.28, pace:0.88+rng()*0.29, // temperament tilt (world.js:3472)
         path:null, idleUntil:performance.now()+1000+rng()*4000,
-        desk:null, work:null, app:null, sitUntil:0, working:false, _renderFrame:0, _pose:null
+        desk:null,work:null,app:null,sitUntil:0,working:false,
+        activityProp:null,goalProp:null,activityKind:null,activityLabel:"",activityUntil:0,
+        _agentBusy:!!(a.busy||a.task==='pending'),_renderFrame:0,_pose:null
       };
       // home workstation: bot-desks.json wins; positional seats are the fallback.
       // StarNet binds an agent to the WORKSTATION prop (prop.agentId + assignDesk):
@@ -1619,6 +1621,15 @@
       loadSet(charId);
       return b;
     }
+    /* ---------- leisure interactions (local, task-preemptible) ---------- */
+    var LEISURE_KINDS={arcade:1,juke:1,tv:1,coffee:1,bookshelf:1,couch:1,seat:1};
+    var ACTIVITY_LABELS={arcade:"ARCADE",juke:"MUSIC",tv:"TV BREAK",coffee:"COFFEE",bookshelf:"READING",couch:"LOUNGE",seat:"REST"};
+    function activityApproach(p){var d=propsById[p.t]||{},u=d.use||{},sides=["south","north","east","west"],tiles;if(u.approach&&u.approach!=="auto")sides=[u.approach];for(var i=0;i<sides.length;i++){tiles=centreOut(sideTilesOf(p,sides[i]));for(var j=0;j<tiles.length;j++)if(isWalk(tiles[j].tx,tiles[j].ty))return tiles[j];}return approachTile(p)||nearestWalkableNear(p,3);}
+    function propClaimed(p,b){return bodies.some(function(o){return o!==b&&(o.goalProp===p||o.activityProp===p);});}
+    function findLeisureProp(b){var c=(level.props||[]).filter(function(p){var d=propsById[p.t],u=d&&d.use;return !!(u&&LEISURE_KINDS[u.kind]&&p!==b.desk&&p!==b.work&&!propClaimed(p,b));});if(!c.length)return null;var start=Math.floor(rng()*c.length);for(var i=0;i<c.length;i++){var p=c[(start+i)%c.length],a=activityApproach(p);if(a&&bfs(b.tx,b.ty,a.tx,a.ty))return p;}return null;}
+    function releaseLeisure(b){b.activityProp=null;b.goalProp=null;b.activityKind=null;b.activityLabel="";b.activityUntil=0;}
+    function arriveAtLeisure(b,now){var p=b.goalProp;if(!p){b.state="idle";b.idleUntil=now+1200;return;}var d=propsById[p.t]||{},u=d.use||{};b.goalProp=null;b.activityProp=p;b.activityKind=u.kind;b.activityLabel=ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase();b.path=null;b.spd=0;if(u.sit){applyPerch(b,seatSpot(p),p,now);b.working=false;b.activityUntil=b.sitUntil;}else{b.state="idle";b.dir=faceToward(b,p);b.dir8=b.dir;b.faceA=DIR4_A[b.dir]!=null?DIR4_A[b.dir]:b.faceA;b._rA=b.faceA;b.working=false;b.sitting=false;b.seated=false;b.seatLift=0;b.activityUntil=now+7000+rng()*9000;b.idleUntil=b.activityUntil;}}
+    function beginLeisure(b,p,now){var d=propsById[p.t]||{},u=d.use||{},a=activityApproach(p);if(!a||propClaimed(p,b))return false;var path=bfs(b.tx,b.ty,a.tx,a.ty);if(!path)return false;b.goalProp=p;b.activityKind=u.kind;b.activityLabel=ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase();b.path=path;b.state=path.length?"walk":"idle";b.goalDesk=null;b.idleUntil=now;if(!path.length)arriveAtLeisure(b,now);return true;}
     function pickTarget(b){
       // prefer own room, sometimes roam the whole station
       var keys=Object.keys(geo.walk);
@@ -1638,20 +1649,22 @@
     }
     function updateBody(b, now, dt){
       var ch=charsById[b.charId];
+      if(b._agentBusy&&(b.activityProp||b.goalProp)){releaseLeisure(b);b.path=null;b.goalDesk=null;if(b.desk){b.state="idle";gotoSeat(b,b.desk,now);}}
+      if(b.activityProp&&now>=b.activityUntil&&b.state!=="sit")releaseLeisure(b);
       if(b.state==='idle'){
         if(now>=b.idleUntil){
           /* a crew member with a workstation spends most idle time AT it, working
              (type/sit animation), like StarNet's crew at their stations */
-          if(b.desk && rng()<0.97){
-            if(gotoSeat(b, b.desk, now)) return;   // stroll over and perch
-          }
-          var t=pickTarget(b); startWalk(b,t[0],t[1]);
+          if(b.desk&&rng()<0.72){if(gotoSeat(b,b.desk,now))return;}
+          var leisure=findLeisureProp(b);
+          if(leisure&&rng()<0.68&&beginLeisure(b,leisure,now))return;
+          var t=pickTarget(b);startWalk(b,t[0],t[1]);
         }
         // standing facing: occasionally glance around
         if(rng()<0.002){ b.dir=['south','east','west','north'][Math.floor(rng()*4)]; }
       } else if(b.state==='sit'){
-        if(now>=b.sitUntil && !b.mustWork){ b.state='idle'; b.working=false; b.idleUntil=now+250+rng()*650;   // straight back to the post
-          b.sitting=false; b.seated=false; b.seatLift=0;
+        if(now>=b.sitUntil && !b.mustWork){if(b.activityProp)releaseLeisure(b);b.state='idle';b.working=false;b.idleUntil=now+250+rng()*650;
+          b.sitting=false;b.seated=false;b.seatLift=0;
           // stand up on the WALKABLE approach tile, never inside the chair
           var ap=approachTile(b.desk);
           var ax=ap?ap.tx:b.desk.x+Math.floor(b.desk.w/2), ay=ap?ap.ty:b.desk.y+b.desk.h;
@@ -1659,7 +1672,8 @@
         }
       } else if(b.state==='walk'){
         if(!b.path||!b.path.length){
-          if(b.goalDesk){
+          if(b.goalProp){arriveAtLeisure(b,now);
+          } else if(b.goalDesk){
             var sp=seatSpot(b.goalDesk);
             if(b.canSit){
               applyPerch(b, sp, b.goalDesk, now);
@@ -1753,7 +1767,8 @@
       g.imageSmoothingEnabled=true; // downscale at draw time, smoothing ON (assets.js:44-49,767-770)
       if('imageSmoothingQuality' in g) g.imageSmoothingQuality='high';
       g.drawImage(src,x,y,dw,dh);
-      b._drawH=dh; b._drawY=y; b._pad=pad;
+      if(b.activityProp&&b.activityUntil>now&&b.activityLabel){g.save();g.font='7px "Courier New",monospace';g.textAlign="center";g.textBaseline="middle";var tag=b.activityLabel,tw=g.measureText(tag).width+8,ty=y-17;g.fillStyle="rgba(8,10,12,0.82)";g.fillRect(b.px-tw/2,ty-5,tw,10);g.fillStyle="#ffd08a";g.fillText(tag,b.px,ty);g.restore();}
+      b._drawH=dh;b._drawY=y;b._pad=pad;
     }
     function drawNameplate(g,b){
       if(opts.nameplates===false||!b._drawH) return;
@@ -2127,9 +2142,8 @@
     }
     function debug(){
       return bodies.map(function(b){
-        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,
-                dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),
-                loaded:!!loadedSets[b.charId]};
+        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,mustWork:!!b.mustWork,
+                dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),loaded:!!loadedSets[b.charId]};
       });
     }
     function destroy(){ destroyed=true; cancelAnimationFrame(raf); if(stallWatch) clearInterval(stallWatch); if(io&&io.disconnect) io.disconnect(); }
