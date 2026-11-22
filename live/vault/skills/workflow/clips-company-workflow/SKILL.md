@@ -46,8 +46,9 @@ When a user types a prompt in the Hermes chat, the intent router watches the Her
 
 - **Without tasks in `company.db`, all bots appear idle** — the dashboard `#workmode` shows `STANDBY`, crew chips show no badge, workflow plates show idle. Inserting processing tasks is the only way to make bots show as working.
 - **Duplicate dispatches if idempotency is bypassed** — re-typing the same prompt without the dispatch_state.json guard creates duplicate `processing` tasks in `company.db`, cluttering the queue and causing confusing UI state.
-- **Keyword matching is prefix/substring, not exact** — ensure keyword sets are specific enough to avoid false matches; longer keywords take priority in the mapping dict order.
+- **Keyword matching is prefix/substring, not exact** — ensure keyword sets are specific enough to avoid false positives; longer keywords take priority in the mapping dict order.
 - **The `/bots` poll cycle is 8 seconds** — after dispatch, the office UI updates on the next poll; do not expect instant reflection.
+- **Natrix `busy=True` timer reset** — the 45‑second busy window after a natrix dispatch task is measured from that task's `updated_at` in `company.db`. If the intent router runs again (e.g. a 30‑s watchdog) before the timer expires, the window resets and Natrix stays working. Sustained chatting keeps Natrix visible as working; quiet periods let him idle naturally.
 
 ## Triggers
 
