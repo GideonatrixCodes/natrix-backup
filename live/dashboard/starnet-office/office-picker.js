@@ -169,7 +169,23 @@
       '.sn-insp-m{font-size:9px;color:#7d8794;line-height:1.35}',
       '.sn-num{width:44px;background:#0c1014;border:1px solid #2a323d;border-radius:5px;color:#cfd6dd;font-size:10px;padding:3px 5px}',
       '.sn-note{flex-basis:100%;font-size:9px;color:#69737f;line-height:1.35}',
-      '.sn-psearch{flex:1;min-width:200px}'
+      '.sn-psearch{flex:1;min-width:200px}',
+      /* StarNet station skin: the office controls are part of the same CRT
+       * cabinet as the source renderer, not a separate rounded dashboard. */
+      '.sn-panel{--ph:#71efb0;--dim:#4a8068;background:#070b09 !important;border:2px solid #356b51 !important;border-radius:0 !important;box-shadow:inset 0 0 0 1px #102117,0 0 24px rgba(70,235,155,.12);font-family:VT323,"Courier New",monospace !important}',
+      '.sn-head{background:linear-gradient(180deg,#12251a,#09110c) !important;border-bottom:2px solid #356b51 !important;padding:8px 12px !important}',
+      '.sn-title{color:#b4ffd3 !important;font-size:16px !important;letter-spacing:3px !important;text-shadow:0 0 10px rgba(113,239,176,.7) !important}',
+      '.sn-status,.sn-count,.sn-hint,.sn-readout,.sn-note,.sn-ps-sub{color:#78a98d !important}',
+      '.sn-btn,.sn-pbtn,.sn-tab,.sn-mini{background:linear-gradient(180deg,#14251a,#09110c) !important;border:1px solid #4b8a67 !important;border-radius:0 !important;color:#a8f6c6 !important;font-family:inherit !important;letter-spacing:1px !important}',
+      '.sn-btn:hover,.sn-pbtn:hover,.sn-tab:hover,.sn-mini:hover{border-color:#b4ffd3 !important;color:#e3ffec !important;box-shadow:0 0 10px rgba(113,239,176,.3) !important}',
+      '.sn-btn.on,.sn-pbtn.on,.sn-tab.on,.sn-mini.sel{background:#153d25 !important;border-color:#b4ffd3 !important;color:#d5ffe5 !important}',
+      '.sn-canvas{background:#050706 !important;border:2px solid #315940 !important;border-radius:0 !important;box-shadow:inset 0 0 22px #000,0 0 18px rgba(80,220,145,.12)}',
+      '.sn-chip,.sn-card,.sn-ps-card,.sn-insp{background:#0a120d !important;border:1px solid #315940 !important;border-radius:0 !important;color:#b9f6ce !important;box-shadow:inset 0 0 14px rgba(0,0,0,.55)}',
+      '.sn-chip.sel,.sn-card.duty{border-color:#b4ffd3 !important;box-shadow:inset 0 0 0 1px #b4ffd3,0 0 12px rgba(113,239,176,.28) !important}',
+      '.sn-search,.sn-sel,.sn-num{background:#020403 !important;border:1px solid #4b8a67 !important;border-radius:0 !important;color:#d5ffe5 !important;font-family:inherit !important}',
+      '.sn-gh,.sn-tier{color:#78a98d !important;border-bottom-color:#244331 !important}.sn-ghc,.sn-cat,.sn-btitle{color:#b4ffd3 !important}',
+      '.sn-card .nm,.sn-ps-nm,.sn-insp-h{color:#d5ffe5 !important}.sn-card .rl,.sn-ps-ds,.sn-insp-m{color:#78a98d !important}',
+      '.sn-badge.ready,.sn-badge.duty{background:#123b23 !important;color:#b4ffd3 !important;border-radius:0 !important}'
     ].join('\n');
     document.head.appendChild(st);
   }
