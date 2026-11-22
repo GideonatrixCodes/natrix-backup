@@ -71,6 +71,10 @@ server before the team accepts any claim of done.
    the source's interactive VERBS (place / remove / paint / drag / click-to-open
    / presets ...) and confirm each has a counterpart in the port before calling
    it done: a whole verb can be missing while every visible asset looks right.
+   Enumerate the original's OWN tool table before you design the port's UI, not
+   at the end as a checklist - otherwise you ship a plausible reduced subset
+   (two buttons where the original has a ten-tool editor) that passes your own
+   smoke test and still reads as "not the same" to the user.
 8. **Syntax-check the extracted inline scripts after EVERY dashboard JS edit.**
    `node --check` each `<script>...</script>` block pulled out of the HTML (the
    patch tool can embed a literal `\n` or split a block, and one bad token kills
@@ -81,7 +85,12 @@ server before the team accepts any claim of done.
 
 ## Procedure
 1. **Read, do not guess.** Paginate read_file until you have exact markup and
-   routing code around the region.
+   routing code around the region. For a large reference file (>~3k lines),
+   do not read it serially into context: fan out 2-4 parallel subagent
+   extraction briefs (editor mechanics / data model + bake pipeline / domain
+   semantics), each returning exact identifiers and NO file dumps, and
+   synthesize the design from those. State the parity target up front so the
+   children extract the behaviour, not just the structure.
 2. **Enumerate the asset library.** Walk canonical dirs; record the character
    set, animated chars, and prop counts. Cross-check any prior inventory
    claim.
@@ -265,5 +274,5 @@ server before the team accepts any claim of done.
 - `references/dashboard-embed-electron.md` — embedding a real Electron app's
   renderer inside the dashboard: engine CORS allowlist, serving the built
   `out/renderer`, iframe wiring, and the `/launch` desktop-app spawn endpoint.
-- `references/starnet-office-port.md` — concrete integration map: files, routes, roster.json shape, seat/`sit` anchoring + draw order, build mode (place/remove) + layout persistence, live verify commands.
+- `references/starnet-office-port.md` — concrete integration map: files, routes, roster.json shape, seat/`sit` anchoring + draw order, build mode (place/remove) + layout persistence, and the unported parity target (faithful BUILD MODE: rooms/hallways/surfaces/undo, equipment-as-capability).
 - `references/service-engine-re.md` — mapping/corroborating an HTTP service or engine (openapi contract, read-only state DB, per-job logs, state-machine trace, editing-surface pass) and extracting a competitor's render contract (crop/caption/layout constants) as data.

@@ -165,10 +165,14 @@ class-level rules, not a substitute for a live probe.
 - Validate on release: footprint on floor, no overlap with other solid props,
   no spawn covered, flood-fill still connects every spawn. Invalid drops snap
   back to the grab-time position; valid drops persist.
-- Persistence: `localStorage['starnetOffice.props.v1']` = `{"p<index>":{x,y}}`,
-  applied right after `level.json` loads. Assign `p._id='p'+i` UNCONDITIONALLY
-  at load — assigning it only when stored overrides exist writes an
-  `"undefined"` key on the first save (lazy-init bug).
+- Persistence: ONE writer — `localStorage['starnetOffice.layout.v1']`
+  (`{sig, items:[{t,x,y,w,h}]}`) holds the whole layout; see the Build mode
+  section below. The older `localStorage['starnetOffice.props.v1']` =
+  `{"p<index>":{x,y}}` is READ once as a migration path and is never written
+  again — a drag that still writes it is silently overridden by a saved
+  layout.v1 on reload. Assign `p._id='p'+i` UNCONDITIONALLY at load —
+  assigning it only when stored overrides exist writes an `"undefined"` key on
+  the first save (lazy-init bug).
 - World->screen for synthetic events: `sx = wx*scale + panX + rect.left` with
   `wx = tile*TILE + geo.ox` — forgetting the `geo.ox/oy` origin offset misses
   the footprint by a few px, and the "drag" silently pans instead.
@@ -292,5 +296,29 @@ class-level rules, not a substitute for a live probe.
   crop the canvas region and compare avg RGB off/on — animated sprites make a
   whole-frame diff useless); then place/reject/remove
   (`plant` ok, same-tile stack rejected, solid crate over a desk rejected,
-  crate off-floor rejected, rug under a desk allowed); reload and read
-  `level.props` to prove persistence.
+  `crate off-floor rejected, rug under a desk allowed); reload and read
+    `level.props` to prove persistence.
+
+  ## Parity target: faithful BUILD MODE (still unported)
+  The place/remove palette above is a reduced stand-in. The original
+  (`frontend/app/build.js`) is a full-screen station editor; its tool table is
+  the parity contract: SELECT(0) · ROOM(1, click/drag to size) · HALLWAY(2) ·
+  SURFACE(3, room deck + material, plus per-tile `floorPaint`) · DELETE(5, incl.
+  drag-across) · PROPS(6) · BELT(7) · COPY(8) · CONVEYOR LINES(9) — with a build
+  grid overlay, green/red ghosts driven by the model's validators, an undo
+  stack, and a dimmed live sim. Key 4 is deliberately free (MOVE was retired:
+  select + drag moves instead).
+  - The MODEL side already supports surfaces: `level.rooms[]` carries
+    `rects / floorStyle / floorMat / wallStyle / tier / floorPaint`, and the
+    renderer consumes floorStyle+floorMat+wallStyle (`FLOOR_STYLES` /
+    `FLOOR_PITCH`) but IGNORES `floorPaint` — per-tile painting has no consumer
+    yet, so adding SURFACE means wiring paint -> re-bake, not new schema.
+  - EQUIPMENT/DESK semantics are NOT modelled: `props.json` carries only
+    `{w,h,blocks,flat,seat,sit,work,png}`. The original's catalog adds `cat`,
+    `cl`, `pw`, `grants`, which drive toolset/capability gating, and agent-desk
+    binding is DERIVED there rather than hand-listed in a json file. Porting
+    "equipment with the desks" therefore means porting that field set plus the
+    derivation, not merely more prop art.
+  - Fan out three extraction briefs against the original before implementing
+    (editor mechanics / worldmodel+bake / capability-desk semantics); expect
+    ~10k+ lines across those files.
