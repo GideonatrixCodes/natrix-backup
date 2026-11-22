@@ -1130,9 +1130,11 @@
         var m=/^([^@]+)@(-?\d+)\s*,\s*(-?\d+)$/.exec(String(ref));
         return m ? propAtSpot(m[1], +m[2], +m[3]) : null;
       }
-      var seat=parse(e.seat);
-      if(!seat) return null;
-      return {seat:seat, work:parse(e.work), app:e.app||null};
+      var seat=parse(e.seat), work=parse(e.work);
+      /* the desk IS the seat (StarNet binds prop.agentId on the workstation and
+       * derives the chair); a stale/missing chair ref must not drop the binding */
+      if(!seat && !work) return null;
+      return {seat:seat||work, work:work, app:e.app||null};
     }
     function makeBody(a, i){
       var charId = assignments[a.id] || opts.defaultCharacter || 'approved_android';
