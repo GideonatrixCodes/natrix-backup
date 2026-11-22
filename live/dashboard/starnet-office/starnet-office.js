@@ -2067,6 +2067,9 @@
     var lastTickAt=performance.now();
     var stallWatch=setInterval(function(){
       if(destroyed||!bodies) return;
+      /* station data (geo/level) arrives async — paint() dereferences geo.W and
+       * level.belts, so a stall tick before the fetch resolves would throw. */
+      if(!geo||!level) return;
       var t=performance.now();
       if(t-lastTickAt<600) return;                 // rAF healthy — normal path
       var gap=Math.min(1000,t-lastTickAt); lastTickAt=t;
