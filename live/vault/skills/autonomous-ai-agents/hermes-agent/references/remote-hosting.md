@@ -22,6 +22,25 @@ Add one via Settings → Gateways → Add connection (or the plug button at the 
 sidebar profile rail, or Cmd/Ctrl+K → "Gateways"). **Test** probes both the HTTP and
 WebSocket legs — a pass means chat really works, not just that the host pinged.
 
+## Host prep — Windows: get a shell before anything else
+Driving an RDP session with GUI automation is unreliable (see the `computer-use` skill), so make
+the host reachable by SSH first. In an **Administrator PowerShell** on the host, install the
+OpenSSH Server optional capability, start it, and open its firewall port:
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+New-NetFirewallRule -Name sshd -DisplayName 'OpenSSH Server (sshd)' -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22 -ErrorAction SilentlyContinue
+```
+
+If the capability name errors, use Settings → System → Optional features → Add a feature →
+**OpenSSH Server**. Configure the server for key-based logon with a client-generated ed25519
+public key (administrator accounts read it from the authorized-keys file under `ProgramData\ssh`,
+whose ACL must grant only Administrators and SYSTEM; other accounts use their profile's `.ssh`
+directory). Confirm the port answers with a TCP probe before copying anything, then move the
+backup repo over `scp`/`sftp` instead of driving the GUI.
+
 ## Procedure — SSH host (recommended)
 1. Host: install Hermes, restore the profile, run `hermes serve`. The desktop app's SSH mode
    can also start it for you (`hermes gateway attach --start --json`).

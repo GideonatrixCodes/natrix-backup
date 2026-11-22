@@ -57,6 +57,12 @@ keeps this snapshot's opaque per-element token and sends it with every
 refused explicitly (`stale`) instead of landing on the wrong control.
 Re-capture after anything that changes the screen; indices do not survive it.
 
+**Coordinates are native desktop space, not screenshot pixels.** `coordinate=[x,y]`
+addresses the host's virtual desktop. A capture returns element bounds in native coordinates
+and a screenshot that may be scaled, window-local, or span more than one monitor — derive
+click points from the element bounds (or the window origin plus the reported scale), never
+from positions you eyeball in the screenshot.
+
 The role names match the host platform's accessibility framework
 (`AXButton` on macOS, `Button` on Windows UIA, `push button` on Linux
 AT-SPI) — treat them as labels, not as strict types.
@@ -332,6 +338,7 @@ in your conversation context.
 | Type text disappears into a terminal emulator | cua-driver detects terminals (Ghostty, iTerm2, Terminal.app, Windows Terminal, mintty, etc.) and routes through key-event synthesis — should "just work" on a recent cua-driver. If it doesn't, ask the user to run `hermes computer-use doctor` |
 | `blocked pattern in type text` | You tried to `type` a shell command matching the dangerous-pattern block list (`curl ... \| bash`, `sudo rm -rf`, etc.). Break the command up or reconsider |
 | `hermes computer-use doctor` says "could not be started … Access is denied" (Windows) | The Hermes venv interpreter can't execute a binary under `C:\Program Files\WindowsApps`; the tool itself may still work because the shell resolves another copy on PATH. Fix once: reinstall cua-driver with the upstream installer (lands under the user profile) or set `HERMES_CUA_DRIVER_CMD` to a copy outside `WindowsApps`. The same denial spams `errors.log` for any other `WindowsApps` binary Hermes spawns (e.g. `bws.exe`) |
+| Clicks/keys into an RDP window do nothing — or land on the local desktop | `mstsc` exposes only its own window chrome to UIA, so the remote session is pixels: `element=N` cannot reach it, `coordinate=` is native-desktop space, and synthetic keys can fall back to **global input on the local machine** (typing into whatever window has focus there). Never install software through RDP — enable OpenSSH Server on the remote host and script it over SSH (see the `hermes-agent` skill's remote-hosting reference) |
 | Anything else weird | **First action: ask the user to run `hermes computer-use doctor`.** It runs the cua-driver `health_report` MCP tool and prints a structured per-check matrix. Their output tells you (and them) exactly what's wrong |
 
 ## When NOT to use `computer_use`
