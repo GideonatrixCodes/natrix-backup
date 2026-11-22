@@ -53,7 +53,7 @@ _config_version: 54
 #   provider: openrouter
 #   model: anthropic/claude-sonnet-4
 webapp:
-  enabled: false
+  enabled: true
   host: 0.0.0.0
 telemetry:
   shared_metrics:
