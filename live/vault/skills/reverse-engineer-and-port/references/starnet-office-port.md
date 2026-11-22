@@ -4,6 +4,15 @@ Concrete map for the starnet-office port into the jarvis-network dashboard.
 Re-verify every path/route before relying on it; this is the depth behind the
 class-level rules, not a substitute for a live probe.
 
+## Where the truth lives
+- Full StarNet source tree: `C:\Users\GideoNatrix\starnet` - logic/render in
+  `frontend/app/*.js` (world.js, worldmodel.js, build.js, propanchor.js,
+  propsprites.js, propremaster.js), sprite/blit math in `frontend/js/assets.js`,
+  art in `frontend/assets/{industrial,furniture,sprites}`. `Downloads\starnet`
+  holds ONLY the installer exe - never hunt there for source.
+- Cite the source file:line in code comments for every ported law
+  (e.g. `// world.js:3681`) so the next session can re-check it in seconds.
+
 ## Files
 - `jarvis-network/starnet-office/starnet-office.js` — dependency-free canvas
   renderer. Exposes `initOffice(canvas, opts)` with `opts.agents`,
@@ -75,7 +84,15 @@ class-level rules, not a substitute for a live probe.
   every `new_tab`.
 - Vision checks read a local image only by absolute Windows path
   (`C:/Users/.../x.png`); `/c/...` and `file:///c/...` come back as "media file
-  not found". A 429 is transient upstream capacity - retry.
+  not found". A 429 is transient upstream capacity - retry. A reply that
+  carries no actual description of the image is NOT a visual read: do not count
+  it as the required eyeball pass - verify numerically and report the
+  look-check as outstanding.
+- `cdp(...)` in the harness is RAW CDP: it sends one method and returns the
+  result, so it CANNOT subscribe to events - `Runtime.consoleAPICalled` is an
+  event, not a method, and calling it as one throws "wasn't found". Collect
+  page errors by injecting `window.addEventListener('error', ...)` before the
+  run and reading the array back.
 
 ## Dock layout (`?dock=bots`)
 - Two-column flex: `#dockholder` is `flex-direction:row`; `#starnet-scene` flexes left and `.sn-panel` is a CSS grid `minmax(0,1fr) min(400px,34vw)` with rows head / crew / tools / grid(1fr) / hint. The canvas fills column 1; the 101-card grid scrolls inside column 2 with a visible scrollbar.
@@ -113,6 +130,14 @@ class-level rules, not a substitute for a live probe.
   A bare `openWin` resolves against the iframe's own `window` and finds nothing.
   Exposed renderer surface for this: `deskFor(id)`, `openPropApp(prop)`,
   `botDesks`, `geo`, plus per-body `desk`/`work`/`app` (`propAt` is internal).
+- Crew enrolment is DATA, not a hand-kept list. `/bots` derives the crew from
+  `clips-company/config.yaml` (`server.py _crew_from_config()`), so a newly
+  created bot shows up as soon as it is added there - the office must not keep
+  a second hardcoded roster. Desks live in `bot-desks.json`
+  (`<bot>: {seat, work, app}`); for workstations `seat` == `work` because the
+  desk IS the seat and its chair is derived. A bot with no entry falls back to
+  positional seating today - the standing requirement is to auto-assign a FREE
+  workstation and persist it.
 - Click vs drag: `pointerdown` hit-tests prop footprints and starts a furniture
   drag. Opening an app is a SEPARATE click path - record the down point, set
   `moved` past ~5px, and fire on `pointerup` only when `!moved`, never on
@@ -281,12 +306,31 @@ class-level rules, not a substitute for a live probe.
      ordered centre-out (ties toward the higher index), first WALKABLE tile wins;
      face = `facingToward(tile, prop)`. For a 2-wide desk that is the RIGHT-hand
      south tile; for a 3-wide console the middle south tile.
-  2. Feet = `seatFoot`: `x=(cx+0.5)*TILE` with `cx` nudged toward
-     `prop.x+w/2-0.5` only when within half a tile, `y=ty*TILE+TILE-1` (bottom
-     edge line of the approach tile). `gotoSeat` paths to that SAME anchor tile,
-     so the body perches on the chair rather than beside it.
-  3. Chair art is drawn as a y-sorted item at `(ca.ty+1)*TILE` per body whose
-     desk is a workstation; unassigned desks show no chair (faithful).
+  2. Feet = `seatFoot` (world.js:3689): `x=(cx+0.5)*TILE`, `y=ty*TILE+TILE-1`,
+     where `cx = prop.x + w/2 - 0.5`, kept only when within half a tile of the
+     anchor else the tile index (`seatCx`, :3681). On a 2-wide desk `cx` is the
+     BOUNDARY between its two tiles - the sitter is centred on the DESK, not on
+     a tile. `gotoSeat` still paths to the INTEGER anchor tile (BFS needs a
+     tile); only pixels/feet use `cx`. East/west approaches set `cy` instead
+     (:3673).
+  3. Chair art draws at that SAME fractional anchor: pass
+     `drawChairAt(tx,ty,cx,cy,face)` and take `sx=(cx==null?tx:cx)` for the tile
+     origin. Drawing the chair on the tile centre while the body uses `cx`
+     splits them by half a tile (the "chair sits at the side of the desk"
+     bug). Sort key stays `(ca.ty+1)*TILE`; only assigned desks get a chair.
+- PERCH LIFT + PAD are ONE coupled law (assets.js:703-712, world.js:3794):
+  `seatLift = b.sitting && /\.(sit|type)\./.test(key) ? (b.seatLift || workstationLift) : 0`,
+  with `workstationLift = isReviewSet(set) && b.sitting && !b.seated &&
+  (b.working || b.goal==='work') ? 7 : 0` and `SEAT_LIFT = {stool:4, chair:2}`
+  measured off the prop art. Whenever any lift applies the pad SWITCHES to the
+  sit track's own bottom margin (`getTrackPad(key)` = padding of that track's
+  first frame); anchoring a perched body by the standing foot-pad is exactly
+  what floats it above the chair/stool. Keep `b.sitting` true for every perch
+  and `b.seated=true` (+ `seatLift`) only for single-tile seat PROPS - a desk
+  perch is `sitting && !seated`, which is what selects `workstationLift`.
+  Live sanity metric: rendered-sprite-bottom minus `b.py` for a seated body
+  within ~1-2px of a standing body's (~7.5-8.3 on this roster), not the
+  ~4.3-vs-7.8 split the wrong lift/pad pairing produces.
   Hand-placing a `chair` prop on a derived anchor makes it BLOCK that tile, so
   the anchor falls through to a flank and the bot sits in the wrong place, and
   the legacy chair sprite then doubles with the derived one. Delete the

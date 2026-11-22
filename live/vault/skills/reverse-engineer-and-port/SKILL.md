@@ -62,7 +62,9 @@ server before the team accepts any claim of done.
    user requires seeing it. If the vision backend is rate-limited (HTTP
    429), do not stall and do not claim it looks right - verify numerically
    (`scrollWidth` vs `clientWidth`, rects, node counts inside iframes) and
-   state plainly that the eyeball pass is pending.
+   state plainly that the eyeball pass is pending. An image-analysis reply that
+   carries NO description of the image (only a wrapper line) is not a visual
+   read - treat it as absent and say so, then verify numerically.
 7. **Fidelity first, then headroom.** When polishing a ported/legacy visual
    system, make it behave like the ORIGINAL first and leave deliberate room for
    improvement - the user asks for "works the same way as the original, with
@@ -74,7 +76,11 @@ server before the team accepts any claim of done.
    Enumerate the original's OWN tool table before you design the port's UI, not
    at the end as a checklist - otherwise you ship a plausible reduced subset
    (two buttons where the original has a ten-tool editor) that passes your own
-   smoke test and still reads as "not the same" to the user.
+   smoke test and still reads as "not the same" to the user. Orientation/mirror
+   state is first-class DATA, not a draw flourish: a prop's `r`/`m` changes its
+   footprint (w/h swap on quarter turns), which side an agent approaches from,
+   and which art variant is drawn - ignoring it breaks three subsystems at once
+   and reads as "props don't rotate".
 8. **Syntax-check the extracted inline scripts after EVERY dashboard JS edit.**
    `node --check` each `<script>...</script>` block pulled out of the HTML (the
    patch tool can embed a literal `\n` or split a block, and one bad token kills
@@ -268,6 +274,18 @@ server before the team accepts any claim of done.
   furniture - while the seat surface is ABOVE it (`dy < 0`). Never carry an
   offset over from a sibling prop or an earlier heuristic: derive it from the
   art, then verify the sign by computing the overlap BEFORE editing.
+- Split the PATH anchor from the RENDER anchor. A source that paths to an
+  integer tile frequently renders feet at a FRACTIONAL prop centre
+  (`prop.x + w/2 - 0.5`), so even-width furniture seats BETWEEN its two tiles;
+  snapping the render anchor to a tile centre parks the body and its chair half
+  a tile to one side. Port both numbers: BFS keeps the integer tile, every
+  pixel/feet/chair draw uses the fractional one.
+- Ground-anchor constants arrive as a COUPLED SET. A perched/seated pose
+  normally adds a per-seat LIFT *and* switches the bottom-pad source from the
+  standing foot-pad to the SIT TRACK's own measured margin; porting only the
+  lift, or only the pad, leaves bodies floating or sunk. Measure the rendered
+  sprite-bottom minus the logical py for a seated body against a standing one in
+  the live scene (~1-2px apart is parity) before calling the anchor right.
 - A state-polling renderer has a poll-then-apply race. An async status fetch can
   resolve before the scene object exists, so `if (scene) scene.setAgents(...)`
   silently drops the first update and the crew mounts with empty state. Apply
