@@ -249,11 +249,25 @@
       /* hover: lift (CSS) + walk cycle for animated chars */
       var wf = c.animated ? walkFrames(c) : null, hv = null, i = 0;
       if (wf) {
+        var walkStart = 0, walking = true;
         card.addEventListener('mouseenter', function () {
-          hv = setInterval(function () { img.src = BASE + '/' + wf[i++ % wf.length]; }, 180);
+          walkStart = performance.now();
+          walking = true;
+          requestAnimationFrame(function tickWalk() {
+            if (!walking) return;
+            var now = performance.now();
+            if (now - walkStart >= 180) {
+              i = (i + 1) % wf.length;
+              img.src = BASE + '/' + wf[i];
+              walkStart = now;
+            }
+            requestAnimationFrame(tickWalk);
+          });
         });
         card.addEventListener('mouseleave', function () {
-          clearInterval(hv); hv = null; img.src = BASE + '/' + c.preview;
+          walking = false;
+          clearInterval(hv); hv = null;
+          img.src = BASE + '/' + c.preview;
         });
       }
       card.addEventListener('click', function () { assign(c.id); });
