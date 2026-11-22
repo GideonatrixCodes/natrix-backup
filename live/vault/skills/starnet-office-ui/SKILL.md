@@ -11,6 +11,8 @@ Skill covers build-mode UI parity with StarNet office.
 - Three top-level sections: **characters**, **build**, **presets**, **flow** (toggle from dock header)
 - `setMode(m)` / `applyMode()` / `renderPresets()` exposed via `window.StarnetOffice`
 - Mode persistence in `S.mode`; `S.buildOn` / `S.flowOn` drive canvas callbacks
+- **Event delegation** — click handlers attached to `.sn-mode` class rather than individual buttons (`#sn-build`, `#sn-flow`); this survives DOM re-render and preserves the mode-state mapping even when the dock button HTML changes
+- **Preset section visibility** — the preset panel uses both `style.display = 'none'` and the `hidden` attribute; `applyMode()` toggles both so the panel is truly hidden from screen readers and layout
 
 ## Five library tabs
 - **Props** — search box over tier/category shelves (⚙ SYSTEMS / ✦ DECOR → WORKSTATIONS, WORKFLOW, CAPABILITY…)
@@ -42,3 +44,9 @@ Skill covers build-mode UI parity with StarNet office.
 - **Fix** — remove the profile folder when deleting a bot; both office crew chips and workflow role plates read from the same live /bots list, so deletion propagates everywhere
 - On create: new profile folder auto-appears; bot syncs to both surfaces immediately
 - **Verified**: James profile folder removed from $LOCALAPPDATA/hermes/profiles/; /bots endpoint now returns 7 bots (edd, eddy, didi, dexter, ed, friday, natrix); bot busy/idle state propagates to both office crew chips (● WORKING badge) and workflow role plates (INBOX/ENGINEER/TESTER/LOOP indicators); task creation for Dexter (reverse_engineering) correctly sets busy=True and propagates to both surfaces
+
+## Office UI mode delegation
+- **Pitfall** — attaching individual click listeners to `#sn-build` and `#sn-flow` buttons causes handlers to break when the dock HTML is rebuilt (e.g., after a mode toggle or panel refresh)
+- **Fix** — delegate to `.sn-mode` elements: `container.querySelectorAll('.sn-mode').forEach(function (btn) { btn.addEventListener('click', function () { setMode(btn.dataset.mode); }); });
+- This single listener survives DOM regeneration; the `data-mode` attribute on each button determines which section activates
+- Always pair with `applyMode()` which toggles `style.display` AND the `hidden` attribute on target sections

@@ -4,3 +4,31 @@ category: ui
 description: office UI skill
 ---
 # office UI
+
+This skill governs the office dashboard UI parity with StarNet office build mode.
+
+## Recent fixes (2026-11-22)
+- **Character picker lag** — replaced per-card `setInterval` (every 180ms, ~555 callbacks/sec on 101 cards) with single `requestAnimationFrame` loop per card that only advances the walk-frame when 180ms has elapsed. Added `walking` flag to cancel on mouseleave. This was the primary cause of office lag.
+- **Event delegation** — dock mode buttons (characters/build/presets/flow) now use `.sn-mode` class delegation instead of individual `#sn-build`/`#sn-flow` listeners; survives DOM re-render.
+- **Preset section visibility** — `applyMode()` toggles both `style.display` and the `hidden` attribute on target sections, ensuring panels are truly hidden from screen readers and layout.
+- **Bot sync** — deleting a Hermes profile folder ($LOCALAPPDATA/hermes/profiles/<name>/) removes the bot from both office crew chips and workflow role plates, since both surfaces read from the live `/bots` endpoint.
+- **Profile persistence** — new bot profiles auto-appear; on delete, remove the profile folder so the bot vanishes from all surfaces.
+
+## Commands (run from jarvis-network root)
+- `rm -rf "$LOCALAPPDATA/hermes/profiles/<name>"` — delete a bot profile so it vanishes from /bots, office, and workflow
+- `curl -s http://localhost:8768/bots` — check current bot list and busy state
+- `python3 -c "import sqlite3; conn=sqlite3.connect(r'C:\\Users\\GideoNatrix\\clips-company\\data\\company.db',timeout=3); conn.execute('INSERT INTO tasks (bot,kind,status,payload,created_at,updated_at) VALUES (?,?,?,?,datetime('now'),datetime('now'))',('<bot_name>','reverse_engineering','processing','json.dumps({...})')); conn.commit();"` — create a processing task for a bot, which sets `busy=True` on both office and workflow surfaces
+
+## Key files
+- `starnet-office/office-picker.js` — dock UI, character picker, preset panels
+- `starnet-office/starnet-office.js` — build-mode renderer, task handling, preset stamping
+- `server.py` — `/bots` endpoint, `bots_office()` function, `work_mode()` function
+- `clips-company/data/company.db` — task database read by both server endpoints
+- `clips-company/config.yaml` — bot configuration, upstream settings
+
+## Pitfalls to remember
+- Per-card setInterval on hover animations = UI choking (fixed with rAF)
+- Individual button listeners break on DOM re-render (fixed with .sn-mode delegation)
+- Preset panel needs both `display:none` and `hidden` attribute toggled
+- Deleting a bot from dashboard leaves orphan profile folder; /bots still lists it
+- Task DB drives busy state; no task = idle, processing task = busy
