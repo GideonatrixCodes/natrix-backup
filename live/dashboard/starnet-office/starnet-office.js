@@ -414,7 +414,7 @@
       /* room / hallway stamp or drag */
       var rg = build.drag ? roomGhost() : build.stampRect;
       if(rg){
-        var v=canPlaceRoom(rg);
+        var v=canPlaceRoom(rg, build.tool==='hall'?'corridor':'hab');
         var box=ghostRectTint(g, rg, v.ok, refsUnder(rg).length>0, 0.8);
         g.globalAlpha=0.95; g.fillStyle=v.ok?'#dff3ff':'#ffd9d4';
         g.font='10px monospace';
@@ -576,8 +576,12 @@
       }
       return false;
     }
-    function canPlaceRoom(rc){
+    function canPlaceRoom(rc, kind){
       if(!rc || rc.x2<rc.x1 || rc.y2<rc.y1) return {ok:false, reason:'empty'};
+      var w=rc.x2-rc.x1+1, h=rc.y2-rc.y1+1;
+      if(kind==='corridor'){
+        if(w*h<2 || Math.max(w,h)<3) return {ok:false, reason:'corridor too short'};
+      } else if(w<3||h<3) return {ok:false, reason:'a room needs at least 3×3 tiles'};
       var lim=8;
       if(rc.x1<geo.minX-lim||rc.y1<geo.minY-lim||rc.x2>geo.maxX+lim||rc.y2>geo.maxY+lim)
         return {ok:false, reason:'outside the buildable deck'};
@@ -1562,7 +1566,7 @@
                      if(opts.onHistoryChange) opts.onHistoryChange(historyState()); }
         } else if(dupeHand.rc){
           var rc=dupeHand.rc, nr=normRect(t.tx, t.ty, t.tx+(rc.x2-rc.x1), t.ty+(rc.y2-rc.y1));
-          var v=canPlaceRoom(nr);
+          var v=canPlaceRoom(nr, 'hab');
           if(v.ok){ pushUndo('copy room'); addRoom(nr,'hab'); applyLayout(true); build.flash={ok:true,at:nowMs()}; }
           else { build.flash={ok:false, at:nowMs()}; flashTip(v.reason); }
         }
@@ -1573,6 +1577,7 @@
         if(!build.active) return;
         var t=evTile(ev);
         build.hoverTile=t;
+        if(build.drag) build.drag.b={x:t.tx,y:t.ty};
         build.hover=(build.tool==='reclaim'||build.tool==='select')?hoverPropAt(ev):null;
         if(build.tool==='prop' && build.type){ build.ghost=propGhostTile(ev); }
         else build.ghost=null;
@@ -1679,7 +1684,7 @@
         if(build.drag){
           var rg=roomGhost(); build.drag=null; build.stampRect=null;
           if(rg){
-            var v=canPlaceRoom(rg);
+            var v=canPlaceRoom(rg, build.tool==='hall'?'corridor':'hab');
             if(v.ok){
               pushUndo((build.tool==='hall'?'hallway ':'room ')+(rg.x2-rg.x1+1)+'×'+(rg.y2-rg.y1+1));
               addRoom(rg, build.tool==='hall'?'corridor':'hab');
