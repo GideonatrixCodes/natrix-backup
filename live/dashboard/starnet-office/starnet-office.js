@@ -1494,6 +1494,42 @@
       (level.props||[]).forEach(function(p){ if(p.t===kind && p.x===x && p.y===y) hit=p; });
       return hit;
     }
+    /* ---- crew workstation assignment (StarNet binds agent -> workstation) ----
+       Every crew member gets ONE desk and no desk is shared. A still-valid
+       bot-desks.json binding wins; stale refs (after a template switch) fall
+       back to the next free workstation, then any free seat. */
+    function validDesk(p){ return !!(p && level.props.indexOf(p)>=0 && propsById[p.t] && propsById[p.t].seat); }
+    function assignCrewDesks(){
+      var used={}, order=bodies.slice().sort(function(a,b){
+        var da=!!(botDesks&&botDesks[a.id]), db=!!(botDesks&&botDesks[b.id]);
+        if(da!==db) return da?-1:1;                       // named bots pick first
+        if(a.id==='dexter') return -1; if(b.id==='dexter') return 1;
+        return 0;
+      });
+      order.forEach(function(b){
+        var home=deskFor(b.id);
+        var cand = validDesk(home&&(home.work||home.seat)) ? (home.work||home.seat)
+                 : (validDesk(b.desk) ? b.desk : null);
+        if(cand && !used[cand._id]){ b.desk=cand; used[cand._id]=b.id; }
+      });
+      var free=(level.props||[]).filter(function(p){ var d=propsById[p.t]; return d&&d.seat&&!used[p._id]; });
+      var wk=free.filter(function(p){ return propsById[p.t].cat==='workstation'; });
+      var rest=free.filter(function(p){ return propsById[p.t].cat!=='workstation'; });
+      order.forEach(function(b){
+        if(validDesk(b.desk)) return;
+        var p=wk.shift()||rest.shift();
+        if(!p) return;
+        b.desk=p; used[p._id]=b.id;
+        b.work=(propsById[p.t].cat==='workstation')?p:null;
+      });
+      bodies.forEach(function(b){
+        var bd=(botDesks&&botDesks[b.id])||null; if(bd&&bd.app) b.app=bd.app;   // keep each bot's app
+        if(!validDesk(b.desk)){ b.desk=null; b.work=null; }
+        else if(propsById[b.desk.t].cat==='workstation'){ b.work=b.desk; }
+        else { b.work=null; }
+      });
+      return used;
+    }
     function deskFor(id){
       var e=(botDesks&&botDesks[id])||null; if(!e||!e.seat) return null;
       function parse(ref){
@@ -1604,7 +1640,9 @@
       var ch=charsById[b.charId];
       if(b.state==='idle'){
         if(now>=b.idleUntil){
-          if(b.desk && rng()<0.45){
+          /* a crew member with a workstation spends most idle time AT it, working
+             (type/sit animation), like StarNet's crew at their stations */
+          if(b.desk && rng()<0.85){
             if(gotoSeat(b, b.desk, now)) return;   // stroll over and perch
           }
           var t=pickTarget(b); startWalk(b,t[0],t[1]);
@@ -2071,7 +2109,7 @@
         }
         return nb;
       });
-      if(dirty) bodies.forEach(snapInside);   // never leave crew in the void
+      if(dirty){ assignCrewDesks(); bodies.forEach(snapInside); }   // unique desks, never in the void
     }
     function setAssignments(map){
       assignments=map||{};
@@ -2515,6 +2553,7 @@
               get wfDebug(){ return {on:wfOn, pos:wfLast, caption:wfLastCap}; },
               presets:PRESETS, setPresetStamp:setPresetStamp, presetStamp:presetStamp,
               stationTemplates:STATION_TEMPLATES, applyLayoutPreset:applyLayoutPreset, templateThumb:templateThumb,
+              assignCrewDesks:assignCrewDesks, deskAssignments:function(){ return bodies.map(function(b){ return {id:b.id, desk:b.desk?b.desk._id+'/'+b.desk.t:null, work:!!b.work}; }); },
               setRoomKind:setRoomKind, setHallWidth:setHallWidth,
               orientSelection:orientSelection, mirrorSelection:mirrorSelection,
               selectionDetails:selectionDetails, duplicateSelection:duplicateSelection,
