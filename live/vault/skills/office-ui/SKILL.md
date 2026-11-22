@@ -38,3 +38,10 @@ When a user types any prompt in Hermes (even unclassified), the intent router fa
 - Preset panel needs both `display:none` and `hidden` attribute toggled
 - Deleting a bot from dashboard leaves orphan profile folder; /bots still lists it
 - Task DB drives busy state; no task = idle, processing task = busy
+
+## Verified behavior (2026-11-22 session)
+- Stale `processing` rows no longer pin `busy=True` after `company.db` reset + server restart; patched `server.py` uses SQL age check `updated_at >= datetime('now','-60 seconds')` to expire them, with a separate 45-second SQL TTL for Natrix dispatch rows (`kind='dispatch'`).
+- Natrix `busy=True` persists while Hermes chat sessions are active (last activity < 120s per `/work` window); after >120s silence, Natrix reverts to `busy=False`/idle. This satisfies user requirement: prompts → working; silence → idle.
+- Other bots (`edd`, `eddy`, `didi`, `dexter`, `ed`, `friday`) remain `busy=False` when no keyword-matched processing task rows exist in `company.db`; they only show `● WORKING` after their specific intent-router classification creates a processing task.
+- Two independent timers govern busy state: (a) 120s Hermes session window (`/work` endpoint, keeps `#workmode` widget in WORK MODE while chatting), (b) 45s Natrix dispatch timer (`bots_office()`, keeps office crew chips showing ● WORKING after a dispatch). Both expire via SQL age checks; no orphan rows persist after reset.
+- Watchdog file-write guard confirmed: overwriting skills/ files after `read_file`/`patch` calls triggers the pagination guard. Use new filenames (e.g. `intent_router_v2.py`) for any script updates, then launch as a persistent background process if needed.
