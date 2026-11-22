@@ -260,65 +260,61 @@ class-level rules, not a substitute for a live probe.
   idle) and the frame/odo counters must advance - that proves the animation
   cycles actually fire, not just that a pose exists.
 
-## Build mode (the missing verb: place / remove furniture)
-- UI: `office-picker.js` adds a `build` button in `.sn-head` and a `.sn-palette`
-  inside `.sn-tools` (NOT a new grid child — `#dockholder .sn-panel` has fixed
-  grid rows, so an extra element would break dock layout). Palette = place /
-  remove toggles + a scrollable strip of all 48 catalog types (real prop PNGs,
-  `BASE + '/' + def.png`) + `N props placed` + reset-layout.
-- Renderer API (`starnet-office.js`): `setBuildMode(on)`, `armTool(tool,type)`,
-  `buildState()`, `placeProp(type,tx,ty)`, `removePropAtTile(tx,ty)`,
-  `resetLayout()`, getter `catalog`. `opts.onBuildChange` / `opts.onLayoutChange`
-  keep the palette in sync; `onBuildChange` fires on every arm/toggle, so the
-  palette re-renders rather than tracking state itself.
-- Ghost preview: `drawBuildOverlay` paints the candidate footprint after the
-  y-sorted items (before nameplates) at alpha .30, fill+stroke `#34d399` when
-  `propValid` passes and `#f87171` when it fails, plus the prop art at alpha .6
-  bottom-centre anchored like `drawProp`. A rejected click sets `build.flash`
-  for a ~450 ms red pulse. While build is on, the drag/pan/app-open handlers
-  early-return; right-click disarms the prop (or exits build), Esc exits.
-- Overlap rule tightened in `propValid`: only FLAT props (rugs) may share a
-  footprint. Before, the check was `qd.blocks && !qd.flat`, so two plants (or a
-  plant on a desk) stacked legally — `candFlat||qd.flat -> skip` is the fix.
-- Persistence: ONE writer for all layout mutations. `starnetOffice.layout.v1`
-  stores `{sig, items:[{t,x,y,w,h}]}` where `sig` is captured from the SHIPPED
-  level.json props at load (`snapshotBase()`), so editing level.json invalidates
-  the override instead of replaying stale coords. Legacy
-  `starnetOffice.props.v1` index overrides are still READ as a migration path.
-  Drag moves must call `saveLayout()` too — writing the legacy key while a
-  layout.v1 exists is silently ignored on reload (drag appeared to work, then
-  reverted after refresh).
+## Station editor — BUILD MODE port (StarNet `frontend/app/build.js`)
+- Tool ids/labels/keys are the original's: `select` 0, `room` 1, `hall` 2,
+  `paint`→SURFACE 3, `reclaim`→DELETE 5, `prop` 6, `dupe`→COPY 8 (key 4 MOVE was
+  retired upstream). BELT / CONVEYOR LINES are factory workflow mechanics with
+  no office counterpart here — omitted, not faked. `armTool('place'|'remove')`
+  still works as aliases for `prop` / `reclaim`.
+- Palette lives in `.sn-tools` (a grid item with `min-width:auto`): it MUST
+  carry `min-width:0` and `.sn-strip` must be `min-width:0`, or the flex item
+  blows out to min-content (~2846px) and `.sn-panel`'s `overflow:hidden` hides
+  every button past the first three.
+- Undo history is worldmodel-shaped: one deep snapshot per mutation
+  (`{order,rooms,props}`), cap 120, redo stack cleared on a new edit. Push BEFORE
+  mutating; a refused/invalid drag pops its own no-op entry. Both stacks hold
+  `{label,doc}` — restoring a raw snapshot from one into the other's shape is a
+  crash (`d.order` of undefined).
+- Layout store `starnetOffice.layout.v1` now holds `{sig,props,rooms,order}`;
+  `sig` covers props AND rooms/order/surfaces/floorPaint so editing level.json
+  invalidates the override. Pre-room files (`items`) still load.
+- Ghost tints: green legal / red refused / amber = the footprint touches a seat
+  or work desk a bot is assigned to (`refsUnder`). Rooms also refuse <3×3,
+  corridors <2 tiles or shorter than 3, anything overlapping an existing room,
+  and anything covering a solid machine.
+- Keyboard: 0/1/2/3/5/6/8 tools, Esc (drag→hand→tool→selection→exit),
+  Ctrl/Cmd+Z, Ctrl+Shift+Z / Ctrl+Y, Del/Backspace deletes the selection, arrows
+  nudge ×1 (Shift ×5). Guard `ev.target` against INPUT/TEXTAREA so the picker's
+  search box keeps its keys.
+- SURFACE click: room rim tile → `wallStyle`/`wallMat`, interior →
+  `floorStyle`/`floorMat`; drag paints per-tile `room.floorPaint[...]`, which
+  `bake()` draws as a flat swatch + hairline cell edge.
 - Placement re-seats the crew: set `layoutDirty=true`, then `setAgents(agents)`
   rebuilds bodies WITHOUT carrying px/py (a carried position leaves a bot seated
   on a tile whose chair was just removed). `setAgents` consumes the flag, so
   status polls keep the usual carry-forward behaviour.
 - Verify: green ghost on a free tile vs red over an occupied one (numeric:
   crop the canvas region and compare avg RGB off/on — animated sprites make a
-  whole-frame diff useless); then place/reject/remove
-  (`plant` ok, same-tile stack rejected, solid crate over a desk rejected,
-  `crate off-floor rejected, rug under a desk allowed); reload and read
-    `level.props` to prove persistence.
+  whole-frame diff useless); place/reject/remove (`plant` ok, same-tile stack
+  rejected, solid crate over a desk rejected, crate off-floor rejected, rug
+  under a desk allowed); room + hallway drag, 3×3 rejection; LOUNGE deck oak→teal
+  via SURFACE; undo/redo round-trip; reload and read `level` to prove persistence
+  (props AND rooms survive).
 
-  ## Parity target: faithful BUILD MODE (still unported)
-  The place/remove palette above is a reduced stand-in. The original
-  (`frontend/app/build.js`) is a full-screen station editor; its tool table is
-  the parity contract: SELECT(0) · ROOM(1, click/drag to size) · HALLWAY(2) ·
-  SURFACE(3, room deck + material, plus per-tile `floorPaint`) · DELETE(5, incl.
-  drag-across) · PROPS(6) · BELT(7) · COPY(8) · CONVEYOR LINES(9) — with a build
-  grid overlay, green/red ghosts driven by the model's validators, an undo
-  stack, and a dimmed live sim. Key 4 is deliberately free (MOVE was retired:
-  select + drag moves instead).
-  - The MODEL side already supports surfaces: `level.rooms[]` carries
-    `rects / floorStyle / floorMat / wallStyle / tier / floorPaint`, and the
-    renderer consumes floorStyle+floorMat+wallStyle (`FLOOR_STYLES` /
-    `FLOOR_PITCH`) but IGNORES `floorPaint` — per-tile painting has no consumer
-    yet, so adding SURFACE means wiring paint -> re-bake, not new schema.
-  - EQUIPMENT/DESK semantics are NOT modelled: `props.json` carries only
+  ## Parity target: faithful BUILD MODE (ported 2026-11-22)
+  The tool table above is now the real one, taken from `frontend/app/build.js`:
+  SELECT(0) · ROOM(1, click/drag to size) · HALLWAY(2) · SURFACE(3, room deck +
+  material, plus per-tile `floorPaint`) · DELETE(5, incl. drag-across) · PROPS(6) ·
+  COPY(8), with a build grid overlay, green/red/amber ghosts driven by validators,
+  an undo stack and keyboard shortcuts. BELT(7) / CONVEYOR LINES(9) stay unported —
+  factory workflow, no office counterpart.
+  - The MODEL side supports surfaces: `level.rooms[]` carries
+    `rects / floorStyle / floorMat / wallStyle / tier / floorPaint`; the renderer
+    consumes all of them (`FLOOR_STYLES` / `FLOOR_PITCH`), including per-tile
+    `floorPaint` overrides drawn as flat swatches.
+  - EQUIPMENT/DESK semantics are still NOT modelled: `props.json` carries only
     `{w,h,blocks,flat,seat,sit,work,png}`. The original's catalog adds `cat`,
     `cl`, `pw`, `grants`, which drive toolset/capability gating, and agent-desk
     binding is DERIVED there rather than hand-listed in a json file. Porting
     "equipment with the desks" therefore means porting that field set plus the
     derivation, not merely more prop art.
-  - Fan out three extraction briefs against the original before implementing
-    (editor mechanics / worldmodel+bake / capability-desk semantics); expect
-    ~10k+ lines across those files.

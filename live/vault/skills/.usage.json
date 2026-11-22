@@ -86,14 +86,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-19T21:41:08.192538+00:00",
     "last_reused_patch_generation": 2,
-    "last_used_at": "2026-11-20T07:59:22.451375+00:00",
-    "last_viewed_at": "2026-11-20T07:59:22.292651+00:00",
+    "last_used_at": "2026-11-22T01:21:45.311973+00:00",
+    "last_viewed_at": "2026-11-22T01:21:45.237677+00:00",
     "patch_count": 2,
     "patch_generation": 2,
     "pinned": false,
     "state": "active",
-    "use_count": 6,
-    "view_count": 6
+    "use_count": 7,
+    "view_count": 7
   },
   "dashboard-ui-fixes": {
     "archived_at": null,
@@ -149,15 +149,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-21T23:11:23.378172+00:00",
-    "last_reused_patch_generation": 4,
-    "last_used_at": "2026-11-21T23:07:51.264394+00:00",
-    "last_viewed_at": "2026-11-21T23:07:51.173751+00:00",
+    "last_reused_patch_generation": 6,
+    "last_used_at": "2026-11-22T01:21:51.405674+00:00",
+    "last_viewed_at": "2026-11-22T01:21:51.337649+00:00",
     "patch_count": 6,
     "patch_generation": 6,
     "pinned": false,
     "state": "active",
-    "use_count": 5,
-    "view_count": 5
+    "use_count": 6,
+    "view_count": 6
   },
   "hermes-agent": {
     "archived_at": null,
@@ -166,14 +166,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T00:55:43.575693+00:00",
     "last_reused_patch_generation": 27,
-    "last_used_at": "2026-11-22T00:55:50.599093+00:00",
-    "last_viewed_at": "2026-11-22T00:55:50.532026+00:00",
+    "last_used_at": "2026-11-22T01:21:44.262782+00:00",
+    "last_viewed_at": "2026-11-22T01:21:44.188556+00:00",
     "patch_count": 27,
     "patch_generation": 27,
     "pinned": false,
     "state": "active",
-    "use_count": 73,
-    "view_count": 73
+    "use_count": 74,
+    "view_count": 74
   },
   "hermes-aux-fallback": {
     "archived_at": null,
@@ -230,14 +230,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T00:55:41.321789+00:00",
     "last_reused_patch_generation": 10,
-    "last_used_at": "2026-11-22T00:55:51.641854+00:00",
-    "last_viewed_at": "2026-11-22T00:55:51.572975+00:00",
+    "last_used_at": "2026-11-22T01:21:44.101026+00:00",
+    "last_viewed_at": "2026-11-22T01:21:44.021268+00:00",
     "patch_count": 10,
     "patch_generation": 10,
     "pinned": false,
     "state": "active",
-    "use_count": 5,
-    "view_count": 5
+    "use_count": 6,
+    "view_count": 6
   },
   "natrixforge": {
     "archived_at": null,
