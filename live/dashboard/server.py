@@ -318,6 +318,176 @@ def _crew_from_config():
     crew.sort(key=lambda b: b["name"] == "natrix")  # orchestrator last
     return crew
 
+# ---------------------------------------------------------------- office bots
+# A "Hermes bot" is anything that carries a SOUL.md: clips-company config entries
+# (dispatched by Natrix) AND Hermes profiles/<name>/SOUL.md. Either way it shows up
+# in the Agents Office with its own workstation — no code edit, no manual seat map.
+STARNET_OFFICE = Path("C:/Users/GideoNatrix/jarvis-network/starnet-office")
+_SOUL_ROLE_CACHE = {}
+
+def _soul_role(name, soul_path):
+    key = str(soul_path)
+    if key in _SOUL_ROLE_CACHE:
+        return _SOUL_ROLE_CACHE[key]
+    role = name.replace("-", " ").replace("_", " ").title()
+    try:
+        for line in soul_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if s.startswith("#"):
+                role = s.lstrip("#").strip()[:60] or role
+                break
+    except Exception:
+        pass
+    _SOUL_ROLE_CACHE[key] = role
+    return role
+
+def _soul_crew():
+    prof = HERMES_HOME / "profiles"
+    out = []
+    for p in sorted(prof.glob("*/SOUL.md")) if prof.exists() else []:
+        out.append({"name": p.parent.name, "role": _soul_role(p.parent.name, p),
+                    "emoji": "🤖", "capabilities": {}, "source": "soul"})
+    return out
+
+def _crew_all():
+    crew = _crew_from_config()
+    have = {b["name"] for b in crew}
+    for b in _soul_crew():
+        if b["name"] not in have:
+            crew.append(b)
+            have.add(b["name"])
+    return crew
+
+def _workstation_props():
+    lv = json.loads((STARNET_OFFICE / "level.json").read_text(encoding="utf-8"))
+    pc = json.loads((STARNET_OFFICE / "props.json").read_text(encoding="utf-8")).get("props", {})
+    ws = []
+    for p in lv.get("props", []):
+        d = pc.get(p.get("t")) or {}
+        if d.get("seat") and d.get("cat") == "workstation" and not d.get("sit"):
+            ws.append({"t": p["t"], "x": p["x"], "y": p["y"],
+                       "w": max(1, p.get("w", d.get("w", 1))),
+                       "h": max(1, p.get("h", d.get("h", 1)))})
+    return lv, ws
+
+def _desk_map():
+    try:
+        return json.loads((STARNET_OFFICE / "bot-desks.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+def _save_desks(d):
+    f = STARNET_OFFICE / "bot-desks.json"
+    tmp = f.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
+    tmp.replace(f)
+
+def _free_desk_spot(lv):
+    """A 2x1 patch inside a room rect, clear of every prop footprint."""
+    rooms = [r for r in lv.get("rooms", {}).values() if r.get("rects")]
+    occ = set()
+    for p in lv.get("props", []):
+        for dx in range(max(1, p.get("w", 1))):
+            for dy in range(max(1, p.get("h", 1))):
+                occ.add((p["x"] + dx, p["y"] + dy))
+    for r in sorted(rooms, key=lambda r: (r.get("id") or "")):
+        for rect in r["rects"]:
+            x1, y1, x2, y2 = rect["x1"], rect["y1"], rect["x2"], rect["y2"]
+            for y in range(int(y1), int(y2)):
+                for x in range(int(x1), int(x2) - 1):
+                    if (x, y) in occ or (x + 1, y) in occ:
+                        continue
+                    return (x, y)
+    return None
+
+def ensure_desks(bots):
+    """Idempotent: every bot gets a desk. Free workstations first; when the office
+    is full, append one more desk prop to level.json on a free 2x1 room patch."""
+    lv, ws = _workstation_props()
+    desks = _desk_map()
+    changed = False
+
+    def ref(w):
+        return f'{w["t"]}@{w["x"]},{w["y"]}'
+
+    taken = set()
+    for name, e in desks.items():
+        if name.startswith("_") or not isinstance(e, dict):
+            continue
+        r = e.get("seat") or e.get("work")
+        if r:
+            taken.add(r)
+    for b in bots:
+        name = b["name"]
+        e = desks.get(name)
+        if isinstance(e, dict) and (e.get("seat") or e.get("work")):
+            continue
+        free = [w for w in ws if ref(w) not in taken]
+        app = e.get("app") if isinstance(e, dict) else None
+        if free:
+            w = free[0]
+            desks[name] = {"seat": ref(w), "work": ref(w), "app": app}
+            taken.add(ref(w))
+            changed = True
+            continue
+        spot = _free_desk_spot(lv)
+        if not spot:
+            continue
+        nid = "p%d" % len(lv.get("props", []))
+        lv.setdefault("props", []).append({"_id": nid, "t": "desk", "x": spot[0], "y": spot[1], "room": None})
+        (STARNET_OFFICE / "level.json").write_text(json.dumps(lv, indent=1), encoding="utf-8")
+        ws.append({"t": "desk", "x": spot[0], "y": spot[1], "w": 2, "h": 1})
+        desks[name] = {"seat": f"desk@{spot[0]},{spot[1]}", "work": f"desk@{spot[0]},{spot[1]}", "app": app}
+        changed = True
+    if changed:
+        _save_desks(desks)
+    return desks
+
+# ------------------------------------------------------------- apps/abilities
+_APPS = [
+    {"id": "clips", "label": "Clips Studio", "icon": "🎬"},
+    {"id": "brain", "label": "Second Brain", "icon": "🧠"},
+    {"id": "ed", "label": "Natrix", "icon": "🤖"},
+    {"id": "analytics", "label": "Analytics", "icon": "📊"},
+    {"id": "bots", "label": "Office", "icon": "🏛"},
+    {"id": "barehands", "label": "Barehands Board", "icon": "🖐"},
+]
+_ABILITY_META = {
+    "blender:blender": ("Blender 3D", "🟠"), "meshy:meshy-3d": ("Meshy 3D", "🧊"),
+    "rea:crash-triage": ("REA · Crash", "🧨"), "rea:reverse-engineer-anything": ("REA · RE", "🔬"),
+    "agent-security-guard": ("Security Guard", "🛡"), "github": ("GitHub", "🐙"),
+    "youtube-content": ("YouTube", "▶️"), "obsidian": ("Obsidian", "🪨"),
+    "humanizer": ("Humanizer", "✍️"), "claude-design": ("Claude Design", "🎨"),
+    "manim-video": ("Manim", "🎞"), "ascii-video": ("ASCII Video", "📺"),
+    "p5js": ("p5.js", "🌸"), "spotify": ("Spotify", "🎧"),
+}
+
+def _ability_label(k):
+    return k.replace("-", " ").replace("_", " ").title()
+
+def bot_abilities(bot):
+    caps = bot.get("capabilities") or {}
+    out = []
+    for group, key in (("Skill", "skills"), ("Tool", "tools"), ("Plugin", "plugins"),
+                       ("Connector", "connectors"), ("Access", "access")):
+        for k in caps.get(key) or []:
+            if not isinstance(k, str):
+                continue
+            label, icon = _ABILITY_META.get(k, (_ability_label(k), "🧩"))
+            out.append({"id": key[:-1] + ":" + k, "label": label, "icon": icon, "group": group})
+    return out
+
+def abilities_registry():
+    desks = _desk_map()
+    bots = {}
+    for b in _crew_all():
+        name = b["name"]
+        bots[name] = {"role": b.get("role"), "emoji": b.get("emoji", "🤖"),
+                      "app": (desks.get(name) or {}).get("app"),
+                      "abilities": bot_abilities(b)}
+    return {"apps": _APPS, "bots": bots}
+
+
 
 def _task_brief(pay):
     if not isinstance(pay, dict):
@@ -349,7 +519,7 @@ def active_tasks_map():
     bots_office(). If the DB is unreachable every bot reads "unknown" so the
     renderer can degrade instead of inventing work."""
     try:
-        bots = _crew_from_config()
+        bots = _crew_all()
     except Exception:
         bots = [{"name": n} for n in
                 ("edd", "eddy", "didi", "dexter", "ed", "friday", "natrix")]
@@ -383,9 +553,11 @@ def active_tasks_map():
 
 def bots_office():
     """Real status of the clips-company bots (the 'office'). Roster synced live
-    from config.yaml; shows current work and last error per bot."""
+    from config.yaml AND Hermes profiles with a SOUL.md; shows current work and
+    last error per bot. Also the desk self-heal: any bot without a workstation
+    gets one (a free desk, or a new desk prop placed in a free room patch)."""
     try:
-        bots = _crew_from_config()
+        bots = _crew_all()
     except Exception:
         bots = [{"name": n, "role": r, "emoji": e, "capabilities": {}} for n, r, e in [
             ("edd", "Researcher", "🔭"), ("eddy", "Editor", "✂️"), ("didi", "Poster + Viral Titles", "📣"),
@@ -432,7 +604,12 @@ def bots_office():
             jobs = [{"id": j.get("id"), "status": j.get("status"), "video": j.get("video_id")} for j in json.load(r)]
     except Exception:
         pass
-    return {"bots": bots, "engine_jobs": jobs, "reports": reports}
+    desks = ensure_desks(bots)
+    for b in bots:
+        b["abilities"] = bot_abilities(b)
+        b["app"] = (desks.get(b["name"]) or {}).get("app")
+    return {"bots": bots, "engine_jobs": jobs, "reports": reports,
+            "desks": {k: v for k, v in desks.items() if not k.startswith("_")}}
 
 
 def bot_tasks(bot, status="done", limit=25):
@@ -1722,6 +1899,21 @@ class H(BaseHTTPRequestHandler):
             self._send(200, json.dumps(voice_state()), "application/json")
         elif self.path.startswith("/bots"):
             self._send(200, json.dumps(bots_office()), "application/json")
+        elif self.path.split("?")[0] == "/office/apps":
+            self._send(200, json.dumps(abilities_registry()), "application/json")
+        elif self.path.split("?")[0] == "/office/desks":
+            lv, ws = _workstation_props()
+            desks = _desk_map()
+            taken = set()
+            for k, v in desks.items():
+                if k.startswith("_") or not isinstance(v, dict):
+                    continue
+                r = v.get("seat") or v.get("work")
+                if r:
+                    taken.add(r)
+            free = [f'{w["t"]}@{w["x"]},{w["y"]}' for w in ws if f'{w["t"]}@{w["x"]},{w["y"]}' not in taken]
+            self._send(200, json.dumps({"desks": {k: v for k, v in desks.items() if not k.startswith("_")},
+                                        "free_workstations": free}), "application/json")
         elif self.path.startswith("/analytics"):
             self._send(200, json.dumps(analytics()), "application/json")
         elif self.path.startswith("/workflows"):
