@@ -7,6 +7,14 @@ description: Build-mode UI parity with StarNet office.
 
 Version note: This skill targets StarNet 0.15.0 conventions; the downloaded source zip is 0.15.4 with additional features/fixes documented below.
 
+## Editing starnet-office.js safely
+- **Always `node --check starnet-office/starnet-office.js` (and office-picker.js) before claiming an edit works** — a syntax error surfaces in the UI only as `FAILED: starnet-office.js not loaded` in `.sn-status`.
+- **TOOLS array comma placement**: each entry is two lines — verb line ending `,`, hint line ending `cursor:'x'},` (comma AFTER the brace). Writing `cursor:'x',}` (comma before brace) removes the array separator → `Unexpected token '{'`. Preserve the closing `];` when replacing entries by index.
+- **`else if(build.tool===...)` chain**: the previous block's closing `}` doubles as the separator, so the FIRST new block starts with bare `else if(...)`; subsequent ones use `} else if(...)`.
+- **Bump the cache-buster** in app.html (`starnet-office/*.js?v=YYYYMMMDa`) after any edit, or browsers keep serving the stale broken file.
+- **Verify visually** at `http://127.0.0.1:8768/app.html?dock=bots` (the `?dock=office` mode is a different :4890 iframe path). Check `.sn-status` = `READY — N characters`.
+- **Real station presets** (SOFTWARE STUDIO etc.) are room+hollow+line compositions in `frontend/app/stationtemplates.js`; the office renderer's `PRESETS` only stamp prop rows, so don't invent kit item lists.
+
 ## Dock mode toggles
 - Three top-level sections: **characters**, **build**, **presets**, **flow** (toggle from dock header)
 - `setMode(m)` / `applyMode()` / `renderPresets()` exposed via `window.StarnetOffice`
