@@ -1,5 +1,5 @@
 model:
-  default: meituan/longcat-2.5:free
+  default: qwen/qwen4-max:free
   api_mode: chat_completions
   aliases:
     local-qwen:
