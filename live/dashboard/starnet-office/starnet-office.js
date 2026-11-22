@@ -1652,7 +1652,7 @@
       for(var i=0;i<viable.length;i++){pick-=viable[i].weight;if(pick<=0)return viable[i].p;}
       return viable[viable.length-1].p;
     }
-    function releaseLeisure(b){b.activityProp=null;b.goalProp=null;b.activityKind=null;b.activityLabel="";b.activityUntil=0;}
+    function releaseLeisure(b){b.activityProp=null;b.goalProp=null;b.activityKind=null;b.activityLabel="";b.activityUntil=0;b.curiosityVisit=false;}
     function arriveAtLeisure(b,now){var p=b.goalProp;if(!p){b.state="idle";b.idleUntil=now+1200;return;}var d=propsById[p.t]||{},u=d.use||{},memoryKey=p._id||p.t+'@'+p.x+','+p.y;b.goalProp=null;b.activityProp=p;b.activityKind=u.kind;b.curiosityVisit=!b.visitedProps[memoryKey]&&b.personality.curiosity>0.42;if(b.curiosityVisit){b.visitedProps[memoryKey]=now;b.curiosityCount++;}b.activityLabel=b.curiosityVisit?'DISCOVER':(ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase());b.path=null;b.spd=0;if(u.sit){applyPerch(b,seatSpot(p),p,now);b.working=false;b.activityUntil=b.sitUntil;}else{b.state="idle";b.dir=faceToward(b,p);b.dir8=b.dir;b.faceA=DIR4_A[b.dir]!=null?DIR4_A[b.dir]:b.faceA;b._rA=b.faceA;b.working=false;b.sitting=false;b.seated=false;b.seatLift=0;b.activityUntil=now+7000+rng()*9000;b.idleUntil=b.activityUntil;}}
     function beginLeisure(b,p,now){var d=propsById[p.t]||{},u=d.use||{},a=activityApproach(p);if(!a||propClaimed(p,b))return false;var path=bfs(b.tx,b.ty,a.tx,a.ty);if(!path)return false;b.goalProp=p;b.activityKind=u.kind;b.activityLabel=ACTIVITY_LABELS[u.kind]||String(u.kind).toUpperCase();b.path=path;b.state=path.length?"walk":"idle";b.goalDesk=null;b.idleUntil=now;if(!path.length)arriveAtLeisure(b,now);return true;}
     /* ---------- social awareness: rare, bounded face-to-face beats ---------- */
@@ -1688,8 +1688,9 @@
         if((socialPairCooldown[key]||0)>now)continue;
         pairs.push({a:a,b:b,key:key});
       }
-      if(!pairs.length||rng()>0.24)return;
-      var pair=pairs[Math.floor(rng()*pairs.length)];
+      if(!pairs.length)return;
+      var pair=pairs[Math.floor(rng()*pairs.length)],socialChance=0.06+((pair.a.personality.sociability+pair.b.personality.sociability)/2)*0.42;
+      if(rng()>socialChance)return;
       socialBeat={a:pair.a.id,b:pair.b.id,until:now+4200+rng()*2600};
       socialPairCooldown[pair.key]=now+75000+rng()*45000;
       pair.a.socialPartner=pair.b.id;pair.b.socialPartner=pair.a.id;
@@ -1708,10 +1709,10 @@
     function pickTarget(b){
       // prefer own room, sometimes roam the whole station
       var keys=Object.keys(geo.walk);
-      var here=geo.floor[b.tx+','+b.ty];
+      var here=geo.floor[b.tx+','+b.ty],roamAll=rng()<(0.12+b.personality.wanderlust*0.48);
       var cand=keys.filter(function(k){
         var rm=geo.floor[k];
-        return here && rm && (rng()<0.8 ? rm.id===here.id : true);
+        return here && rm && (roamAll || rm.id===here.id);
       });
       if(!cand.length) cand=keys;
       var k=cand[Math.floor(rng()*cand.length)].split(',');
@@ -2180,11 +2181,11 @@
       bodies=agents.map(function(a,i){
         var old=bodies.filter(function(b){return b.id===a.id;})[0];
         var nb=makeBody(a,i); nb._item={kind:'body',b:nb};
+        if(old){nb.personality=old.personality||nb.personality;nb.visitedProps=old.visitedProps||{};nb.curiosityCount=old.curiosityCount||0;}
         if(old && !dirty){
           /* Rebuilds happen every status poll: carry the OLD body's reality
            * forward so nobody teleports back to spawn and re-walks. */
           nb.px=old.px; nb.py=old.py; nb.tx=old.tx; nb.ty=old.ty;
-          nb.personality=old.personality||nb.personality;nb.visitedProps=old.visitedProps||{};nb.curiosityCount=old.curiosityCount||0;
           nb.dir=old.dir; nb.dir8=old.dir8; nb.faceA=old.faceA; nb._rA=old._rA;
           if(nb.mustWork && !old.mustWork){
             /* A newly assigned Hermes task interrupts leisure and routes from the CURRENT tile. */
@@ -2237,7 +2238,7 @@
     }
     function debug(){
       return bodies.map(function(b){
-        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,socialPartner:b.socialPartner||null,personality:b.personality.archetype,traits:{curiosity:+b.personality.curiosity.toFixed(2),sociability:+b.personality.sociability.toFixed(2),focus:+b.personality.focus.toFixed(2),wanderlust:+b.personality.wanderlust.toFixed(2)},curiosityCount:b.curiosityCount,mustWork:!!b.mustWork,
+        return {id:b.id,char:b.charId,state:b.state,pose:b._pose,frame:b._renderFrame,activity:b.activityKind||null,activityLabel:b.activityLabel||null,activityProp:b.activityProp?b.activityProp.t:null,goalProp:b.goalProp?b.goalProp.t:null,curiosityVisit:!!b.curiosityVisit,socialPartner:b.socialPartner||null,personality:b.personality.archetype,traits:{curiosity:+b.personality.curiosity.toFixed(2),sociability:+b.personality.sociability.toFixed(2),focus:+b.personality.focus.toFixed(2),wanderlust:+b.personality.wanderlust.toFixed(2)},curiosityCount:b.curiosityCount,mustWork:!!b.mustWork,
                 dir:b.dir,dir8:b.dir8,px:+b.px.toFixed(1),py:+b.py.toFixed(1),odo:+b.odo.toFixed(1),loaded:!!loadedSets[b.charId]};
       });
     }
