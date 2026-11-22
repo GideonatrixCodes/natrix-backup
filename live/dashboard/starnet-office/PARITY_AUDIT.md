@@ -18,11 +18,11 @@ Updated: 2026-11-23
 | Sprite animation | Present | Renderer resolves directional pose tracks and frame timing; supports walking and sitting/typing tracks where available. |
 | Room/floor rendering | Present | Rooms, floor materials, standing walls, props, workstation/chair rendering and lighting bake are implemented. |
 | Navigation | Partial | Renderer has walkable-tile map and BFS pathfinding, plus basic movement/facing. It is much simpler than StarNet's full traffic/avoidance/navigation layer. |
-| Idle behaviour | Partial | Current `updateBody` cycles idle, desk visits, sitting and random walking. It is not the full StarNet sentience/needs/curiosity planner. |
+| Idle behaviour | Partial | `updateBody` now includes deterministic personality, object discovery, needs/mood-aware leisure/rest selection and bounded social beats; full StarNet planning and advanced behaviours remain unported. |
 | Work state | Partial | Busy/pending states are polled and can send agents to their assigned workstation. Detailed task-aware behaviour, approvals and rich activity states are not ported into this renderer. |
 | Furniture/build editor | Substantial port | Select, room, hallway, surface, delete, props, copy, selection, transforms, undo/redo, persistence and presets are implemented. Verify every currently exposed tool before claiming full parity. |
 | Workflow preview | Partial | Current flow mode is explicitly a dry-run crate/route visualization. It does not itself execute Hermes jobs. |
-| Social/ambient life | Partial | Task-preemptible leisure and rare two-agent face-to-face conversation beats are implemented. Full needs, curiosity, personality, groups, mimic/chase and companion affinity remain unported. |
+| Social/ambient life | Partial | Personality, curiosity, six local needs/mood, task-preemptible leisure and rare two-agent face-to-face beats are implemented. Groups, mimic/chase and companion affinity remain unported. |
 | Camera/arrival/cinematic states | Partial / not verified | Basic pan/zoom/fit exist. StarNet's follow-lock, idle director, awakening/arrival and camera choreography are not established as ported. |
 
 ## Runtime checks performed 2026-11-23
@@ -34,7 +34,7 @@ Updated: 2026-11-23
 ## Main parity gap
 StarNet's original `world.js` is a 13,034-line live-world simulation. The current renderer is a 2,600-line standalone reimplementation with a deliberately small body state machine (`makeBody`, `pickTarget`, `startWalk`, `updateBody`). It has the visual and basic movement foundation, but not the full agent-life system.
 
-The purposeful-object, personality/curiosity and basic social slices are now implemented and browser-tested. Remaining major gaps are a real needs/mood system, richer social groups and companions, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
+The purposeful-object, personality/curiosity, needs/mood and basic social slices are now implemented and browser-tested. Remaining major gaps are richer social groups and companions, mimic/chase, and advanced traffic/cinematic systems. Keep these systems isolated so original character art can be replaced without rewriting the simulation.
 
 ## Change log
 - 2026-11-23: Initial source/target audit. No application source files changed.
@@ -62,7 +62,7 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - `node --check starnet-office.js` passed after the changes; local dashboard and Office asset routes returned HTTP 200.
 
 ## Current limits
-- Personality is currently a deterministic local trait profile, not a needs/mood system or a learned long-term psychology model.
+- Personality and needs are deterministic local simulation state, not a learned long-term psychology model. Needs are in-memory only and are intentionally not written to Hermes or browser storage.
 - Arcade, TV, coffee, bookshelf and lounge visits currently use a facing/idle pause with a label; dedicated interaction animations, prop-specific effects and sound remain future work.
 - Social awareness is intentionally conservative: one nearby idle pair at a time, short face-to-face holds, long per-pair cooldowns, sociability-weighted chance, and immediate cancellation when either agent becomes busy. It does not yet include three-agent huddles, dialogue, companion affinity, greetings or movement-based encounters.
 - Bed/sleep, pool, poker, gym and other specialised prop behaviours are intentionally not enabled yet.
@@ -114,3 +114,23 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Forced two nearby agents to high sociability: a social encounter started; marking one busy immediately cancelled it.
 - Final live dashboard smoke test: `app.html?dock=bots` returned GideoNatrix Office, mounted the Office scene canvas and renderer, showed 101 characters / 7 crew, with zero JavaScript errors and zero failed network requests.
 - `node --check starnet-office.js` and `node --check office-picker.js` passed.
+
+
+## Needs and mood — implemented 2026-11-23
+- Added six local per-agent values on a 0–100 scale: energy, social, entertainment, comfort, stress and satisfaction. Higher is better for all except stress.
+- Initial values are deterministic per agent ID. The system runs locally in the Office renderer and is not written to Hermes, backend tasks, roster records, or browser storage.
+- Energy and comfort recover while resting; social recovers during a social beat; entertainment and satisfaction recover during leisure; stress rises during work and eases during leisure/social time or quiet idle periods.
+- Low energy/comfort/entertainment reduces desk-first idle behaviour and increases selection pressure for reachable rest/leisure props. High stress also increases the desire for a break. Low social need increases the chance of a nearby social encounter.
+- Mood is derived as steady, content, tired, lonely, bored or strained. A small status dot is shown beside each agent nameplate; the debug surface exposes all six values and mood.
+- Real Hermes busy/pending tasks remain higher priority: they interrupt leisure and route the agent to its assigned workstation. Needs continue to evolve without changing task state.
+- Need state survives roster polling and layout rebuilds in the current Office session; a page reload starts a fresh deterministic baseline. No persistence backend was added.
+- Backup before changes: starnet-office.js.bak-20261123-before-needs-moods.
+
+## Needs/mood QA — 2026-11-23
+- Headless Brave test loaded seven agents with no page error; node --check starnet-office.js passed.
+- Forced low energy, social, entertainment and comfort plus high stress; the agent selected a reachable stool as its next target rather than returning directly to its desk.
+- Forced a rest/leisure/social state and advanced simulation time; energy, social, entertainment, comfort and satisfaction increased while stress decreased.
+- Simulated roster refresh and verified the six need values were preserved.
+- Marked the agent busy; mustWork became true and the leisure/rest target was cleared, confirming Hermes task pre-emption.
+- QA used a temporary isolated browser page and test-only agents; no Hermes roster, task database, saved layout or live agent record was modified.
+- Temporary QA page was removed after testing.

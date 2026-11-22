@@ -1604,8 +1604,6 @@
       n.comfort=clampNeed(n.comfort+(sitting?1.15:-0.04)*s);
       n.stress=clampNeed(n.stress+(working?0.34:leisure?-0.52:social?-0.35:-0.12)*s);
       n.satisfaction=clampNeed(n.satisfaction+(leisure?0.22:social?0.12:working?0.025:0)*s);
-      if(b._wasLeisure && !leisure){n.satisfaction=clampNeed(n.satisfaction+5);n.stress=clampNeed(n.stress-3);}
-      b._wasLeisure=leisure;
       n.mood=n.stress>72?'strained':n.satisfaction>78&&n.stress<35?'content':n.energy<25?'tired':n.social<22?'lonely':n.entertainment<22?'bored':'steady';
     }
     function clampNeed(v){return Math.max(0,Math.min(100,v));}
@@ -2209,7 +2207,7 @@
       bodies=agents.map(function(a,i){
         var old=bodies.filter(function(b){return b.id===a.id;})[0];
         var nb=makeBody(a,i); nb._item={kind:'body',b:nb};
-        if(old){nb.personality=old.personality||nb.personality;nb.needs=old.needs||nb.needs;nb._wasLeisure=!!old._wasLeisure;nb.visitedProps=old.visitedProps||{};nb.curiosityCount=old.curiosityCount||0;}
+        if(old){nb.personality=old.personality||nb.personality;nb.needs=old.needs||nb.needs;nb.visitedProps=old.visitedProps||{};nb.curiosityCount=old.curiosityCount||0;}
         if(old && !dirty){
           /* Rebuilds happen every status poll: carry the OLD body's reality
            * forward so nobody teleports back to spawn and re-walks. */
