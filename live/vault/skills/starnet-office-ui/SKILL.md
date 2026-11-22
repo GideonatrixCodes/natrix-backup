@@ -29,9 +29,9 @@ Skill covers build-mode UI parity with StarNet office.
 
 ## Preset layout kits
 - Four kits defined in `PRESETS` (starnet-office.js:1215–1219): OFFICE ROW, LOUNGE KIT, LAB KIT, STORAGE KIT
+- **Five GideoNatrix parity kits** (added 2026-11-22): SOFTWARE STUDIO, RESEARCH STATION, CREATIVE STUDIO, OPERATIONS STATION, COZY WORKSHOP — these map to the original StarNet station preset names shown in the dashboard UI (see `office-picker.js` preset card names and `app.html` status bar). The original six kits also present (desk, desk pair, console row, workshop, studio, flow line)
 - `renderPresets()` in office-picker.js reads `S.office.presets` and displays cards with USE buttons
 - USE arms the kit; click deck to stamp via `S.office.setPresetStamp(name)`
-- Original six kits also present (desk, desk pair, console row, workshop, studio, flow line)
 
 ## Walk-cycle scheduler
 - **Pitfall** — per-card `setInterval(function(){img.src=...}, 180)` on 101 cards = ~555 timer callbacks/sec + 101 image reflows, choking the UI
