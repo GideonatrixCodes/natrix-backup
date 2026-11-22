@@ -1310,6 +1310,13 @@
       var seat=parse(e.seat), work=parse(e.work);
       /* the desk IS the seat (StarNet binds prop.agentId on the workstation and
        * derives the chair); a stale/missing chair ref must not drop the binding */
+      if(!seat && !work){
+        var bound=null;
+        (level.props||[]).forEach(function(p){
+          if(p.agentId===id){ var d=propsById[p.t]; if(d&&d.seat) bound=p; }
+        });
+        if(bound) return {seat:bound, work:(propsById[bound.t].cat==='workstation')?bound:null, app:e&&e.app};
+      }
       if(!seat && !work) return null;
       return {seat:seat||work, work:work, app:e.app||null};
     }
