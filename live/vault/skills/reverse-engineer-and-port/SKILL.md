@@ -124,6 +124,26 @@ server before the team accepts any claim of done.
    screenshot or file read for each claim.
 
 ## Common pitfalls
+- Verify a persisted-data edit by reading the file back IN THE SAME PROCESS,
+  immediately after the write, and again after a few seconds - never from the
+  writer's own print. Mirrored/junctioned project dirs on this host can show a
+  stale copy moments after a successful write, and a "wrote N" line plus a
+  later read of the OLD value otherwise reads as a failed edit (or as a broken
+  script) instead of a sync race.
+- Before probing what a page SHOWS from an edited source file, clear its
+  persisted client-side override (e.g. `localStorage['starnetOffice.layout.v1']`)
+  and reload - a saved override silently replays stale coordinates/props over
+  the file you just changed, so the probe reports your edit as not working.
+- An asset file present in the source tree is not proof the live renderer uses it:
+  copied from the source can be byte-identical and still be DEAD art: grep the
+  source for who actually loads that path (an image-name table, a draw-dispatch
+  function) before assuming the file you found is what users see. Legacy
+  `furniture/*.png` sets routinely survive next to the live texture pack
+  (`industrial/workstation*.png`) that the renderer really draws, and shipping
+  the retired copy passes every visual smoke test while reading as "not the
+  original" to the user. Same discipline for MECHANICS: find the function that
+  DERIVES the behaviour (seat anchor, facing, draw order) instead of the data
+  file that merely stores a lookalike field.
 - Tightening a placement/validation rule can invalidate state that ALREADY
   exists, and a rule that refuses everything is indistinguishable from a broken
   rule. Roll a new rule out in three steps: (a) PROBE THE SHIPPED DATASET -

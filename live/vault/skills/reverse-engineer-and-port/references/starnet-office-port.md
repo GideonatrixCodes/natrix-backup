@@ -222,11 +222,12 @@ class-level rules, not a substitute for a live probe.
   renderer anchors a prop's art at `(x + w/2, y + h)` and treats
   `blocks && !flat` as occupied tiles; `flat` (rugs) render under bodies and do
   not block. `w`/`h` in the level must equal the catalog def's.
-- Seat anchoring (implemented): only real seats carry `seat: true` - `chair`,
-  `stool`, `bench`. Desks/consoles (`desk`, `desk2`, `pixelrig`, `console`,
-  `consoleL`) are WORK TARGETS (`work: true`) and must NEVER be seats: the
-  renderer used to treat them as seats and parked the bot at `y+h+0.35` -
-  4.2px south of the desk, in `sit` state, with nothing under it.
+- Seat anchoring: `chair`/`stool`/`bench` are authored leisure seats with
+  `sit:{dx,dy,face}` in `props.json`; `py=(d.y+d.h+dy)*TILE+geo.oy`, SIGN from the
+  prop's BOTTOM edge (negative = up into the art: chair -0.30, stool -0.33,
+  bench -0.90, read off the sprite). Workstations (`desk`, `desk2`, `pixelrig`,
+  `console`, `consoleL`, `bench` as `cat:"workstation"`) are a DIFFERENT case:
+  the desk IS the seat and its chair is DERIVED, so they carry NO `sit` offset.
 - Each seat carries `sit: {dx, dy, face}` in `props.json`, consumed by
   `seatSpot(d)` in starnet-office.js. `dx`/`dy` are TILE units relative to the
   prop's own box; `py = (d.y + d.h + dy) * TILE + geo.oy`. SIGN: `dy` is
@@ -234,9 +235,31 @@ class-level rules, not a substitute for a live probe.
   art, in mid-air), negative = UP into the art. Seat surfaces sit ABOVE the
   bottom edge, so dy is NEGATIVE: chair -0.30, stool -0.33, bench -0.90, read
   off the art (seat at 30/33/90% of sprite height from the bottom).
-- Every workstation a bot can be stationed at needs a matching chair south of
-  it; a desk with no chair guarantees a floating bot. Add the chair to
-  `level.props[]`, then re-run the placement constraint pass.
+- Every workstation gets its chair DERIVED (never hand-placed), and the chair is
+  drawn ONLY for an assigned desk:
+  1. `deriveSeatAnchor(desk)` = StarNet `PropAnchor.deriveAnchor` ported: side order
+     south,north,east,west turned by `r` (`turnSide` CW map), each side's tiles
+     ordered centre-out (ties toward the higher index), first WALKABLE tile wins;
+     face = `facingToward(tile, prop)`. For a 2-wide desk that is the RIGHT-hand
+     south tile; for a 3-wide console the middle south tile.
+  2. Feet = `seatFoot`: `x=(cx+0.5)*TILE` with `cx` nudged toward
+     `prop.x+w/2-0.5` only when within half a tile, `y=ty*TILE+TILE-1` (bottom
+     edge line of the approach tile). `gotoSeat` paths to that SAME anchor tile,
+     so the body perches on the chair rather than beside it.
+  3. Chair art is drawn as a y-sorted item at `(ca.ty+1)*TILE` per body whose
+     desk is a workstation; unassigned desks show no chair (faithful).
+  Hand-placing a `chair` prop on a derived anchor makes it BLOCK that tile, so
+  the anchor falls through to a flank and the bot sits in the wrong place, and
+  the legacy chair sprite then doubles with the derived one. Delete the
+  stand-in chairs after switching to derived seating (`level.json.bak-*`
+  before editing), then re-run the placement constraint pass.
+- Do NOT gate sitting on a skin shipping `sit`/`type` frames. The original
+  picks `pick(set,['sit','rot'],dir)`, so a rotations-only sheet (the
+  `industrial_*` sets ship only `rot_*.png`) still sits, drawn on its stand pose.
+  Blocking that leaves those bots standing forever and the desk's work/type
+  animation never runs - it reads to the user as "animations don't play".
+- `deskFor` must fall back to the `work` ref when `seat` no longer resolves
+  (a removed chair prop must not silently demote a bot to positional seating).
 - Draw order is intentional: prop render items sort on `(p.y+p.h)*TILE` (the
   prop's bottom edge) and bodies on `b.py` (the feet). A seated body's feet sit
   ABOVE that edge, so the furniture paints OVER the bot's lower body. That is
@@ -259,6 +282,25 @@ class-level rules, not a substitute for a live probe.
   states (`sit`/`walk`/`idle`), poses (`type.*` working, `walk.*`, `rot.*`
   idle) and the frame/odo counters must advance - that proves the animation
   cycles actually fire, not just that a pose exists.
+
+## Workstation art = the LIVE remaster textures
+- The desks/consoles you see in StarNet are NOT `assets/furniture/*.png`. Those
+  legacy sprites are still shipped (and are byte-identical to the port's
+  `furniture/desk.png`), but nothing loads them; the live renderer draws the
+  remaster texture set. Copy these from the source tree:
+  `industrial/workstation.png`, `industrial/workstation-compact.png`,
+  `industrial/remaster/workstation-{e,n}.png`,
+  `industrial/remaster/workstation-compact-n.png`,
+  `industrial/chair-{s,e,n}.png`.
+- Fit exactly like `IndustrialTextures.workstationFit()`: `compact =
+  Math.max(w,h) < 30` (at TILE=12 every 2x1 desk is compact); name picks
+  `remaster/workstation-e` / `remaster/workstation[-compact]-n` /
+  `workstation[-compact]`; cabinet fraction `.75` for facing `e`, `.92` for
+  north non-compact, else 1; `scale = min((w+2)/(fw*cf), (h+11.5)/fh)`; drawn at
+  `x+(w-dw)/2, y+h-dh` (bottom-aligned, monitor overhang above the footprint).
+  Chair: `scale = min(w/im.width, (h+4)/im.height)`, centred, bottom-aligned.
+- Facing from rotation: `['s','w','n','e'][(p.r||0)&3]` (matches world.js
+  `drawSeatChair`'s `{south:0,west:1,north:2,east:3}`).
 
 ## Station editor — BUILD MODE port (StarNet `frontend/app/build.js`)
 - Tool ids/labels/keys are the original's: `select` 0, `room` 1, `hall` 2,
