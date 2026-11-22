@@ -7699,13 +7699,11 @@
     "session_key": "agent:main:local:dm:local-5e422c148ed2e729b84437d80287a8770157db328bb784c69d2a3cf2b3c29375",
     "session_id": "local-5e422c148ed2e729b84437d80287a8770157db328bb784c69d2a3cf2b3c29375",
     "created_at": "2026-11-21T14:53:35.808290",
-    "updated_at": "2026-11-22T06:26:32.053891",
+    "updated_at": "2026-11-22T06:36:48.246099",
     "display_name": null,
     "platform": "local",
     "chat_type": "dm",
-    "metadata": {
-      "terminal_cwd": "C:\\Users\\GideoNatrix\\jarvis-network\\studio\\assets"
-    },
+    "metadata": {},
     "input_tokens": 0,
     "output_tokens": 0,
     "cache_read_tokens": 0,
@@ -7721,8 +7719,8 @@
     "yolo": false,
     "yolo_toggle": null,
     "last_resume_marked_at": null,
-    "active_turn_token": "701a4360a91645a3a3284ac94430021d",
-    "active_turn_started_at": "2026-11-22T04:26:32.053844+00:00",
+    "active_turn_token": "40d3695ac6b24cf1bde188207ed2f5eb",
+    "active_turn_started_at": "2026-11-22T04:36:48.246038+00:00",
     "is_fresh_reset": false,
     "was_auto_reset": false,
     "auto_reset_reason": null,
@@ -7925,7 +7923,7 @@
     "platform": "local",
     "chat_type": "dm",
     "metadata": {
-      "terminal_cwd": "C:\\Users\\GideoNatrix\\AppData\\Local\\hermes\\cache\\scratch"
+      "terminal_cwd": "C:\\Users\\GideoNatrix\\jarvis-network\\starnet-office"
     },
     "input_tokens": 0,
     "output_tokens": 0,
