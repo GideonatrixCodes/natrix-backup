@@ -1,0 +1,21 @@
+<!doctype html><html><body><canvas id="c" width="1120" height="620"></canvas><pre id="out">WAIT</pre><script src="starnet-office.js"></script><script>
+(async()=>{
+ const agents=[{id:'natrix',name:'Natrix'},{id:'ed',name:'Ed'},{id:'edd',name:'Edd'},{id:'eddy',name:'Eddy'},{id:'didi',name:'Didi'},{id:'dexter',name:'Dexter'},{id:'friday',name:'Friday'}];
+ const o=await initOffice(document.getElementById('c'),{base:'.',agents,seed:20261123});
+ const b=o.bodies[0], start={...b.needs};
+ b.needs.energy=20;b.needs.social=20;b.needs.entertainment=20;b.needs.comfort=20;b.needs.stress=70;b.needs.satisfaction=30;
+ b.state='sit';b.sitting=true;b.working=false;b.activityProp={t:'qa'};b.activityUntil=Number.MAX_SAFE_INTEGER;b.socialPartner='ed';
+ for(let i=0;i<8;i++)o.step(250);
+ const recovered={...b.needs};
+ const snapshot={...b.needs};
+ o.setAgents(agents);
+ const after=o.debug()[0].needs;
+ const stable=JSON.stringify(snapshot)===JSON.stringify(o.bodies[0].needs);
+ const beforeBusy=o.bodies[0].needs.energy;
+ const busy=agents.map((a,i)=>({...a,busy:i===0}));
+ o.setAgents(busy);
+ const busyDebug=o.debug()[0];
+ document.getElementById('out').textContent=JSON.stringify({ready:true,agents:o.debug().length,initial:start,recovered,afterRosterRefresh:after,needsPreserved:stable,busyMustWork:busyDebug.mustWork,needsAfterBusy:busyDebug.needs,monotonic:{energy:recovered.energy>20,social:recovered.social>20,entertainment:recovered.entertainment>20,comfort:recovered.comfort>20,stress:recovered.stress<70,satisfaction:recovered.satisfaction>30}},null,2);
+ o.destroy();
+})().catch(e=>{document.getElementById('out').textContent='ERROR '+e.stack});
+</script></body></html>

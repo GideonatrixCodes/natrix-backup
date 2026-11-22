@@ -1599,11 +1599,11 @@
       var n=b.needs;if(!n)return;
       var s=Math.min(0.25,Math.max(0,dt||0)/1000),busy=!!(b._agentBusy||b.mustWork),sitting=b.state==='sit',working=!!(b.working||busy),leisure=!!(b.activityProp),social=!!b.socialPartner;
       n.energy=clampNeed(n.energy-(working?0.42:sitting? -0.78:b.state==='walk'?0.20:0.035)*s);
-      n.social=clampNeed(n.social+(social?-1.9:busy?0.10:0.10)*s);
-      n.entertainment=clampNeed(n.entertainment+(leisure?-1.65:busy?0.16:0.12)*s);
-      n.comfort=clampNeed(n.comfort+(sitting?-1.15:b.state==='walk'?0.13:0.04)*s);
+      n.social=clampNeed(n.social+(social?1.9:-0.10)*s);
+      n.entertainment=clampNeed(n.entertainment+(leisure?1.65:-0.12)*s);
+      n.comfort=clampNeed(n.comfort+(sitting?1.15:-0.04)*s);
       n.stress=clampNeed(n.stress+(working?0.34:leisure?-0.52:social?-0.35:-0.12)*s);
-      n.satisfaction=clampNeed(n.satisfaction+(leisure?-0.22:social?-0.12:working?0.025:0)*s);
+      n.satisfaction=clampNeed(n.satisfaction+(leisure?0.22:social?0.12:working?0.025:0)*s);
       if(b._wasLeisure && !leisure){n.satisfaction=clampNeed(n.satisfaction+5);n.stress=clampNeed(n.stress-3);}
       b._wasLeisure=leisure;
       n.mood=n.stress>72?'strained':n.satisfaction>78&&n.stress<35?'content':n.energy<25?'tired':n.social<22?'lonely':n.entertainment<22?'bored':'steady';
@@ -1759,7 +1759,7 @@
           var needUrgent=b.needs.energy<30||b.needs.comfort<28||b.needs.entertainment<24;
           if(b.desk&&!needUrgent&&rng()<(0.5+ b.personality.focus*0.32)){if(gotoSeat(b,b.desk,now))return;}
           var leisure=findLeisureProp(b);
-          var leisureDrive=0.38+b.personality.curiosity*0.28+(b.needs.entertainment<35?0.28:0)+(b.needs.energy<30?0.34:0)+(b.needs.comfort<30?0.22:0);
+          var leisureDrive=0.38+b.personality.curiosity*0.28+(b.needs.entertainment<35?0.28:0)+(b.needs.energy<30?0.34:0)+(b.needs.comfort<30?0.22:0)+(b.needs.stress>55?0.18:0);
           if(leisure&&rng()<Math.min(0.94,leisureDrive)&&beginLeisure(b,leisure,now))return;
           var t=pickTarget(b);startWalk(b,t[0],t[1]);
         }
@@ -1883,6 +1883,8 @@
       g.fillStyle='rgba(8,10,12,0.62)'; g.fillRect(x,y,w,9);
       g.fillStyle=b.accent; g.fillRect(x,y+8,w,1);
       g.fillStyle=b.accent; g.fillText(label,x+3,y+7);
+      var moodColor=b.needs.mood==='strained'?'#ff6b57':b.needs.mood==='tired'?'#e8b45c':b.needs.mood==='lonely'?'#9b91ef':b.needs.mood==='bored'?'#6ec9d8':b.needs.mood==='content'?'#73d6a1':'#9aa5ad';
+      g.fillStyle=moodColor;g.beginPath();g.arc(x+w+4,y+4.5,2,0,Math.PI*2);g.fill();
     }
     /* RUN CLOCK — ported from StarNet world.js drawRunClocks (G0.2): a tiny
      * phosphor elapsed-time tag at each desk with a live run. Time is the one
