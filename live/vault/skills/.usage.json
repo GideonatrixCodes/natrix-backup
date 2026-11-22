@@ -38,14 +38,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T09:27:17.748295+00:00",
     "last_reused_patch_generation": 109,
-    "last_used_at": "2026-11-22T10:12:30.487344+00:00",
-    "last_viewed_at": "2026-11-22T10:12:30.427057+00:00",
+    "last_used_at": "2026-11-22T21:06:11.797530+00:00",
+    "last_viewed_at": "2026-11-22T21:06:11.730586+00:00",
     "patch_count": 109,
     "patch_generation": 109,
     "pinned": false,
     "state": "active",
-    "use_count": 126,
-    "view_count": 126
+    "use_count": 127,
+    "view_count": 127
   },
   "clips-kitty-dashboard": {
     "archived_at": null,
@@ -102,14 +102,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-21T22:55:45.621652+00:00",
     "last_reused_patch_generation": 4,
-    "last_used_at": "2026-11-22T04:55:41.846009+00:00",
-    "last_viewed_at": "2026-11-22T04:55:41.784660+00:00",
+    "last_used_at": "2026-11-22T21:06:09.784078+00:00",
+    "last_viewed_at": "2026-11-22T21:06:09.708490+00:00",
     "patch_count": 4,
     "patch_generation": 4,
     "pinned": false,
     "state": "active",
-    "use_count": 7,
-    "view_count": 7
+    "use_count": 8,
+    "view_count": 8
   },
   "dogfood": {
     "archived_at": null,
@@ -134,14 +134,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T07:13:53.497872+00:00",
     "last_reused_patch_generation": 11,
-    "last_used_at": "2026-11-22T07:13:56.280447+00:00",
-    "last_viewed_at": "2026-11-22T07:13:56.208164+00:00",
+    "last_used_at": "2026-11-22T21:06:10.804949+00:00",
+    "last_viewed_at": "2026-11-22T21:06:10.723388+00:00",
     "patch_count": 11,
     "patch_generation": 11,
     "pinned": false,
     "state": "active",
-    "use_count": 13,
-    "view_count": 13
+    "use_count": 14,
+    "view_count": 14
   },
   "google-drive-backup": {
     "archived_at": null,
@@ -294,14 +294,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T10:13:19.652590+00:00",
     "last_reused_patch_generation": 5,
-    "last_used_at": "2026-11-22T10:13:22.478606+00:00",
-    "last_viewed_at": "2026-11-22T10:13:22.438290+00:00",
+    "last_used_at": "2026-11-22T21:06:08.710741+00:00",
+    "last_viewed_at": "2026-11-22T21:06:08.680524+00:00",
     "patch_count": 5,
     "patch_generation": 5,
     "pinned": false,
     "state": "active",
-    "use_count": 11,
-    "view_count": 11
+    "use_count": 12,
+    "view_count": 12
   },
   "open-source-reuse": {
     "archived_at": null,
