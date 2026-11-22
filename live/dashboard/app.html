@@ -6,7 +6,7 @@
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
 @font-face{font-family:'Orbitron';src:url('fonts/orbitron-400.woff2') format('woff2');font-weight:400 900;font-style:normal;font-display:swap}
 body{font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;background:#e9e9e9;color:var(--ink);display:flex;overflow:hidden}
-body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9998;background:repeating-linear-gradient(0deg,rgba(240,98,146,.012) 0 1px,transparent 1px 3px)}
+body::after{display:none}
 .mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
 .side{width:280px;min-width:280px;background:var(--side);height:100vh;padding:20px 16px;display:flex;flex-direction:column;gap:5px;border-right:1px solid #ddd;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}.logo{width:32px;height:32px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;color:var(--pink);font-size:17px}.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%}.brand b{font-size:16px;color:#0a0a0a;font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:1px}
@@ -188,8 +188,8 @@ table.vt{width:100%;border-collapse:collapse;font-size:12px}
 .dock-reopen:hover{transform:scale(1.1)}
 /* ---- app dock (taskbar) ---- */
 .dockmode .side,.dockmode .main,.dockmode .appdock,.dockmode #winlayer,.dockmode .dock-reopen{display:none!important}
-.dockmode{background:radial-gradient(ellipse at 50% 18%,#1a0d14,#0c0c0c)!important}
-.dockmode::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2147483647;background:repeating-linear-gradient(0deg,rgba(240,98,146,.03) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(240,98,146,.06))}
+.dockmode{background:#0c0c0c!important}
+.dockmode::after{display:none}
 .dockmode .view{border:1px solid rgba(240,98,146,.3);border-radius:16px;box-shadow:0 0 40px rgba(240,98,146,.12),inset 0 0 30px rgba(240,98,146,.03);background:linear-gradient(160deg,rgba(26,16,22,.55),rgba(10,10,14,.8));backdrop-filter:blur(8px)}
 .dockmode #dockholder{background:linear-gradient(160deg,rgba(26,16,22,.5),rgba(10,10,14,.85))!important;border:1px solid rgba(240,98,146,.3);border-radius:14px;box-shadow:0 0 40px rgba(240,98,146,.12)}
 .dockmode{background:#0a0a0c}

@@ -411,17 +411,20 @@ def ensure_desks(bots):
         return f'{w["t"]}@{w["x"]},{w["y"]}'
 
     taken = set()
+    refs = {ref(w) for w in ws}
     for name, e in desks.items():
         if name.startswith("_") or not isinstance(e, dict):
             continue
         r = e.get("seat") or e.get("work")
-        if r:
+        if r and r in refs:                 # only a desk that still EXISTS is taken
             taken.add(r)
     for b in bots:
         name = b["name"]
         e = desks.get(name)
-        if isinstance(e, dict) and (e.get("seat") or e.get("work")):
-            continue
+        if isinstance(e, dict):
+            r = e.get("seat") or e.get("work")
+            if r and r in refs:             # dangling ref (desk removed/renamed) -> re-seat
+                continue
         free = [w for w in ws if ref(w) not in taken]
         app = e.get("app") if isinstance(e, dict) else None
         if free:
