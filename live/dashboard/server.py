@@ -608,8 +608,12 @@ def bots_office():
     try:
         conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
         for b in bots:
-            counts = {s: 0 for s in ("pending", "processing", "done", "failed")}
-            for r in conn.execute("SELECT status,COUNT(*) c FROM tasks WHERE bot=? GROUP BY status", (b["name"],)):
+            counts = {s: 0 for s in ("pending", "processing", "done", "failed", "stale")}
+            for r in conn.execute(
+                "SELECT CASE WHEN status='processing' AND julianday(updated_at) < julianday('now','-60 seconds') "
+                "THEN 'stale' ELSE status END AS status,COUNT(*) c FROM tasks WHERE bot=? GROUP BY 1",
+                (b["name"],)
+            ):
                 counts[r[0]] = r[1]
             last = conn.execute("SELECT kind,status,updated_at FROM tasks WHERE bot=? ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
             b["counts"] = counts
@@ -630,7 +634,11 @@ def bots_office():
                         b["busy"] = True  # orchestrator actively dispatching
                 except Exception:
                     pass
-            act = conn.execute("SELECT kind,payload FROM tasks WHERE bot=? AND status='processing' ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
+            act = conn.execute(
+                "SELECT kind,payload FROM tasks WHERE bot=? AND status='processing' "
+                "AND julianday(updated_at) >= julianday('now','-60 seconds') ORDER BY id DESC LIMIT 1",
+                (b["name"],)
+            ).fetchone()
             if act:
                 try:
                     pay = json.loads(act[1])
@@ -1003,8 +1011,12 @@ def analytics():
         conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
         for _b in _crew_from_config():
             bot = _b["name"]; role = _b["role"]
-            counts = {s: 0 for s in ("pending", "processing", "done", "failed")}
-            for r in conn.execute("SELECT status,COUNT(*) c FROM tasks WHERE bot=? GROUP BY status", (bot,)):
+            counts = {s: 0 for s in ("pending", "processing", "done", "failed", "stale")}
+            for r in conn.execute(
+                "SELECT CASE WHEN status='processing' AND julianday(updated_at) < julianday('now','-60 seconds') "
+                "THEN 'stale' ELSE status END AS status,COUNT(*) c FROM tasks WHERE bot=? GROUP BY 1",
+                (bot,)
+            ):
                 counts[r[0]] = r[1]
             total = sum(counts.values())
             agents.append({"name": bot, "role": role, "counts": counts,
@@ -2029,7 +2041,9 @@ class H(BaseHTTPRequestHandler):
             for k, v in desks.items():
                 if k.startswith("_") or not isinstance(v, dict):
                     continue
-                r = v.get("seat") or v.get("work")
+                # Prefer the actual workstation assignment; a stool/chair seat
+                # must not hide the desk that the agent works at.
+                r = v.get("work") or v.get("seat")
                 if r:
                     taken.add(r)
             free = [f'{w["t"]}@{w["x"]},{w["y"]}' for w in ws if f'{w["t"]}@{w["x"]},{w["y"]}' not in taken]
