@@ -1348,7 +1348,36 @@
         g.shadowBlur=0; g.shadowColor='transparent';
       }
     }
+    /* Workstation art = StarNet's remaster texture set, fitted exactly like
+     * IndustrialTextures.workstationFit(): compact under 30px span, side cabinet at
+     * .75 width, rear crown at .92, scale min((w+2)/fw, (h+11.5)/fh), bottom-aligned. */
+    function drawWorkstation(g,p){
+      var x=p.x*TILE+geo.ox, y=p.y*TILE+geo.oy, w=p.w*TILE, h=p.h*TILE;
+      var facing=['s','w','n','e'][(p.r||0)&3];
+      var compact=Math.max(w,h)<30;
+      var name = facing==='e' ? 'remaster/workstation-e'
+                : facing==='n' ? (compact?'remaster/workstation-compact-n':'remaster/workstation-n')
+                : (compact?'workstation-compact':'workstation');
+      var im=remasterImgs[name]; if(!im) return false;
+      var cf = facing==='e'?0.75 : (facing==='n'&&!compact)?0.92 : 1;
+      var sc=Math.min((w+2)/(im.width*cf),(h+11.5)/im.height);
+      var dw=im.width*sc, dh=im.height*sc;
+      g.drawImage(im, x+(w-dw)/2, y+h-dh, dw, dh);
+      return true;
+    }
+    /* The auto chair a workstation gets for its assigned agent
+     * (world.js drawSeatChair -> IndustrialTextures.chair). */
+    function drawChairAt(g, tx, ty, face){
+      var name = face==='north' ? 'remaster/chair-n'
+                : face==='south' ? 'remaster/chair-s' : 'remaster/chair-e';
+      var im=remasterImgs[name]; if(!im) return;
+      var x=tx*TILE+geo.ox, y=ty*TILE+geo.oy, w=TILE, h=TILE;
+      var sc=Math.min(w/im.width,(h+4)/im.height);
+      var dw=im.width*sc, dh=im.height*sc;
+      g.drawImage(im, x+(w-dw)/2, y+h-dh, dw, dh);
+    }
     function drawProp(g,p){
+      if(isWorkstation(p.t)){ if(drawWorkstation(g,p)) return; }
       var im=propImgs[p.t]; if(!im) return;
       var dw=im.width/4, dh=im.height/4;
       var cx=(p.x+p.w/2)*TILE+geo.ox, by=(p.y+p.h)*TILE+geo.oy;
@@ -1393,10 +1422,21 @@
       // per-frame allocation for 71 static props (perf).
       var items=frameItems; items.length=0;
       for(var pi=0;pi<propItems.length;pi++) items.push(propItems[pi]);
+      // derived workstation chairs (world.js: only an ASSIGNED desk gets its chair,
+      // at the seat anchor, y-sorted with the body that sits in it)
+      for(var ci=0;ci<bodies.length;ci++){ var cb=bodies[ci];
+        if(cb.desk && isWorkstation(cb.desk.t)){
+          var ca=deriveSeatAnchor(cb.desk);
+          if(ca) items.push({kind:'chair', y:(ca.ty+1)*TILE+geo.oy, tx:ca.tx, ty:ca.ty, face:ca.face});
+        }
+      }
       for(var bi=0;bi<bodies.length;bi++){ var bit=bodies[bi]._item; bit.y=bodies[bi].py; items.push(bit); }
       items.sort(itemCmp);
       ctx.imageSmoothingEnabled=true;
-      for(var ii=0;ii<items.length;ii++){ var it=items[ii]; if(it.kind==='prop') drawProp(ctx,it.p); else drawBody(ctx,it.b,now); }
+      for(var ii=0;ii<items.length;ii++){ var it=items[ii];
+        if(it.kind==='prop') drawProp(ctx,it.p);
+        else if(it.kind==='chair') drawChairAt(ctx,it.tx,it.ty,it.face);
+        else drawBody(ctx,it.b,now); }
       if(build.active) drawCrosshair(ctx);
       drawBuildOverlay(ctx);
       bodies.forEach(function(b){ drawNameplate(ctx,b); });
