@@ -118,14 +118,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-23T14:02:41.962306+00:00",
     "last_reused_patch_generation": 4,
-    "last_used_at": "2026-11-23T14:03:21.512115+00:00",
-    "last_viewed_at": "2026-11-23T14:03:21.449541+00:00",
+    "last_used_at": "2026-11-23T15:00:02.051771+00:00",
+    "last_viewed_at": "2026-11-23T15:00:01.981740+00:00",
     "patch_count": 4,
     "patch_generation": 4,
     "pinned": false,
     "state": "active",
-    "use_count": 3,
-    "view_count": 3
+    "use_count": 6,
+    "view_count": 6
   },
   "dashboard-ui-fixes": {
     "archived_at": null,
@@ -581,15 +581,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-23T13:37:31.093447+00:00",
-    "last_reused_patch_generation": 0,
-    "last_used_at": "2026-11-23T13:37:20.075094+00:00",
-    "last_viewed_at": "2026-11-23T13:37:20.009868+00:00",
+    "last_reused_patch_generation": 3,
+    "last_used_at": "2026-11-23T14:59:13.177209+00:00",
+    "last_viewed_at": "2026-11-23T14:59:13.096102+00:00",
     "patch_count": 3,
     "patch_generation": 3,
     "pinned": false,
     "state": "active",
-    "use_count": 1,
-    "view_count": 1
+    "use_count": 2,
+    "view_count": 2
   },
   "youtube-content": {
     "archived_at": null,
