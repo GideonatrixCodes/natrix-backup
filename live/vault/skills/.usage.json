@@ -117,15 +117,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-23T14:02:41.962306+00:00",
-    "last_reused_patch_generation": 3,
-    "last_used_at": "2026-11-23T14:02:35.050167+00:00",
-    "last_viewed_at": "2026-11-23T14:02:34.988538+00:00",
+    "last_reused_patch_generation": 4,
+    "last_used_at": "2026-11-23T14:03:21.512115+00:00",
+    "last_viewed_at": "2026-11-23T14:03:21.449541+00:00",
     "patch_count": 4,
     "patch_generation": 4,
     "pinned": false,
     "state": "active",
-    "use_count": 2,
-    "view_count": 2
+    "use_count": 3,
+    "view_count": 3
   },
   "dashboard-ui-fixes": {
     "archived_at": null,
