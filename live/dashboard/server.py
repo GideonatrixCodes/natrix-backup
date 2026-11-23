@@ -1927,7 +1927,9 @@ def _conversational_build_project(text, session_id):
         ]
     }
     routing_objective = "Design the visual direction and build a website or application based on this request: " + objective
+    _act("Turning your request into a tracked local project…")
     planning_brief = _pilot_planning_brief(routing_objective, spec)
+    _act("Selecting specialists and checking project launch readiness…")
     preview = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
     readiness = assess_project_pilot_readiness(preview, spec)
     if not preview.get("can_queue") or not readiness.get("can_queue"):
@@ -1937,6 +1939,7 @@ def _conversational_build_project(text, session_id):
     signature = review_signature(planning_brief, spec, preview)
     normalized = re.sub(r"\s+", " ", objective).strip().lower()
     queue_key = hashlib.sha256(("chat-build|" + str(session_id or "") + "|" + normalized).encode("utf-8")).hexdigest()
+    _act("Project checks passed. Queueing the specialist workflow…")
     result = INTENT_ROUTER_MODULE.route_message(
         planning_brief, source="natrix-conversational-build",
         session_id=str(session_id or "chat"), message_key=queue_key)
@@ -1945,6 +1948,7 @@ def _conversational_build_project(text, session_id):
         tracking = register_approved_project(CLIPS_DB, brief=objective, queue_key=queue_key,
             result=result, preview=preview, pilot_spec=spec)
     if result.get("queued") and result.get("orchestrated"):
+        _act("Natrix is starting the first specialist stage; dependent stages will unlock after their prerequisites pass…")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
         for item in result.get("subtasks") or []:
             if item.get("depends_on"):
