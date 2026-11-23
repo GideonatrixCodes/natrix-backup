@@ -43,3 +43,5 @@ Project source code remains in its existing C: workspaces. These D: documents ar
 - Team Command Centre's read-only API now surfaces the latest recovery assessment per task and a recovery-needs-review metric. Task cards show the recorded assessment and timestamp; the execution timeline remains the full audit trail.
 - Isolated recovery tests cover evidence classification, assessment deduplication, no task-status mutation, refusal to requeue unsafe stale work, and bounded retry for explicitly repeat-safe work.
 - Verification: full unittest suite 180 passed; Python compilation passed for Natrix, recovery module, tests and Office server; all 7 inline Office JavaScript blocks passed Node syntax validation. No production tasks were created, reset, claimed or modified for testing.
+
+- Follow-up hardening: specialist subprocess crashes/timeouts now obey the same explicit `recovery_safe_to_retry: true` gate. Without it, Natrix records a terminal failure and requests human review because the child may have produced partial side effects before exiting. The isolated end-to-end suite covers both the opt-in retry and unsafe-crash escalation paths.
