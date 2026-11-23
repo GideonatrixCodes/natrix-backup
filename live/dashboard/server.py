@@ -1897,8 +1897,26 @@ def _is_conversational_build_request(text):
     if not value or re.search(r"\b(how do i|how can i|what is|explain|tell me about|should i|dont|do not)\b", value, re.I):
         return False
     action = re.search(r"\b(create|build|develop|make|design and build|develop for me)\b", value, re.I)
-    target = re.search(r"\b(website|web site|web app|application|software|video game|game|dashboard|API|automation|script|tool|platform|prototype)\b", value, re.I)
+    # Include common small-site deliverables as well as application categories.
+    # "homepage"/"beatstore" were previously missed, causing a build request to
+    # fall through to the ordinary router and be marked processed without a project.
+    target = re.search(
+        r"\b(website|web site|webpage|web page|homepage|home page|landing page|"
+        r"online store|e-?commerce|beat ?store|storefront|shop page|site|"
+        r"web app|application|software|video game|game|dashboard|API|automation|"
+        r"script|tool|platform|prototype)\b", value, re.I)
     return bool(action and target)
+
+
+def _hermes_intake_confirmed(result, tracking):
+    """Only acknowledge a Hermes build after its task queue AND project tracking exist."""
+    return bool(
+        isinstance(result, dict)
+        and (result.get("queued") or result.get("duplicate"))
+        and isinstance(tracking, dict)
+        and tracking.get("tracked") is True
+        and tracking.get("project_id")
+    )
 
 
 def _conversational_build_project(text, session_id, message_key=""):
@@ -2650,9 +2668,19 @@ class H(BaseHTTPRequestHandler):
                     self._send(200, json.dumps({"ok": True, "handled": False, "ignored": True}), "application/json")
                     return
                 result = _conversational_build_project(message, session_id, message_key=message_key)
-                self._send(200, json.dumps({"ok": True, "handled": True, "result": result}, ensure_ascii=False), "application/json")
+                tracking = result.get("execution_tracking") if isinstance(result, dict) else None
+                accepted = _hermes_intake_confirmed(result, tracking)
+                response = {"ok": accepted, "handled": True, "accepted": accepted,
+                            "result": result}
+                if not accepted:
+                    response["error"] = (result.get("error") if isinstance(result, dict) else None) or (
+                        (tracking or {}).get("reason") if isinstance(tracking, dict) else None
+                    ) or "Natrix did not confirm a tracked project; the watchdog must retry."
+                self._send(200 if accepted else 503,
+                           json.dumps(response, ensure_ascii=False), "application/json")
             except Exception as e:
-                self._send(400, json.dumps({"ok": False, "handled": True, "error": str(e)}, ensure_ascii=False), "application/json")
+                self._send(503, json.dumps({"ok": False, "handled": True, "accepted": False,
+                                           "error": str(e)}, ensure_ascii=False), "application/json")
             return
         if self.path.split("?")[0] == "/team-memory/plan":
             n = int(self.headers.get("Content-Length", 0) or 0)
