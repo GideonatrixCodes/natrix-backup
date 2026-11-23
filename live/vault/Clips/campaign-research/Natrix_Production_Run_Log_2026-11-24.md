@@ -35,3 +35,18 @@
 - Verify the actual MP4s are archived under the Second Brain Clips folder before accepting Didi's metadata handoff.
 - Confirm account has joined the Kai campaign and unlock the three reference files before any submission.
 - Keep every post assigned to one campaign only. If published later, submit the post URL within 30 minutes.
+
+## Additional verification — 01:13 local
+- Job 31 is still downloading in the native library; the partial VOD had grown to about 6.5 GB. No clip artifacts exist yet.
+- Job 32 (Kai Cenat Day 2, same pool campaign) is queued behind job 31.
+- Local Clips Studio model test passed: Ollama qwen:latest returned CLIPS_MODEL_READY.
+- Didi text-generation preflight passed through Hermes gateway using nvidia/nemotron-3.5-lightning-30b-a3b; it returned DIDI_READY.
+- Windows Sleep after is set to Never on AC and battery, so the PC will not sleep during the run.
+- Natrix heartbeat is updating; Natrix daemon and its watchdog are running. Startup/NatrixOffice.vbs is installed for future logons.
+- Edd's yt-dlp fallback passed a targeted search test; the duplicate Kai Cenat Day 1 re-upload was filtered by title/channel signature, and Day 2 was identified as a separate source.
+
+## Queue confirmation — 01:13 local
+- Native Clips Studio engine: job 31 running; job 32 queued behind it; queue is unpaused.
+- Job 31 download partial: approximately 7.8 GB at last check.
+- Eddy tasks 7824 and 7831 completed their submission handoffs; poll tasks 7826 and 7834 are pending for engine completion checks.
+- Natrix heartbeat is current (01:13:26). No clip files are being claimed as complete yet.
