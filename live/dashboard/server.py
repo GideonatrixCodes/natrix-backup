@@ -1593,14 +1593,29 @@ def route_dashboard_task(text, session_id):
                               creationflags=flags)
         result = json.loads((proc.stdout or "{}").strip().splitlines()[-1])
         if result.get("queued"):
-            _act("Natrix assigned this to %s and sent them to their desk…" % result["bot"].title())
-            # One safe dispatch pass is enough to start the queued task; long work stays in its bot worker.
-            dispatch_cmd = [os.sys.executable, str(NATRIX_BOT), "dispatch", "--bot", result["bot"]]
-            if result.get("handoff_id") is not None:
-                dispatch_cmd += ["--handoff-id", str(result["handoff_id"])]
-            subprocess.Popen(dispatch_cmd, cwd=str(COMPANY_ROOT),
-                             creationflags=flags | getattr(subprocess, "DETACHED_PROCESS", 0),
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if result.get("orchestrated"):
+                plan = result.get("plan") or []
+                _act("Natrix planned a %d-specialist workflow: %s…" % (len(plan), " → ".join(plan)))
+                # Start only stage-one tasks. Natrix's daemon releases dependent
+                # specialists after their prerequisites have completed successfully.
+                for item in result.get("subtasks") or []:
+                    if item.get("depends_on"):
+                        continue
+                    dispatch_cmd = [os.sys.executable, str(NATRIX_BOT), "dispatch",
+                                    "--bot", item["bot"], "--task-id", str(item["task_id"])]
+                    subprocess.Popen(dispatch_cmd, cwd=str(COMPANY_ROOT),
+                                     creationflags=flags | getattr(subprocess, "DETACHED_PROCESS", 0),
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                _act("Natrix assigned this to %s and sent them to their desk…" % result["bot"].title())
+                # Dispatch the exact task created for this message, not an older queue item.
+                dispatch_cmd = [os.sys.executable, str(NATRIX_BOT), "dispatch",
+                                "--bot", result["bot"], "--task-id", str(result["task_id"])]
+                if result.get("handoff_id") is not None:
+                    dispatch_cmd += ["--handoff-id", str(result["handoff_id"])]
+                subprocess.Popen(dispatch_cmd, cwd=str(COMPANY_ROOT),
+                                 creationflags=flags | getattr(subprocess, "DETACHED_PROCESS", 0),
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return result
     except Exception as exc:
         return {"error": "routing unavailable: " + str(exc)}
