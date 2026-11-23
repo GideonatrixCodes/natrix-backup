@@ -101,6 +101,25 @@
       '.sn-chip .who{font-weight:600}',
       '.sn-chip .as{color:#8a94a0;font-size:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.sn-chip .busy{color:#7dd3fc;font-size:9px}',
+      '.sn-workboard{margin:0 14px 10px;padding:10px;background:#0d1217;border:1px solid #26313b;border-radius:9px}',
+      '.sn-wb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}',
+      '.sn-wb-title{font-size:10px;letter-spacing:.15em;color:#9adcb0;font-weight:700}',
+      '.sn-wb-totals{font-size:9px;color:#8a94a0}',
+      '.sn-wb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:7px}',
+      '.sn-wb-agent{min-width:0;padding:8px;background:#141a20;border:1px solid #28323d;border-radius:7px}',
+      '.sn-wb-row{display:flex;align-items:center;gap:6px;justify-content:space-between}',
+      '.sn-wb-name{font-size:11px;color:#e6e8ea;font-weight:700}',
+      '.sn-wb-state{font-size:8px;letter-spacing:.1em;color:#9aa4af}',
+      '.sn-wb-state.processing{color:#5ad0ff}.sn-wb-state.pending{color:#fbbf24}.sn-wb-state.failed{color:#fb7185}.sn-wb-state.done{color:#34d399}',
+      '.sn-wb-summary{font-size:9px;color:#8a94a0;overflow-wrap:anywhere;min-height:13px;margin:5px 0}',
+      '.sn-wb-counts{display:flex;gap:8px;flex-wrap:wrap;font-size:8px;color:#697783}',
+      '.sn-wb-track{height:3px;background:#252e38;border-radius:4px;overflow:hidden;margin-top:7px}',
+      '.sn-wb-track i{display:block;width:35%;height:100%;background:#5ad0ff;animation:sn-wb-pulse 1.5s ease-in-out infinite alternate}',
+      '.sn-wb-track.pending i{width:100%;background:#d6a84a;animation:none;opacity:.6}',
+      '@keyframes sn-wb-pulse{from{transform:translateX(-35%);opacity:.45}to{transform:translateX(190%);opacity:1}}',
+      '.sn-wb-collab{font-size:9px;color:#8a94a0;margin-top:8px;padding-top:7px;border-top:1px solid #222c35;line-height:1.5}',
+      '.sn-wb-toast{display:none;margin-top:8px;padding:7px 9px;border-radius:6px;font-size:10px;background:#14251d;border:1px solid #28543d;color:#9be4b6}',
+      '.sn-wb-toast.show{display:block}.sn-wb-toast.fail{background:#2a171a;border-color:#63333a;color:#ffabb3}',
       '.sn-pwr{background:none;border:none;color:#8a94a0;cursor:pointer;font-size:13px;padding:0 2px}',
       '.sn-pwr:hover{color:#fff}',
       '.sn-tools{display:flex;gap:8px;padding:0 14px 10px;align-items:center;flex-wrap:wrap}',
@@ -359,6 +378,39 @@
       });
       row.appendChild(chip);
     });
+  }
+  function taskStatus(a){var c=a.counts||{},t=String(a.task||'idle').toLowerCase();if(a.busy||Number(c.processing)>0||t==='processing')return 'processing';if(Number(c.pending)>0||t==='pending'||t==='queued')return 'pending';if(Number(c.failed)>0&&a.last&&a.last.status==='failed')return 'failed';if(a.last&&a.last.status==='done')return 'done';if(Number(c.stale)>0)return 'stale';return t==='unknown'?'unknown':'idle';}
+  function showTaskNotice(message,failed){
+    var el=S.container&&S.container.querySelector('.sn-wb-toast');if(el){el.textContent=message;el.classList.toggle('fail',!!failed);el.classList.add('show');if(S._toastTimer)clearTimeout(S._toastTimer);S._toastTimer=setTimeout(function(){if(el)el.classList.remove('show');},9000);}
+    if(global.Notification&&global.Notification.permission==='granted'){try{new global.Notification(failed?'Hermes task failed':'Hermes task completed',{body:message,tag:'hermes-office-task'});}catch(e){}}
+  }
+  function trackTaskChanges(list){
+    if(!S._taskBaseline){S._taskBaseline={};list.forEach(function(a){var c=a.counts||{};S._taskBaseline[a.name]={done:Number(c.done)||0,failed:Number(c.failed)||0};});return;}
+    list.forEach(function(a){var c=a.counts||{},now={done:Number(c.done)||0,failed:Number(c.failed)||0},old=S._taskBaseline[a.name];if(old){var d=now.done-old.done,f=now.failed-old.failed;if(d>0)showTaskNotice(cap(a.name)+' completed '+d+' task'+(d===1?'':'s')+'.',false);if(f>0)showTaskNotice(cap(a.name)+' reported '+f+' failed task'+(f===1?'':'s')+'. Check its task log.',true);}S._taskBaseline[a.name]=now;});
+  }
+  function buildWorkboard(){
+    var box=S.container&&S.container.querySelector('.sn-workboard');if(!box)return;
+    var crew=agents(),tot={pending:0,processing:0,done:0,failed:0,stale:0},workers=0,dispatch=false;
+    crew.forEach(function(a){var c=a.counts||{};Object.keys(tot).forEach(function(k){tot[k]+=Number(c[k])||0;});if(a.busy||Number(c.processing)>0)workers++;if(a.id==='natrix'&&a.active&&String(a.active.kind||'').toLowerCase()==='dispatch')dispatch=true;});
+    box.innerHTML='';var head=document.createElement('div');head.className='sn-wb-head';
+    var title=document.createElement('span');title.className='sn-wb-title';title.textContent='LIVE TASK BOARD';head.appendChild(title);
+    var totals=document.createElement('span');totals.className='sn-wb-totals';totals.textContent=tot.pending+' QUEUED  ·  '+tot.processing+' RUNNING  ·  '+tot.done+' DONE  ·  '+tot.failed+' FAILED';head.appendChild(totals);box.appendChild(head);
+    var grid=document.createElement('div');grid.className='sn-wb-grid';
+    crew.forEach(function(a){var c=a.counts||{},state=taskStatus(a),card=document.createElement('div');card.className='sn-wb-agent';
+      var row=document.createElement('div');row.className='sn-wb-row';var name=document.createElement('span');name.className='sn-wb-name';name.textContent=a.name;name.style.color=a.accent;row.appendChild(name);
+      var badge=document.createElement('span');badge.className='sn-wb-state '+state;badge.textContent=state.toUpperCase();row.appendChild(badge);card.appendChild(row);
+      var summary=document.createElement('div');summary.className='sn-wb-summary';var active=a.active&&a.active.summary? a.active.summary:'';var kind=a.active&&a.active.kind?a.active.kind:(a.last&&a.last.kind?a.last.kind:'');summary.textContent=active|| (kind?kind.replace(/[_-]/g,' '):'No current task');card.appendChild(summary);
+      var counts=document.createElement('div');counts.className='sn-wb-counts';counts.textContent='Q '+(c.pending||0)+'  ·  RUN '+(c.processing||0)+'  ·  ✓ '+(c.done||0)+'  ·  ! '+(c.failed||0);card.appendChild(counts);
+      if(state==='processing'||state==='pending'){var track=document.createElement('div');track.className='sn-wb-track '+state;var fill=document.createElement('i');track.appendChild(fill);card.appendChild(track);}
+      if(a.last_error){var err=document.createElement('div');err.className='sn-wb-summary';err.style.color='#fb8792';err.textContent='Latest error: '+String(a.last_error).slice(0,110);card.appendChild(err);}
+      grid.appendChild(card);
+    });box.appendChild(grid);
+    var collab=document.createElement('div');collab.className='sn-wb-collab';
+    if(dispatch)collab.textContent='ORCHESTRATION · Natrix is reporting an active dispatch. Agent-level task counts are shown above; Hermes does not currently expose a shared parent-task ID here, so the Office will not guess which agents belong to the same handoff.';
+    else if(workers>1)collab.textContent='TEAM ACTIVITY · '+workers+' agents currently report active work. The task feed does not expose shared parent-task links, so these are shown as separate jobs until Hermes provides a confirmed handoff relationship.';
+    else collab.textContent='COLLABORATION · Waiting for a confirmed Hermes dispatch or shared task link. No work is assigned by this visual board.';
+    box.appendChild(collab);
+    var toast=document.createElement('div');toast.className='sn-wb-toast';toast.setAttribute('aria-live','polite');box.appendChild(toast);
   }
   function setHint(t) { var h = S.container.querySelector('.sn-hint'); if (h) h.textContent = t; }
 
@@ -808,10 +860,10 @@
           fetch('/active-tasks').then(function(r){return r.json();}).catch(function(){return null;})
         ]).then(function(m){
           var d=m[0], t=m[1]||{};
-          if(d&&Array.isArray(d.bots))S.bots=d.bots;
+          if(d&&Array.isArray(d.bots)){S.bots=d.bots;trackTaskChanges(S.bots);}
           if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ b.task=Object.prototype.hasOwnProperty.call(t,b.name)?t[b.name]:'idle'; });
           var restoredShift=false;S.bots.forEach(function(b){if(hasWork({busy:b.busy,task:b.task,queuePending:Number((b.counts||{}).pending)||0,queueProcessing:Number((b.counts||{}).processing)||0})&&S.active[b.name]===false){S.active[b.name]=true;restoredShift=true;}});if(restoredShift)save();
-          if(S.office) S.office.setAgents(activeAgents()); buildCrew();
+          if(S.office) S.office.setAgents(activeAgents()); buildCrew(); buildWorkboard();
         }).catch(function(){});
       }catch(e){}
     }
@@ -821,7 +873,7 @@
     if (S.built && S.container === container && S.office) {
       S.office.setFocusMode(S.focusMode);
       /* fast path: scene persists across loadBots() refreshes */
-      syncScene(); buildCrew(); refreshBadges();
+      syncScene(); buildCrew(); buildWorkboard(); refreshBadges();
       return;
     }
     if (S.office && S.office.destroy) { try { S.office.destroy(); } catch (e) {} }
@@ -842,6 +894,7 @@
       '    <button class="sn-fold">collapse</button></div>' +
       '  <div class="sn-canvaswrap"><canvas class="sn-canvas"></canvas></div>' +
       '  <div class="sn-crew"></div>' +
+      '  <section class="sn-workboard" aria-label="Live Hermes task board"></section>' +
       '  <div class="sn-tools"><div class="sn-palette" hidden></div><div class="sn-presets" hidden></div><div class="sn-themes" hidden></div><input class="sn-search" placeholder="search 101 characters…">' +
       '    <select class="sn-sel"><option value="all">all</option><option value="animated">animated</option><option value="duty">on duty</option></select>' +
       '    <span class="sn-count"></span></div>' +
@@ -919,7 +972,7 @@
       o.setAgents(activeAgents());
       status.textContent = 'ONLINE — ' + S.roster.length + ' characters · ' +
         activeAgents().length + ' crew on shift';
-      buildCrew(); buildGrid();
+      buildCrew(); buildWorkboard(); buildGrid();
     }).catch(function (e) {
       status.textContent = 'FAILED: ' + e.message;
       if (global.console) console.error('[starnet-office]', e);
