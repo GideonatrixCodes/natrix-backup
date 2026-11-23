@@ -28,3 +28,8 @@ Project source code remains in its existing C: workspaces. These D: documents ar
 - Observed strengths require at least 3 completions for a task kind and at least 1 artifact path that exists locally.
 - Recurring failures require distinct archived projects; only approved lessons become reusable knowledge.
 - Memory Room exposes the Team Learning Loop. Verified observed strengths add a transparent +5 recommendation fit adjustment; lessons and failure evidence remain reviewable, and assignments are never changed automatically.
+
+## Natrix Project Intelligence v1 (2026-11-23)
+- Exact specialist combinations are compared across archived projects, with whole-project completion and artifact evidence.
+- Observed team combinations require at least 3 projects, 2 fully successful projects, and 1 existing artifact; smaller samples remain low-sample candidates.
+- Memory Room exposes Project Intelligence; all analysis is read-only and never changes task assignment or queue state.

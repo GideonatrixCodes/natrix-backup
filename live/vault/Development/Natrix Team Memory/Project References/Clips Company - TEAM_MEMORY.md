@@ -201,3 +201,10 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - Current live archive coverage is small: 2 archived project records, Didi and Friday each have 1 completed outcome, and neither currently has a verified artifact path. Therefore no specialist strengths are claimed yet. This is an insufficient sample, not a negative performance assessment.
 - Added tests for the 3-completion + existing-artifact threshold, missing-artifact suppression, approved-lesson-only visibility and dashboard API shape. Full suite: 196 tests passed. Python compilation passed; all 7 inline Office JavaScript blocks passed Node syntax validation. Live /team-memory and all 7 /team-recommendations categories returned successfully.
 - No production task was created, reset, claimed, assigned, retried or modified. The live task queue was not changed.
+
+
+## Natrix Project Intelligence v1 (2026-11-23)
+- Read-only analysis groups archived projects by exact specialist combination and measures full-project completion, failures, and existing artifact evidence.
+- `observed` requires >=3 separate projects, >=2 fully successful projects, and >=1 artifact path that exists locally. All smaller samples remain `low_sample`.
+- Similar-project matching is advisory and based on archived title/brief/team text.
+- No task creation, assignment, retry, reset, or queue mutation is performed.

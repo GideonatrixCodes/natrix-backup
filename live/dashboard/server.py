@@ -22,7 +22,7 @@ if str(COMPANY_ROOT) not in sys.path:
     sys.path.insert(0, str(COMPANY_ROOT))
 from core import team_memory as TEAM_MEMORY
 from core.predictive import analyze_database as analyze_predictive_health
-from core.team_intelligence import recommend_team as recommend_team_composition
+from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
 NATRIX_BOT = COMPANY_ROOT / "bots" / "natrix.py"
@@ -2240,6 +2240,11 @@ class H(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(TEAM_MEMORY.dashboard_data(), ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
+        elif self.path.split("?")[0] == "/team-project-intelligence":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            brief = qs.get("brief", [""])[0]
+            result = analyze_project_combinations(TEAM_MEMORY.MEMORY_DB, brief)
+            self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
         elif self.path.split("?")[0] == "/command-centre":
             self._send(200, json.dumps(command_centre()), "application/json")
         elif self.path.split("?")[0] == "/team-recommendations":

@@ -168,3 +168,12 @@ metadata:
 - Current live archive coverage is small: 2 archived project records, Didi and Friday each have 1 completed outcome, and neither currently has a verified artifact path. Therefore no specialist strengths are claimed yet. This is an insufficient sample, not a negative performance assessment.
 - Added tests for the 3-completion + existing-artifact threshold, missing-artifact suppression, approved-lesson-only visibility and dashboard API shape. Full suite: 196 tests passed. Python compilation passed; all 7 inline Office JavaScript blocks passed Node syntax validation. Live /team-memory and all 7 /team-recommendations categories returned successfully.
 - No production task was created, reset, claimed, assigned, retried or modified. The live task queue was not changed.
+
+
+## Project Intelligence v1 (2026-11-23)
+- Natrix compares exact specialist combinations across archived project plans and outcomes.
+- A combination is labelled `observed` only with at least 3 separate archived projects, at least 2 fully successful projects, and at least 1 artifact path that currently exists locally.
+- Smaller samples remain `low_sample` candidates and must not be described as proven.
+- Similar-project matching uses local archived brief/title/team tokens; it is advisory evidence, not a new requirement.
+- Project Intelligence is read-only. It never creates, assigns, retries, resets, or changes live tasks.
+- Office Memory Room exposes the Project Intelligence tab; Obsidian sync writes `Project Intelligence.md`.
