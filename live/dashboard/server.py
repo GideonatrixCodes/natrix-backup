@@ -67,6 +67,8 @@ def _normalize_pilot_spec(raw, objective):
     clean_criteria = [str(x).strip()[:400] for x in criteria if str(x).strip()]
     if not clean_deliverables or not clean_criteria:
         raise ValueError("Deliverables and acceptance criteria cannot be blank.")
+    if sum(map(len, clean_deliverables)) + sum(map(len, clean_criteria)) > 2400:
+        raise ValueError("The combined deliverables and acceptance criteria are too long (maximum 2400 characters).")
     return {"project_name": name, "objective": str(objective or "").strip()[:6000],
             "deliverables": clean_deliverables, "acceptance_criteria": clean_criteria}
 
@@ -74,10 +76,12 @@ def _normalize_pilot_spec(raw, objective):
 def _pilot_planning_brief(objective, spec):
     if not spec:
         return str(objective or "").strip()
-    return (str(objective or "").strip() + "\n\nPROJECT PILOT: " + spec["project_name"] +
-            "\nDELIVERABLES:\n" + "\n".join("- " + x for x in spec["deliverables"]) +
-            "\nACCEPTANCE CRITERIA (must be addressed and reported):\n" +
-            "\n".join("- " + x for x in spec["acceptance_criteria"]))[:6000]
+    suffix = ("\\n\\nPROJECT PILOT: " + spec["project_name"] +
+              "\\nDELIVERABLES:\\n" + "\\n".join("- " + x for x in spec["deliverables"]) +
+              "\\nACCEPTANCE CRITERIA (must be addressed and reported):\\n" +
+              "\\n".join("- " + x for x in spec["acceptance_criteria"]))
+    budget = max(0, 6000 - len(suffix))
+    return str(objective or "").strip()[:budget].rstrip() + suffix
 
 
 def _http_ok(url: str):
@@ -2561,6 +2565,9 @@ class H(BaseHTTPRequestHandler):
                 spec = _normalize_pilot_spec(body.get("pilot_spec"), objective)
                 planning_brief = _pilot_planning_brief(objective, spec)
                 result = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
+                if spec and result.get("route_type") != "multi_agent":
+                    result["can_queue"] = False
+                    result.setdefault("notes", []).append("A tracked Project Pilot needs at least two specialists. Expand the brief to include the research, creative or development work that should be coordinated.")
                 result["pilot_spec"] = spec
                 self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
             except Exception as e:
@@ -2580,6 +2587,8 @@ class H(BaseHTTPRequestHandler):
                     raise ValueError("Project brief is too long (maximum 6000 characters).")
                 # Capture the exact reviewed plan before the existing approval action queues it.
                 preview = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
+                if pilot_spec and preview.get("route_type") != "multi_agent":
+                    raise ValueError("A tracked Project Pilot requires a multi-specialist plan. Expand the brief and preview again.")
                 result = INTENT_ROUTER_MODULE.route_message(planning_brief, source="office-planner",
                     session_id="office", message_key=queue_key)
                 tracking = register_approved_project(CLIPS_DB, brief=brief, queue_key=queue_key,
