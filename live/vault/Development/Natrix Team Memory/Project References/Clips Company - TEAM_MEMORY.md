@@ -111,3 +111,11 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - The first QA wording included a negated publishing instruction. The old substring matcher incorrectly routed it to Didi. Didi's existing gate held the task because there was no clip artifact; scheduling was dry-run and YouTube Shorts/TikTok/Instagram Reels were all locked. No post was published. The task and its result remain in the queue history as an honest QA trace.
 - Intent classification now uses whole-word/phrase matches and ignores keywords explicitly negated in the nearby clause. Regression tests cover negative publishing language, the `posture`/`post` substring collision, and a genuine positive publish request.
 - Full local test suite after the fix: 168 tests passed. Office health endpoint remained healthy.
+
+
+## Isolated Natrix dispatch regression tests (2026-11-23)
+- Added `tests/test_natrix_e2e.py` with a temporary SQLite database and temporary specialist scripts. The test exercises the real Natrix `dispatch()` function and child-process handoff without touching `data/company.db`, the Hermes gateway, or the Second Brain vault.
+- Success-path coverage verifies a specialist receives the task, writes its result to the task row, and Natrix records a successful dispatch marker.
+- Failure-path coverage simulates a specialist process exiting with code 7; Natrix records the error and returns the still-processing task to the pending retry state instead of crashing.
+- The two new end-to-end tests pass. Full local unittest suite: 170 tests passed. `pytest` is not installed, so validation used Python's built-in unittest discovery.
+- No live tasks were submitted; the live queue remains untouched.
