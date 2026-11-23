@@ -20,3 +20,14 @@
 - No task queue mutation, repair, retry, reassignment, broad filesystem scan or deliverable-file modification.
 - 7 focused tests and full 243-test suite passed; all 3 non-empty Office inline JS blocks passed Node syntax validation. Only temporary fixtures were captured; no production checkpoint yet.
 - Canonical note: Development/Natrix Team Memory/Project Change Intelligence v1.md.
+
+
+## Natrix Automatic Change Capture v2 (2026-11-23)
+- StateStore.update_task now invokes the project change capture hook after a real task transition to done, and only when that exact task ID is linked to an approved project_execution_stages row.
+- Captures include only explicitly reported artifact paths from project stage tasks currently in done state. Pending, processing, failed and missing stages are excluded.
+- A completion-triggered capture includes all completed stages in the project so later checkpoints compare earlier deliverables with current content.
+- project_change_captures now records trigger_task_id, trigger_stage and capture_source. A partial unique index prevents duplicate automatic captures per task. project_change_auto_events records started/captured/failed state and errors.
+- Existing v1 metadata migrates additively. Capture runs after the task result commit; capture failures do not change task status or interrupt worker completion. No queue mutation, tests, builds, repairs, retries or shell commands are performed.
+- Manual checkpoints remain available. Office shows AUTOMATIC/MANUAL history and automatic event outcomes.
+- Verification: 9 focused tests and 245 full suite tests passed. No production project was triggered or captured during testing.
+- Canonical note: Development/Natrix Team Memory/Automatic Change Capture v2.md.
