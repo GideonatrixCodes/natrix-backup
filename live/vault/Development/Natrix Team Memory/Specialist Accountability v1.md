@@ -41,7 +41,7 @@ Archived project outcomes are displayed in a separate section per specialist:
 - A success rate is omitted when there are no done/failed outcomes.
 - A missing artifact path is not treated as proof of delivery.
 - Median time is omitted when there are no valid completed-task timestamps.
-- Blocker counts include only rows explicitly recorded with status `blocked`; dependency impact is not inferred from incomplete metadata.
+- Explicit blocked counts use the recorded `blocked` status. Dependency wait/blocker impact is attributed only from declared `depends_on`, `dependency_task_ids`, `depends_on_task_id` or `dependency_task_id` references. Missing/invalid references are disclosed separately and never guessed.
 
 ## Office integration
 
