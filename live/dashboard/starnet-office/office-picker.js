@@ -27,7 +27,7 @@
   var S = { office: null, container: null, bots: [], roster: null, catalog: {},
             assignments: {}, active: {}, selected: 'dexter',
             query: '', filter: 'all', collapsed: false, built: false, buildOn: false,
-            flowOn: false, mode: 'characters', theme: 'natrix', focusMode: false };
+            flowOn: false, mode: 'characters', theme: 'natrix', focusMode: false, _taskBaseline: null, _notice: null, _historyByBot: {} };
 
   function load() {
     try {
@@ -59,7 +59,7 @@
   function agents() {
     return S.bots.map(function (b) {
       return { id: b.name, name: cap(b.name), accent: ACCENTS[b.name] || '#9ab0c0',
-               role: b.role || '', busy: !!b.busy, task: b.task || '', queuePending: Number((b.counts||{}).pending)||0, queueProcessing: Number((b.counts||{}).processing)||0 };
+               role: b.role || '', busy: !!b.busy, task: b.task || '', counts: b.counts || {}, active: b.active || null, last: b.last || null, last_error: b.last_error || null, queuePending: Number((b.counts||{}).pending)||0, queueProcessing: Number((b.counts||{}).processing)||0 };
     });
   }
   function hasWork(a){var t=String(a.task||'idle').toLowerCase();return !!(a.busy||a.queuePending>0||a.queueProcessing>0||['pending','queued','awaiting_approval','waiting_approval','processing','running','working','in_progress','executing'].indexOf(t)>=0);}
@@ -141,7 +141,7 @@
       '.sn-badge.duty{background:#0f2a22;color:#34d399;font-weight:700}',
       '.sn-badge.noart{background:#2a1414;color:#f87171}',
       '.sn-hint{font-size:10px;color:#69737f;padding:0 14px 10px}',
-      '.sn-collapsed .sn-canvaswrap,.sn-collapsed .sn-crew,.sn-collapsed .sn-tools,.sn-collapsed .sn-grid,.sn-collapsed .sn-hint{display:none}',
+      '.sn-collapsed .sn-canvaswrap,.sn-collapsed .sn-crew,.sn-collapsed .sn-workboard,.sn-collapsed .sn-tools,.sn-collapsed .sn-grid,.sn-collapsed .sn-hint{display:none}',
       /* BUILD MODE palette (station editor) */
       '.sn-palette{flex-basis:100%;min-width:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 0 8px}',
       '.sn-palette[hidden]{display:none}',
@@ -381,7 +381,7 @@
   }
   function taskStatus(a){var c=a.counts||{},t=String(a.task||'idle').toLowerCase();if(a.busy||Number(c.processing)>0||t==='processing')return 'processing';if(Number(c.pending)>0||t==='pending'||t==='queued')return 'pending';if(Number(c.failed)>0&&a.last&&a.last.status==='failed')return 'failed';if(a.last&&a.last.status==='done')return 'done';if(Number(c.stale)>0)return 'stale';return t==='unknown'?'unknown':'idle';}
   function showTaskNotice(message,failed){
-    var el=S.container&&S.container.querySelector('.sn-wb-toast');if(el){el.textContent=message;el.classList.toggle('fail',!!failed);el.classList.add('show');if(S._toastTimer)clearTimeout(S._toastTimer);S._toastTimer=setTimeout(function(){if(el)el.classList.remove('show');},9000);}
+    S._notice={message:message,failed:!!failed,until:Date.now()+9000};var el=S.container&&S.container.querySelector('.sn-wb-toast');if(el){el.textContent=message;el.classList.toggle('fail',!!failed);el.classList.add('show');}if(S._toastTimer)clearTimeout(S._toastTimer);S._toastTimer=setTimeout(function(){S._notice=null;var live=S.container&&S.container.querySelector('.sn-wb-toast');if(live)live.classList.remove('show');},9000);
     if(global.Notification&&global.Notification.permission==='granted'){try{new global.Notification(failed?'Hermes task failed':'Hermes task completed',{body:message,tag:'hermes-office-task'});}catch(e){}}
   }
   function trackTaskChanges(list){
@@ -394,6 +394,7 @@
     crew.forEach(function(a){var c=a.counts||{};Object.keys(tot).forEach(function(k){tot[k]+=Number(c[k])||0;});if(a.busy||Number(c.processing)>0)workers++;if(a.id==='natrix'&&a.active&&String(a.active.kind||'').toLowerCase()==='dispatch')dispatch=true;});
     box.innerHTML='';var head=document.createElement('div');head.className='sn-wb-head';
     var title=document.createElement('span');title.className='sn-wb-title';title.textContent='LIVE TASK BOARD';head.appendChild(title);
+    if(global.Notification){var alertBtn=document.createElement('button');alertBtn.className='sn-mini';alertBtn.textContent=global.Notification.permission==='granted'?'DESKTOP ALERTS ON':'ENABLE DESKTOP ALERTS';alertBtn.addEventListener('click',function(){if(global.Notification.permission==='granted'){alertBtn.textContent='DESKTOP ALERTS ON';return;}global.Notification.requestPermission().then(function(v){alertBtn.textContent=v==='granted'?'DESKTOP ALERTS ON':'ALERTS BLOCKED';});});head.appendChild(alertBtn);}
     var totals=document.createElement('span');totals.className='sn-wb-totals';totals.textContent=tot.pending+' QUEUED  ·  '+tot.processing+' RUNNING  ·  '+tot.done+' DONE  ·  '+tot.failed+' FAILED';head.appendChild(totals);box.appendChild(head);
     var grid=document.createElement('div');grid.className='sn-wb-grid';
     crew.forEach(function(a){var c=a.counts||{},state=taskStatus(a),card=document.createElement('div');card.className='sn-wb-agent';
@@ -401,6 +402,8 @@
       var badge=document.createElement('span');badge.className='sn-wb-state '+state;badge.textContent=state.toUpperCase();row.appendChild(badge);card.appendChild(row);
       var summary=document.createElement('div');summary.className='sn-wb-summary';var active=a.active&&a.active.summary? a.active.summary:'';var kind=a.active&&a.active.kind?a.active.kind:(a.last&&a.last.kind?a.last.kind:'');summary.textContent=active|| (kind?kind.replace(/[_-]/g,' '):'No current task');card.appendChild(summary);
       var counts=document.createElement('div');counts.className='sn-wb-counts';counts.textContent='Q '+(c.pending||0)+'  ·  RUN '+(c.processing||0)+'  ·  ✓ '+(c.done||0)+'  ·  ! '+(c.failed||0);card.appendChild(counts);
+      var histBtn=document.createElement('button');histBtn.className='sn-mini';histBtn.textContent='TASK LOG';histBtn.style.marginTop='6px';histBtn.addEventListener('click',function(ev){ev.stopPropagation();histBtn.textContent='LOADING…';fetch('/bot-tasks?bot='+encodeURIComponent(a.id)+'&status=all&limit=5').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){S._historyByBot[a.id]=(d.tasks||[]);buildWorkboard();}).catch(function(){histBtn.textContent='LOG UNAVAILABLE';});});card.appendChild(histBtn);
+      var hist=S._historyByBot[a.id];if(hist){var hbox=document.createElement('div');hbox.className='sn-wb-summary';if(!hist.length)hbox.textContent='No task records returned for this agent.';else hist.forEach(function(task){var line=document.createElement('div');line.textContent='#'+task.id+' · '+String(task.kind||'task')+' · '+String(task.status||'unknown')+(task.summary?' · '+task.summary:'');hbox.appendChild(line);});card.appendChild(hbox);}
       if(state==='processing'||state==='pending'){var track=document.createElement('div');track.className='sn-wb-track '+state;var fill=document.createElement('i');track.appendChild(fill);card.appendChild(track);}
       if(a.last_error){var err=document.createElement('div');err.className='sn-wb-summary';err.style.color='#fb8792';err.textContent='Latest error: '+String(a.last_error).slice(0,110);card.appendChild(err);}
       grid.appendChild(card);
@@ -410,7 +413,8 @@
     else if(workers>1)collab.textContent='TEAM ACTIVITY · '+workers+' agents currently report active work. The task feed does not expose shared parent-task links, so these are shown as separate jobs until Hermes provides a confirmed handoff relationship.';
     else collab.textContent='COLLABORATION · Waiting for a confirmed Hermes dispatch or shared task link. No work is assigned by this visual board.';
     box.appendChild(collab);
-    var toast=document.createElement('div');toast.className='sn-wb-toast';toast.setAttribute('aria-live','polite');box.appendChild(toast);
+    var foot=document.createElement('div');foot.className='sn-wb-totals';foot.textContent='Activity bars show queued/running state only. Hermes does not currently publish percentage progress or shared parent-task IDs.';foot.style.marginTop='6px';box.appendChild(foot);
+    var toast=document.createElement('div');toast.className='sn-wb-toast';toast.setAttribute('aria-live','polite');if(S._notice&&S._notice.until>Date.now()){toast.textContent=S._notice.message;toast.classList.add('show');toast.classList.toggle('fail',S._notice.failed);}else if(S._notice){S._notice=null;}box.appendChild(toast);
   }
   function setHint(t) { var h = S.container.querySelector('.sn-hint'); if (h) h.textContent = t; }
 
