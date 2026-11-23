@@ -1,6 +1,6 @@
 model:
-  default: meituan/longcat-2.5:free
-  api_mode: chat_completions
+  default: gpt-5.6-luna
+  api_mode: codex_responses
   aliases:
     local-qwen:
       model: qwen2.5:14b-8k
@@ -18,8 +18,8 @@ model:
       model: qwen3-coder-30b-a3b-colibri
       provider: custom
       base_url: http://127.0.0.1:8000/v1
-  provider: nous
-  base_url: https://inference-api.nousresearch.com/v1
+  provider: openai-codex
+  base_url: https://chatgpt.com/backend-api/codex
 _config_version: 54
 
 # ── Security ──────────────────────────────────────────────────────────
