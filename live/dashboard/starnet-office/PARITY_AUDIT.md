@@ -258,3 +258,11 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Memory Room adds a Lesson Proposals tab with editable title/body, explicit approve and reject actions, and pending count.
 - Approval saves the user-reviewed text as an `observed` lesson; pending proposals are excluded from retrieval until approved. Rejection does not alter project history.
 - Validation: 150 Clips Company tests passed; focused temporary-database proposal smoke test passed; all 7 inline Office scripts passed `node --check`; Python compile passed. Visual browser QA not completed.
+
+
+## Cross-project recurring failure patterns — implemented 2026-11-23
+- Added deterministic, read-only failure signature grouping over archived specialist outcomes.
+- Common wording variants are normalized; only patterns supported by at least two distinct project IDs are shown.
+- Memory Room now includes a Recurring Patterns tab with project count, specialists, task references and original error excerpts.
+- Pattern detection never auto-writes memory or changes task routing. User approval remains required for permanent lessons.
+- Validation: focused memory/router tests passed including cross-project match, unrelated failure exclusion, and single-project threshold; all seven Office inline scripts passed `node --check`. Visual browser QA not completed.
