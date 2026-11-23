@@ -31,10 +31,10 @@ ACCEPTANCE CRITERIA (must be addressed and reported):
   {
     "bot": "ed",
     "kind": "art_job",
-    "status": "failed",
-    "error": "dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.",
+    "status": "done",
+    "error": "",
     "result": {
-      "result_excerpt": ""
+      "result_excerpt": "{\"task_id\": 7797, \"type\": \"concept_art\", \"name\": \"Beatstore Cyberpunk\", \"saved\": \"D:\\\\mysecondbrain_gideonatrix\\\\mysecondbrain\\\\Art\\\\Beatstore_Cyberpunk\\\\concept_art_20261123_171019.md\", \"generation\": \"gated (needs IMAGE_API_KEY / MESHY_API_KEY)\", \"status\": \"done\"}"
     }
   },
   {

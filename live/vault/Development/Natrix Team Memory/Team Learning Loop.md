@@ -12,9 +12,8 @@ Observed strengths require >=3 archived completions and >=1 artifact path that e
 - Existing artifacts verified: 0
 
 ## Ed
-- Archived outcomes: 0 done / 4 failed / 4 total
+- Archived outcomes: 1 done / 3 failed / 4 total
 - Existing artifacts verified: 0
-- Failure evidence (task #7796, art_job): dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
 - Failure evidence (task #7794, thumbnail): dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
 - Failure evidence (task #7787, thumbnail): dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
 - Failure evidence (task #7784, thumbnail): dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.

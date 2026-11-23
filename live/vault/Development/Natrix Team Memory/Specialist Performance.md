@@ -6,6 +6,6 @@ Metrics are calculated from real task rows in the live Clips Company database: d
 |---|---:|---:|---:|---:|---:|---:|
 | dexter | 0 | 4 | 0 | 0 | Not measured | 0.0% |
 | didi | 1 | 0 | 0 | 0 | 120.5m | 100.0% |
-| ed | 0 | 7 | 0 | 0 | Not measured | 0.0% |
+| ed | 1 | 6 | 0 | 0 | 138.9m | 14.3% |
 | edd | 9 | 2 | 0 | 0 | 38.9m | 81.8% |
 | friday | 1 | 0 | 0 | 0 | 120.2m | 100.0% |
