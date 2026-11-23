@@ -1952,7 +1952,7 @@
         if(!b.mustWork||!b.workSince||!b.work) continue;
         var sec=Math.max(0,Math.floor((now-b.workSince)/1000));
         var mm=Math.floor(sec/60), ss=String(sec%60).padStart(2,'0');
-        var label='RUN '+(mm>=60?Math.floor(mm/60)+':'+String(mm%60).padStart(2,'0')+':'+ss:mm+':'+ss);
+        var label=b._workLockReason==='queued'?'QUEUED':'RUN '+(mm>=60?Math.floor(mm/60)+':'+String(mm%60).padStart(2,'0')+':'+ss:mm+':'+ss);
         g.font=RUN_FONT; g.textAlign='left'; g.textBaseline='middle';
         var tw=g.measureText(label).width;
         var ax=(b.work.x+b.work.w)*TILE+geo.ox+1, ay=(b.work.y)*TILE+geo.oy+3;

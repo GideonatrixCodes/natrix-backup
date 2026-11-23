@@ -704,17 +704,21 @@ def active_tasks_map():
         for b in bots:
             name = b["name"]
             row = conn.execute(
-                "SELECT status FROM tasks WHERE bot=? AND status IN ('processing','pending') "
+                "SELECT status FROM tasks WHERE bot=? AND "
+                "((status='processing' AND julianday(updated_at) >= julianday('now','-60 seconds')) "
+                "OR status='pending') "
                 "ORDER BY CASE status WHEN 'processing' THEN 0 ELSE 1 END, id DESC LIMIT 1",
                 (name,)).fetchone()
             state = row[0] if row else "idle"
+            # A completed dispatch is not live work. Only a dispatch row that
+            # is still processing may make the orchestrator appear active.
             if name == "natrix" and state == "idle":
                 last = conn.execute(
-                    "SELECT kind,updated_at FROM tasks WHERE bot=? ORDER BY id DESC LIMIT 1",
+                    "SELECT kind,status,updated_at FROM tasks WHERE bot=? ORDER BY id DESC LIMIT 1",
                     (name,)).fetchone()
-                if last and last[0] == "dispatch":
+                if last and last[0] == "dispatch" and last[1] == "processing":
                     try:
-                        if (datetime.now() - datetime.fromisoformat(last[1])).total_seconds() < 45:
+                        if (datetime.now() - datetime.fromisoformat(last[2])).total_seconds() < 45:
                             state = "processing"
                     except Exception:
                         pass
@@ -794,6 +798,22 @@ def bots_office():
                     if not b.get("active"):
                         b["active"] = {"kind": "session",
                                        "summary": (live[0].get("title") or "chat")[:60]}
+            # Surface the next pending assignment separately from active work.
+            qrow = conn.execute(
+                "SELECT id,kind,payload FROM tasks WHERE bot=? AND status='pending' "
+                "ORDER BY id ASC LIMIT 1", (b["name"],)
+            ).fetchone()
+            if qrow:
+                try:
+                    qpay = json.loads(qrow[2] or "{}")
+                except Exception:
+                    qpay = {}
+                b["queued_task"] = {"id": qrow[0], "kind": qrow[1],
+                                    "summary": _task_brief(qpay)}
+            else:
+                b["queued_task"] = None
+            b["work_status"] = ("working" if b.get("busy") else
+                                "queued" if qrow else "idle")
             err = conn.execute("SELECT error FROM tasks WHERE bot=? AND status='failed' AND error IS NOT NULL AND error != '' ORDER BY id DESC LIMIT 1", (b["name"],)).fetchone()
             b["last_error"] = err[0][:200] if err else None
         reports = [{"ts": r[0], "body": r[1]} for r in conn.execute(
