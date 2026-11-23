@@ -22,6 +22,7 @@ if str(COMPANY_ROOT) not in sys.path:
     sys.path.insert(0, str(COMPANY_ROOT))
 from core import team_memory as TEAM_MEMORY
 from core.predictive import analyze_database as analyze_predictive_health
+from core.team_intelligence import recommend_team as recommend_team_composition
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
 NATRIX_BOT = COMPANY_ROOT / "bots" / "natrix.py"
@@ -898,6 +899,14 @@ def command_centre():
             "predictive": predictive,
             "bots": bots, "tasks": recent, "handoffs": active_handoffs(),
             "database_error": db_error, "source": "live Clips Company task records", "limit": 300}
+
+
+def team_recommendations(kind, brief=""):
+    """Read-only explainable specialist fit analysis; never assigns work."""
+    try:
+        return recommend_team_composition(CLIPS_DB, _crew_from_config(), kind, brief)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:300], "recommendations": []}
 
 
 def bot_tasks(bot, status="done", limit=25):
@@ -2191,6 +2200,11 @@ class H(BaseHTTPRequestHandler):
                 self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
         elif self.path.split("?")[0] == "/command-centre":
             self._send(200, json.dumps(command_centre()), "application/json")
+        elif self.path.split("?")[0] == "/team-recommendations":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            kind = qs.get("kind", [""])[0]
+            brief = qs.get("brief", [""])[0]
+            self._send(200, json.dumps(team_recommendations(kind, brief), ensure_ascii=False), "application/json")
         elif self.path.split("?")[0] == "/bot-tasks":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             self._send(200, json.dumps(bot_tasks(qs.get("bot",[""])[0], qs.get("status",["done"])[0], int(qs.get("limit",["25"])[0]))), "application/json")
