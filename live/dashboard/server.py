@@ -772,7 +772,7 @@ def bots_office():
 
 
 def command_centre():
-    """Read-only team overview. All workload figures come from live task rows."""
+    """Read-only team overview with explicit dependency/blocker intelligence."""
     bots = []
     try:
         crew = _crew_all()
@@ -785,15 +785,17 @@ def command_centre():
             "SELECT id,bot,kind,status,payload,result,error,created_at,updated_at,attempts "
             "FROM tasks ORDER BY id DESC LIMIT 300"
         ).fetchall()
+        row_map = {int(r["id"]): dict(r) for r in rows}
+        payload_map = {}
         all_counts = {k: 0 for k in ("pending", "processing", "done", "failed", "stale")}
         by_bot = {}
         recent = []
         for row in rows:
             t = dict(row)
-            raw = t.get("payload")
-            try: pay = json.loads(raw) if raw else {}
+            try: pay = json.loads(t.get("payload") or "{}")
             except Exception: pay = {}
             if not isinstance(pay, dict): pay = {}
+            payload_map[int(t["id"])] = pay
             status = t["status"]
             stale = status == "processing" and conn.execute(
                 "SELECT julianday(?) < julianday('now','-60 seconds')", (t.get("updated_at"),)
@@ -802,31 +804,69 @@ def command_centre():
             if display in all_counts: all_counts[display] += 1
             slot = by_bot.setdefault(t["bot"], {k: 0 for k in ("pending", "processing", "done", "failed", "stale")})
             if display in slot: slot[display] += 1
+        # Resolve every declared prerequisite, including a dependency older than
+        # the 300-row display window. Missing references are reported explicitly.
+        for t in rows:
+            task_id = int(t["id"])
+            pay = payload_map.get(task_id, {})
+            deps = pay.get("depends_on") or pay.get("dependency_task_ids") or pay.get("depends_on_task_id") or pay.get("dependency_task_id")
+            if isinstance(deps, (str, int)): deps = [deps]
+            if not isinstance(deps, list): deps = []
+            blocked_by = []
+            dependency_state = "ready" if deps else "none"
+            for dep in deps[:12]:
+                try: dep_id = int(dep)
+                except (TypeError, ValueError):
+                    blocked_by.append({"id": str(dep)[:40], "bot": "unknown", "kind": "unknown", "status": "invalid", "reason": "Invalid dependency reference"})
+                    dependency_state = "missing"
+                    continue
+                linked = row_map.get(dep_id)
+                if linked is None:
+                    linked_row = conn.execute(
+                        "SELECT id,bot,kind,status,error,updated_at FROM tasks WHERE id=?", (dep_id,)
+                    ).fetchone()
+                    linked = dict(linked_row) if linked_row else None
+                if linked is None:
+                    blocked_by.append({"id": dep_id, "bot": "unknown", "kind": "unknown", "status": "missing", "reason": "Referenced task does not exist"})
+                    if dependency_state != "failed": dependency_state = "missing"
+                elif linked["status"] in ("failed", "cancelled"):
+                    blocked_by.append({"id": dep_id, "bot": linked["bot"], "kind": linked["kind"], "status": linked["status"], "reason": (linked.get("error") or "Prerequisite ended without success")[:240]})
+                    dependency_state = "failed"
+                elif linked["status"] != "done":
+                    blocked_by.append({"id": dep_id, "bot": linked["bot"], "kind": linked["kind"], "status": linked["status"], "reason": "Waiting for prerequisite to complete"})
+                    if dependency_state not in ("failed", "missing"): dependency_state = "waiting"
+            if dependency_state == "waiting" and t["status"] == "pending":
+                display_status = "blocked"
+            elif dependency_state in ("failed", "missing") and t["status"] == "pending":
+                display_status = "dependency_failed"
+            else:
+                display_status = "stale" if (t["status"] == "processing" and conn.execute(
+                    "SELECT julianday(?) < julianday('now','-60 seconds')", (t["updated_at"],)
+                ).fetchone()[0]) else t["status"]
+            wait_event = conn.execute(
+                "SELECT ts FROM task_events WHERE task_id=? AND event='Waiting on prerequisites' ORDER BY id DESC LIMIT 1",
+                (task_id,)
+            ).fetchone()
             if len(recent) < 80:
                 brief = _task_brief(pay) or str(pay.get("brief") or pay.get("title") or pay.get("name") or "")[:180]
-                deps = pay.get("depends_on") or pay.get("dependency_task_ids") or pay.get("depends_on_task_id") or pay.get("dependency_task_id")
-                if isinstance(deps, (str, int)): deps = [deps]
-                if not isinstance(deps, list): deps = []
-                recent.append({"id": t["id"], "bot": t["bot"], "kind": t["kind"], "status": display,
-                               "summary": brief[:180], "error": (t.get("error") or "")[:240],
-                               "created_at": t.get("created_at"), "updated_at": t.get("updated_at"),
-                               "attempts": t.get("attempts") or 0,
-                               "dependencies": [str(x) for x in deps[:8]]})
+                recent.append({"id": task_id, "bot": t["bot"], "kind": t["kind"],
+                    "status": "stale" if (t["status"] == "processing" and display_status == "stale") else t["status"],
+                    "display_status": display_status, "dependency_state": dependency_state,
+                    "summary": brief[:180], "error": (t.get("error") or "")[:240],
+                    "created_at": t.get("created_at"), "updated_at": t.get("updated_at"),
+                    "waiting_since": wait_event[0] if wait_event else None,
+                    "attempts": t.get("attempts") or 0,
+                    "dependencies": [str(x) for x in deps[:12]], "blocked_by": blocked_by})
         conn.close()
-        # Only call a task blocked when its payload explicitly names a dependency
-        # that is still present and not completed. Missing references remain unknown.
-        ids = {str(t["id"]): t for t in recent}
-        for t in recent:
-            unresolved = []
-            for dep in t["dependencies"]:
-                linked = ids.get(dep)
-                if linked and linked["status"] != "done": unresolved.append(dep)
-            t["blocked_by"] = unresolved
-            if unresolved and t["status"] == "pending": t["display_status"] = "blocked"
-            else: t["display_status"] = t["status"]
+        dependency_summary = {
+            "blocked": sum(1 for t in recent if t["display_status"] == "blocked"),
+            "dependency_failed": sum(1 for t in recent if t["display_status"] == "dependency_failed"),
+            "waiting_dependencies": sum(len(t["blocked_by"]) for t in recent if t["dependency_state"] == "waiting"),
+        }
     except Exception as e:
         all_counts = {k: 0 for k in ("pending", "processing", "done", "failed", "stale")}
         by_bot, recent = {}, []
+        dependency_summary = {"blocked": 0, "dependency_failed": 0, "waiting_dependencies": 0}
         db_error = str(e)
     else:
         db_error = None
@@ -838,9 +878,9 @@ def command_centre():
                      "counts": c, "active_task": active, "workload": c["pending"] + c["processing"] + c["stale"]})
     bots.sort(key=lambda b: (-b["workload"], b["name"]))
     return {"ok": db_error is None, "ts": datetime.now().isoformat(timespec="seconds"),
-            "summary": all_counts, "bots": bots, "tasks": recent,
-            "handoffs": active_handoffs(), "database_error": db_error,
-            "source": "live Clips Company task records", "limit": 300}
+            "summary": all_counts, "dependency_summary": dependency_summary,
+            "bots": bots, "tasks": recent, "handoffs": active_handoffs(),
+            "database_error": db_error, "source": "live Clips Company task records", "limit": 300}
 
 
 def bot_tasks(bot, status="done", limit=25):
