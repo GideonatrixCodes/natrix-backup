@@ -69,3 +69,12 @@ metadata:
 
 - Semantic-only results use a conservative 0.65 cosine-similarity threshold to reduce unrelated context; lexical overlap remains an independent retrieval signal.
 - Nomic search_query and search_document prefixes are applied consistently. The embedding recipe version is part of each index content hash, so changes force re-embedding.
+
+
+## Task queue reliability (2026-11-23)
+- company.db remains the live queue; the Second Brain team_memory.db remains the durable decisions/lessons/project archive.
+- Task claims are atomic and increment tasks.attempts. A task may be claimed no more than three times for automatic crash/timeout recovery.
+- Retried tasks receive an available_at cooldown. The queue ignores them until the cooldown expires; after the attempt cap they are marked failed with the error retained.
+- New task payloads are validated as bounded JSON objects before queue insertion; router briefs are capped at 6,000 characters.
+- Office specialist reset archives full task-row snapshots into task_reset_archive in company.db in the same transaction as the live-row deletion. A failed archive operation rolls back the reset. Bulk reset remains disabled.
+- Do not treat a live queue reset as deleting Second Brain memories or project archives. The reset archive is a local safety/audit source, not an automatic task requeue mechanism.
