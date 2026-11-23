@@ -22,6 +22,7 @@ if str(COMPANY_ROOT) not in sys.path:
     sys.path.insert(0, str(COMPANY_ROOT))
 from core import team_memory as TEAM_MEMORY
 from core.predictive import analyze_database as analyze_predictive_health
+from core.project_execution import register_approved_project, execution_overview
 from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
@@ -2240,6 +2241,11 @@ class H(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(TEAM_MEMORY.dashboard_data(), ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
+        elif self.path.split("?")[0] == "/team-memory/execution":
+            try:
+                self._send(200, json.dumps(execution_overview(CLIPS_DB), ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
         elif self.path.split("?")[0] == "/team-project-intelligence":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             brief = qs.get("brief", [""])[0]
@@ -2482,9 +2488,14 @@ class H(BaseHTTPRequestHandler):
                     raise ValueError("Generate a plan first, then confirm queueing.")
                 if len(brief) > 6000:
                     raise ValueError("Project brief is too long (maximum 6000 characters).")
+                # Capture the exact reviewed plan before the existing approval action queues it.
+                preview = INTENT_ROUTER_MODULE.preview_project_plan(brief)
                 result = INTENT_ROUTER_MODULE.route_message(brief, source="office-planner",
                     session_id="office", message_key=queue_key)
-                self._send(200, json.dumps({"ok":True, **result}, ensure_ascii=False), "application/json")
+                tracking = register_approved_project(CLIPS_DB, brief=brief, queue_key=queue_key,
+                    result=result, preview=preview) if result.get("queued") else None
+                self._send(200, json.dumps({"ok":True, **result,
+                    "execution_tracking": tracking}, ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
             return
