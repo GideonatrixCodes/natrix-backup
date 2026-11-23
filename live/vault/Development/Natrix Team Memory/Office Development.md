@@ -27,4 +27,4 @@ Project source code remains in its existing C: workspaces. These D: documents ar
 - Read-only learning profiles derive from archived specialist outcomes.
 - Observed strengths require at least 3 completions for a task kind and at least 1 artifact path that exists locally.
 - Recurring failures require distinct archived projects; only approved lessons become reusable knowledge.
-- Memory Room exposes the Team Learning Loop, and adaptive recommendations surface relevant approved lessons and evidence without changing assignments.
+- Memory Room exposes the Team Learning Loop. Verified observed strengths add a transparent +5 recommendation fit adjustment; lessons and failure evidence remain reviewable, and assignments are never changed automatically.
