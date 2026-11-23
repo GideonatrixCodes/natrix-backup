@@ -28,6 +28,7 @@ from core.project_qa import run_static_qa, qa_overview, create_repair_task
 from core.project_test_runner import test_profiles_overview, save_test_profile, run_project_tests, create_test_repair_task, set_project_test_baseline
 from core.project_change_intelligence import change_intelligence_overview, capture_project_changes
 from core.project_change_review import change_review_overview, decide_change_recommendation
+from core.project_health import project_health_overview
 from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
@@ -2271,6 +2272,11 @@ class H(BaseHTTPRequestHandler):
         elif self.path.split("?")[0] == "/team-memory/change-review":
             try:
                 self._send(200, json.dumps(change_review_overview(CLIPS_DB), ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(500, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
+        elif self.path.split("?")[0] == "/team-memory/health":
+            try:
+                self._send(200, json.dumps(project_health_overview(CLIPS_DB), ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
         elif self.path.split("?")[0] == "/team-project-intelligence":
