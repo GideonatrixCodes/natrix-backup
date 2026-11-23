@@ -29,6 +29,7 @@ from core.project_test_runner import test_profiles_overview, save_test_profile, 
 from core.project_change_intelligence import change_intelligence_overview, capture_project_changes
 from core.project_change_review import change_review_overview, decide_change_recommendation
 from core.project_health import project_health_overview
+from core.project_workflow import workflow_overview
 from core.specialist_accountability import accountability_overview
 from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
@@ -2278,6 +2279,11 @@ class H(BaseHTTPRequestHandler):
         elif self.path.split("?")[0] == "/team-memory/health":
             try:
                 self._send(200, json.dumps(project_health_overview(CLIPS_DB), ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(500, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
+        elif self.path.split("?")[0] == "/team-memory/workflow":
+            try:
+                self._send(200, json.dumps(workflow_overview(CLIPS_DB), ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
         elif self.path.split("?")[0] == "/team-memory/accountability":
