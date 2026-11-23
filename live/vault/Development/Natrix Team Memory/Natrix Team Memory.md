@@ -9,8 +9,6 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - [[Specialist Performance]]
 - [[Team Learning Loop]]
 - [[Project Intelligence]]
-- [[Project Forecasting]]
-- [[Project Execution Intelligence]]
 - [[Recurring Patterns]]
 - [[Lesson Proposals]]
 - [[Semantic Search]]
@@ -22,6 +20,4 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - Natrix retrieves decisions, approved lessons, similar project records and real specialist outcomes from the database before routing work.
 - Obsidian notes are generated views; use Office → Memory Room or python -m core.team_memory to edit structured records.
 
-Last synchronized: 2026-11-23T11:40:24+02:00
-- [[Project Completion Intelligence]]
-- [[Automated Quality Assurance Intelligence]]
+Last synchronized: 2026-11-23T12:26:11+02:00

@@ -208,3 +208,47 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - `observed` requires >=3 separate projects, >=2 fully successful projects, and >=1 artifact path that exists locally. All smaller samples remain `low_sample`.
 - Similar-project matching is advisory and based on archived title/brief/team text.
 - No task creation, assignment, retry, reset, or queue mutation is performed.
+
+
+## Natrix Project Forecasting v1 (2026-11-23)
+- Existing project planner previews now include specialist work units, dependency-aware stage timing, measured workload, queue pressure, and sampled failure bottlenecks.
+- Per-specialist timing requires at least 3 valid completed task timings; otherwise no duration estimate is displayed.
+- Sequential workload is the sum of per-stage median timings and is not a deadline promise.
+- Queue pressure >=2 active/queued tasks and failure rate >=30% across >=3 terminal records are surfaced for review.
+- Forecasting is read-only and does not create or modify queue tasks.
+- Canonical Obsidian note: `Development/Natrix Team Memory/Project Forecasting.md`.
+
+
+## Project Execution Intelligence v1 (2026-11-23)
+- Added `core/project_execution.py` to attach approved Office planner projects to the exact root and specialist task IDs already created by the existing queue approval.
+- Added local SQLite metadata tables `project_executions` and `project_execution_stages` in the live company DB. Approval is idempotent by queue key; dependencies are resolved to actual task IDs.
+- Added read-only `/team-memory/execution` reconciliation endpoint and Memory Room → LIVE EXECUTION tab.
+- Reports progress, completed actual workload, blocked prerequisites, queue/processing delays against measured thresholds, errors, and remaining sequential workload.
+- Remaining workload is recalculated from unfinished stages' historical medians; after a measured stage completes, the observed actual/forecast ratio adjusts the remaining estimate. No calendar deadline is inferred.
+- Tracking starts only after the existing explicit approval action succeeds. Preview-only requests are not tracked.
+- No task rows are created, modified, deleted, retried, reassigned, reset or restored by monitoring. All data remains local.
+- Documentation: D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Natrix Team Memory\\Project Execution Intelligence.md.
+
+
+## Natrix Project Completion Intelligence v1 (2026-11-23)
+- Added core/project_completion.py and local project_completion_reviews metadata to reconcile approved specialist stages against the exact result records already present in the live company DB.
+- Checks only explicitly reported absolute artifact paths: existence, file type, nonzero size, and SHA-256 for files <=20 MB. Does not guess paths or scan folders.
+- Separates reported task completion from verified completion. Stage requirements are derived from the approved planner objectives; the original brief is a separate overall handover requirement.
+- Approval is refused unless the linked task is done and at least one reported artifact file exists and is nonempty. Final handover requires explicit human approval of every stage requirement and the overall brief.
+- File presence/hash is not proof of semantic correctness, functionality, test coverage or requirement satisfaction. Human review remains mandatory; disappeared evidence invalidates prior approval in the live view.
+- Office endpoints: GET /team-memory/completion; POST /team-memory/completion/review. UI: Memory Room → COMPLETION & HANDOVER.
+- Review decisions are stored separately from task rows. No task create/delete/reset/retry/reassignment/status mutation, automatic command execution, cloud API or paid service.
+- Five focused tests passed; full suite: 212 tests passed. Python compilation and all 7 inline Office JS syntax checks passed.
+- Canonical note: D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Natrix Team Memory\\Project Completion Intelligence.md.
+
+
+## Natrix Automated Quality Assurance Intelligence v1 (2026-11-23)
+- Added core/project_qa.py, QA metadata table project_qa_runs, and Office GET /team-memory/qa, POST /team-memory/qa/run, POST /team-memory/qa/repair.
+- RUN STATIC QA inspects only absolute artifact paths explicitly reported by the linked specialist task, and only within C:\\Users\\GideoNatrix or D:\\mysecondbrain_gideonatrix. File and parser size/time limits apply.
+- Static checks: Python AST parse (no import/execute), Node --check (no source execute), JSON parse, HTML parser, ZIP CRC, CSS brace balance, image signatures, text non-empty/encoding and placeholder warnings. Unsupported formats remain human review.
+- No project tests, package scripts, build scripts, installers, shell commands, or specialist-generated commands are executed. passed is a static-check result, not a guarantee of functional correctness.
+- Explicit repair handoff is limited to a failed Dexter dev_job in build mode. User confirmation creates a new non-repeat-safe task containing concrete findings; original task is untouched. No automatic retry or repair.
+- QA writes only to separate QA metadata; task rows remain unchanged during inspection. Seven focused tests and full suite passed (219 tests); Python compile and all seven inline Office JS syntax checks passed.
+- Canonical note: D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Natrix Team Memory\\Automated Quality Assurance Intelligence.md.
+
+- QA v1.1 addendum: saved Dexter reports are now scanned only within explicit Files created/changed, Deliverables, or Output files sections. Declared absolute paths are resolved and confined to local QA roots before inspection. Focused QA tests: 8 passed; full suite: 220 passed.
