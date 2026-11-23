@@ -31,6 +31,7 @@ from core.project_change_review import change_review_overview, decide_change_rec
 from core.project_health import project_health_overview
 from core.project_workflow import workflow_overview
 from core.specialist_accountability import accountability_overview
+from core.integration_reliability import reliability_overview
 from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
@@ -2289,6 +2290,12 @@ class H(BaseHTTPRequestHandler):
         elif self.path.split("?")[0] == "/team-memory/accountability":
             try:
                 data = accountability_overview(CLIPS_DB, TEAM_MEMORY.MEMORY_DB)
+                self._send(200, json.dumps(data, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(500, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
+        elif self.path.split("?")[0] == "/team-memory/reliability":
+            try:
+                data = reliability_overview(CLIPS_DB, TEAM_MEMORY.MEMORY_DB)
                 self._send(200, json.dumps(data, ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
