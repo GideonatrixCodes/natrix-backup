@@ -770,6 +770,79 @@ def bots_office():
             "desks": {k: v for k, v in desks.items() if not k.startswith("_")}}
 
 
+
+def command_centre():
+    """Read-only team overview. All workload figures come from live task rows."""
+    bots = []
+    try:
+        crew = _crew_all()
+    except Exception:
+        crew = [{"name": n, "role": n.title(), "emoji": "??"} for n in ("edd", "eddy", "didi", "dexter", "ed", "friday", "natrix")]
+    try:
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT id,bot,kind,status,payload,result,error,created_at,updated_at,attempts "
+            "FROM tasks ORDER BY id DESC LIMIT 300"
+        ).fetchall()
+        all_counts = {k: 0 for k in ("pending", "processing", "done", "failed", "stale")}
+        by_bot = {}
+        recent = []
+        for row in rows:
+            t = dict(row)
+            raw = t.get("payload")
+            try: pay = json.loads(raw) if raw else {}
+            except Exception: pay = {}
+            if not isinstance(pay, dict): pay = {}
+            status = t["status"]
+            stale = status == "processing" and conn.execute(
+                "SELECT julianday(?) < julianday('now','-60 seconds')", (t.get("updated_at"),)
+            ).fetchone()[0]
+            display = "stale" if stale else status
+            if display in all_counts: all_counts[display] += 1
+            slot = by_bot.setdefault(t["bot"], {k: 0 for k in ("pending", "processing", "done", "failed", "stale")})
+            if display in slot: slot[display] += 1
+            if len(recent) < 80:
+                brief = _task_brief(pay) or str(pay.get("brief") or pay.get("title") or pay.get("name") or "")[:180]
+                deps = pay.get("depends_on") or pay.get("dependency_task_ids") or pay.get("depends_on_task_id") or pay.get("dependency_task_id")
+                if isinstance(deps, (str, int)): deps = [deps]
+                if not isinstance(deps, list): deps = []
+                recent.append({"id": t["id"], "bot": t["bot"], "kind": t["kind"], "status": display,
+                               "summary": brief[:180], "error": (t.get("error") or "")[:240],
+                               "created_at": t.get("created_at"), "updated_at": t.get("updated_at"),
+                               "attempts": t.get("attempts") or 0,
+                               "dependencies": [str(x) for x in deps[:8]]})
+        conn.close()
+        # Only call a task blocked when its payload explicitly names a dependency
+        # that is still present and not completed. Missing references remain unknown.
+        ids = {str(t["id"]): t for t in recent}
+        for t in recent:
+            unresolved = []
+            for dep in t["dependencies"]:
+                linked = ids.get(dep)
+                if linked and linked["status"] != "done": unresolved.append(dep)
+            t["blocked_by"] = unresolved
+            if unresolved and t["status"] == "pending": t["display_status"] = "blocked"
+            else: t["display_status"] = t["status"]
+    except Exception as e:
+        all_counts = {k: 0 for k in ("pending", "processing", "done", "failed", "stale")}
+        by_bot, recent = {}, []
+        db_error = str(e)
+    else:
+        db_error = None
+    for b in crew:
+        name = b["name"]
+        c = by_bot.get(name, {k: 0 for k in ("pending", "processing", "done", "failed", "stale")})
+        active = next((t for t in recent if t["bot"] == name and t["status"] in ("processing", "stale")), None)
+        bots.append({"name": name, "role": b.get("role", name.title()), "emoji": b.get("emoji", "??"),
+                     "counts": c, "active_task": active, "workload": c["pending"] + c["processing"] + c["stale"]})
+    bots.sort(key=lambda b: (-b["workload"], b["name"]))
+    return {"ok": db_error is None, "ts": datetime.now().isoformat(timespec="seconds"),
+            "summary": all_counts, "bots": bots, "tasks": recent,
+            "handoffs": active_handoffs(), "database_error": db_error,
+            "source": "live Clips Company task records", "limit": 300}
+
+
 def bot_tasks(bot, status="done", limit=25):
     """Drill-down: what a bot has actually done (task results), for the Agents Office."""
     out = []
@@ -2059,6 +2132,8 @@ class H(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(TEAM_MEMORY.dashboard_data(), ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
+        elif self.path.split("?")[0] == "/command-centre":
+            self._send(200, json.dumps(command_centre()), "application/json")
         elif self.path.split("?")[0] == "/bot-tasks":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             self._send(200, json.dumps(bot_tasks(qs.get("bot",[""])[0], qs.get("status",["done"])[0], int(qs.get("limit",["25"])[0]))), "application/json")
