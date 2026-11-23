@@ -143,3 +143,10 @@ NatrixForge now has a Learning tab and local endpoints for research intake, corr
 - Do not change the Forge/Clips Kitty/OmniVoice port topology. In particular, never touch Clips Kitty on 11434 or the Forge engine port 11435.
 
 - Preferred research import helper: `D:\NatrixForge\tools\import_research.ps1`. Save the researched/extracted notes to a temporary UTF-8 text file, then invoke the helper with `-Title`, `-Url`, `-ContentFile`, and optional `-SourceDate` / `-Summary`. The helper creates a pending item only; the user reviews it in the Learning tab.
+
+## Weekly research scout
+- Hermes cron job `413b45e2f2bf` runs every Monday at 09:00 Africa/Johannesburg.
+- Tracks: Unreal/Genesis, Roblox, FiveM/Qbox, and local AI/agent engineering.
+- It uses web search, imports up to 6 sourced findings to the NatrixForge pending research API, and writes dated reports under `D:\NatrixForge\research\reports`.
+- Never approve research automatically. Never train or deploy from the scheduled research job.
+- Manage with `hermes cron list`, `hermes cron runs 413b45e2f2bf`, and `hermes cron status`.

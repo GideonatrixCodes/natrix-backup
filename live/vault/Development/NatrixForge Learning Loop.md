@@ -105,3 +105,16 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 - Restart the control plane only by killing the current listener PID on 8790; watchdog relaunches it in approximately 15 seconds.
 - Never auto-approve external research or corrections.
 - Never auto-deploy a newly trained model.
+
+## Phase 2: Weekly Hermes research scout (scheduled 2026-11-23)
+
+- Hermes cron job ID: `413b45e2f2bf`.
+- Every Monday at 09:00 Africa/Johannesburg (SAST).
+- Research tracks: Unreal Engine/Genesis World, Roblox, FiveM/Qbox, and local AI/agent engineering.
+- Maximum 6 high-value findings per run, with publication/update dates, source URLs, confidence, project relevance and safe experiment suggestions.
+- Imports findings only to the pending research queue through the NatrixForge learning API; no auto-approval.
+- Writes reports to `D:\NatrixForge\research\reports\weekly-YYYY-MM-DD.md`.
+- Hermes cron continuity is enabled to deduplicate findings across runs; catch-up is enabled for one missed run after downtime.
+- Delivery target: local Hermes notifications/run history.
+- Strictly research-only: no model training, dataset export, deployment, model pulls/deletes or model switching.
+- Gateway was running and cron doctor reported no issues when the job was created. The first run was manually triggered for an initial integration check; inspect `hermes cron runs 413b45e2f2bf` for its outcome.
