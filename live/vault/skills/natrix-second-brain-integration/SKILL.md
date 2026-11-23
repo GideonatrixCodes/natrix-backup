@@ -54,3 +54,7 @@ metadata:
 - Direct routed specialist tasks that reach done, failed or cancelled are captured into the project archive exactly once. Do not separately archive children with parent_task_id; they belong to their parent project.
 - A concrete direct-task failure may create a pending lesson proposal. Pending proposals are not retrievable memory. Natrix must not approve or promote them automatically; the user reviews them in Office → Memory Room → Lesson Proposals.
 - Memory capture/sync is best-effort and must never block task completion, dispatch, dependency handling or retries. Never edit or reset the live task queue to capture memory.
+
+## Specialist performance evidence
+- Performance includes real done/failed/active task counts, success rate, average elapsed completion time from task timestamps, and persistent recovery retry counters.
+- Recovery retry history is stored in the existing company.db state table under natrix.retry_history.<task_id>. Counters begin accumulating after this version; never invent or backfill historical retry totals that were not recorded.
