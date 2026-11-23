@@ -908,22 +908,38 @@ def team_recommendations(kind, brief=""):
         learning = TEAM_MEMORY.learning_loop_insights()
         by_name = {x["specialist"]: x for x in learning.get("profiles", [])}
         domain = (result.get("domain") or kind or "").lower()
+        archived_kind_domains = {
+            "dev_job": "development", "coding": "development", "software": "development",
+            "brief_research": "research", "trend_research": "research",
+            "video_edit": "editing", "clip_edit": "editing",
+            "social_post": "publishing", "post": "publishing",
+            "thumbnail": "art", "image_generation": "art",
+            "security_job": "security", "audit": "security",
+            "orchestration": "orchestration",
+        }
         for candidate in result.get("recommendations", []):
             profile = by_name.get(candidate.get("name"), {})
             strengths = [x for x in profile.get("strengths", [])
-                         if x.get("kind", "").lower() in (kind.lower(), domain)]
+                         if x.get("kind", "").lower() in (kind.lower(), domain)
+                         or archived_kind_domains.get(x.get("kind", "").lower()) == domain]
             lessons = profile.get("approved_lessons", [])[:3]
             failures = [x for x in profile.get("failure_examples", [])
                         if x.get("kind", "").lower() in (kind.lower(), domain)][:2]
             candidate["learned_strengths"] = strengths
             candidate["approved_lessons"] = lessons
             candidate["failure_evidence"] = failures
+            candidate["learning_adjustment"] = 5 if strengths else 0
             if strengths:
-                candidate["reasons"].append("Learning loop: repeated completed work with an existing verified artifact")
+                candidate["score"] = round(min(100, candidate["score"] + 5), 1)
+                candidate["reasons"].append("Learning loop: repeated completed work with an existing verified artifact (+5 fit)")
             if lessons:
                 candidate["reasons"].append("Learning loop: %s approved lesson(s) available" % len(lessons))
             if failures:
                 candidate["reasons"].append("Learning loop: review recorded failure evidence before assignment")
+        result["recommendations"].sort(key=lambda x: (-x.get("score", 0), x.get("queue_load", 0), x.get("name", "")))
+        for rank, candidate in enumerate(result["recommendations"], 1):
+            candidate["rank"] = rank
+            candidate["recommendation"] = "Suggested lead" if rank == 1 else "Alternative specialist"
         result["learning_summary"] = {
             "archived_projects": learning.get("source_projects", 0),
             "specialists_with_history": len(learning.get("profiles", [])),
