@@ -241,3 +241,12 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Natrix dispatch now enforces one active task per specialist and only releases dependent tasks after all prerequisite IDs report `done`. Single-specialist routing retains its exact handoff marker even if that specialist is temporarily busy.
 - Live company DB was empty before watchdog activation; it remains empty after validation. No real work was queued or dispatched during the build.
 - `intent_watchdog_v2.py` was restarted successfully with the new scheduler. Dashboard watchdog restarted `server.py` and `/health` returned HTTP 200.
+## Natrix Memory Room — implemented 2026-11-23
+- Added a Memory Room tab to the docked 3D Office window as well as the standard Office view. The dock now switches between the existing StarNet 3D scene and the memory interface without replacing the scene or its assets.
+- Memory Room tabs: Memories, Project Archive and Specialist Performance. Memories can be searched, filtered by decision/lesson, added, edited, and deleted. Project archive entries are read-only. Specialist success rates are computed from actual `company.db` task rows; queued/active counts are displayed separately.
+- Added local dashboard endpoints: `GET /team-memory`, `POST /team-memory/save` and `POST /team-memory/delete`. The server imports the existing `core.team_memory` module and uses its separate `data/team_memory.db` store.
+- Memory changes never write to or delete the live task queue. Deleting a memory deletes only that memory row. Project outcomes remain read-only in the UI.
+- The empty project archive and specialist history states are explicit; no synthetic project entries, specialist rankings or success rates are generated.
+- Backups: `app.html.bak-memory-room-20261123`, `server.py.bak-memory-room-20261123`, and `core/team_memory.py.bak-memory-room-20261123`.
+- QA: 7 Python tests passed, including memory create/edit/delete, project capture idempotency, data shape and single-/multi-agent memory injection. Python compilation passed for server and memory modules. All 3 inline app scripts passed `node --check`. Live dashboard server restarted; `GET /team-memory` returned 7 decisions, 2 lessons, 0 projects and 0 specialists. HTTP API smoke test passed GET/create/edit/delete and confirmed the temporary test memory was removed.
+- Visual browser QA was not completed in this pass; the UI is integrated in the `?dock=bots` branch and the standard Office view, and should be visually checked after refresh.
