@@ -451,8 +451,13 @@
 
     /* Responsive */
     @media (max-width: 640px) {
-      .hero-title { font-size: 2.5rem; }
-      .section-title { font-size: 2rem; }
+      .hero { padding: 4rem 1rem 3rem; }
+      .hero-title { font-size: clamp(1.4rem, 6vw, 2.2rem); letter-spacing: .04em; line-height: 1.25; }
+      .section { padding: 3rem 1rem; }
+      .section-title { font-size: 1.55rem; letter-spacing: .12em; }
+      .glow-orb { width: 220px; height: 220px; filter: blur(60px); }
+      .orb-1 { left: -80px; top: -80px; }
+      .orb-2 { right: 0; bottom: -80px; }
     }
   </style>
 </head>
