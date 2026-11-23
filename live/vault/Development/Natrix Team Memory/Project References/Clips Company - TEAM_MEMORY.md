@@ -65,3 +65,13 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - `dashboard_data()` refreshes these notes from the canonical SQLite database. They are readable Obsidian views; structured edits remain through Office → Memory Room or the team-memory CLI, not by editing generated notes directly.
 - The Hermes `MEMORY.md` now points to this canonical location. Existing D: skills/plugins junctions and the reverse `plugins` junction are unchanged.
 - The intent router imports the same `core.team_memory` module, so task retrieval reads the D: database without changing routing rules or the task queue.
+
+
+## Memory-aware execution upgrade (2026-11-23)
+- Each routed specialist now receives a role-scoped memory context: relevant saved decisions/lessons, only its own historical specialist outcomes from similar projects, and only its own measured performance row.
+- The multi-agent parent retains the full project-level memory context for orchestration, while each child receives the filtered context for its role. Dependency results are still attached by the existing queue gate.
+- Direct single-specialist routed tasks are archived when they reach a terminal state. The archive stores the real specialist, task status, result/error and brief; it is keyed by the original task ID and captured idempotently.
+- Multi-agent child tasks remain part of their parent archive and are not separately duplicated as projects.
+- Concrete failures from direct specialist tasks create pending lesson proposals using the same review workflow as team failures. Pending proposals are never retrieved as approved memory; Office review is required.
+- Natrix's daemon/dispatch sync captures terminal direct tasks. Memory capture failures are logged and must never block task completion or queue processing.
+- No task rows are changed by memory capture, and the live queue remains at data/company.db on C:.

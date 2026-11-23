@@ -78,3 +78,10 @@ Use Office → Memory Room → Project Planner to preview a project before dispa
 - Read/write it through `core.team_memory`; the Markdown notes in that folder are generated Obsidian views, not independent sources of truth.
 - The live Clips Company task queue stays in `data/company.db` on C:. Never move, replace, or junction the task queue as part of memory maintenance.
 - Preserve the existing D: skills/desktop-plugins junctions and the reverse `plugins` junction.
+
+
+## Memory-aware specialist execution
+- The router uses scope_memory_context() so every specialist receives only its own performance history and matching specialist outcomes from similar archived projects, alongside relevant shared decisions/lessons.
+- Direct routed specialist jobs are archived once they become terminal. Their concrete failure text may create a pending lesson proposal; only an explicit Memory Room approval can promote it.
+- Multi-agent child outcomes remain in the parent project archive. Do not separately archive child tasks as independent projects.
+- Memory synchronization is advisory and failure-tolerant: it must never block or rewrite task execution, dependencies, retries, or the live queue.
