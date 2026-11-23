@@ -88,6 +88,17 @@
       text-transform: uppercase;
     }
 
+    .logo::before {
+      content: "";
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      margin-right: .65rem;
+      vertical-align: middle;
+      background: url("assets/logo-mark.png") center / contain no-repeat;
+      filter: drop-shadow(0 0 7px rgba(34,228,255,.35));
+    }
+
     .nav a {
       margin-left: 1rem;
       font-size: 0.8rem;
@@ -107,6 +118,11 @@
       z-index: 10;
       padding: 6rem 2rem 4rem;
       text-align: center;
+      background-image: linear-gradient(180deg, rgba(5,6,14,.76), rgba(5,6,14,.66)),
+                        url("assets/hero-city.png");
+      background-size: cover;
+      background-position: center 52%;
+      border-bottom: 1px solid rgba(34,228,255,.14);
     }
     .hero-title {
       font-size: 4rem;
@@ -407,6 +423,12 @@
     }
     .cover-art-2, .cover-art-5 { --cover-glow: rgba(255,46,136,.55); --cover-accent: var(--accent-magenta); }
     .cover-art-3, .cover-art-6 { --cover-glow: rgba(255,230,0,.3); --cover-accent: var(--accent-yellow); }
+    .cover-art-1 { background-image: linear-gradient(rgba(5,6,14,.12), rgba(5,6,14,.30)), url("assets/cover-1.png"); background-size: cover; background-position: center; }
+    .cover-art-2 { background-image: linear-gradient(rgba(5,6,14,.12), rgba(5,6,14,.30)), url("assets/cover-2.png"); background-size: cover; background-position: center; }
+    .cover-art-3 { background-image: linear-gradient(rgba(5,6,14,.12), rgba(5,6,14,.30)), url("assets/cover-3.png"); background-size: cover; background-position: center; }
+    .cover-art-4 { background-image: linear-gradient(rgba(5,6,14,.12), rgba(5,6,14,.30)), url("assets/cover-4.png"); background-size: cover; background-position: center; }
+    .cover-art-5 { background-image: linear-gradient(rgba(5,6,14,.12), rgba(5,6,14,.30)), url("assets/cover-5.png"); background-size: cover; background-position: center; }
+    .cover-art-6 { background-image: linear-gradient(rgba(5,6,14,.12), rgba(5,6,14,.30)), url("assets/cover-6.png"); background-size: cover; background-position: center; }
     .cover-number { position: absolute; left: 14px; top: 12px; color: var(--text-muted); font: 700 .7rem 'Orbitron', sans-serif; letter-spacing: .18em; }
     .cover-symbol { color: var(--cover-accent, var(--accent-cyan)); font: 900 3.8rem 'Orbitron', sans-serif; text-shadow: 0 0 18px currentColor; }
     .cover-caption { position: absolute; right: 12px; bottom: 10px; color: var(--text-muted); font: 700 .58rem 'Orbitron', sans-serif; letter-spacing: .16em; }
