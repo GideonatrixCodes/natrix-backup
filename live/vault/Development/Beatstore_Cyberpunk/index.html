@@ -197,7 +197,7 @@
     }
     .beat-card .tag.new {
       background: var(--accent-magenta);
-      color: var(void);
+      color: var(--void);
     }
     .beat-card img {
       width: 100%;
@@ -229,7 +229,7 @@
     .beat-card .bpm {
       font-size: 0.7rem;
       color: var(--accent-yellow);
-      background: var(void);
+      background: var(--void);
       padding: 0.15rem 0.4rem;
       border-radius: 3px;
       border: 1px solid var(--accent-yellow);
@@ -301,7 +301,7 @@
       letter-spacing: 2px;
       text-transform: uppercase;
       background: var(--accent-magenta);
-      color: var(void);
+      color: var(--void);
       border: none;
       border-radius: 4px;
       cursor: pointer;
@@ -366,7 +366,7 @@
       letter-spacing: 2px;
       text-transform: uppercase;
       background: var(--accent-cyan);
-      color: var(void);
+      color: var(--void);
       border: none;
       border-radius: 4px;
       cursor: pointer;
@@ -375,6 +375,80 @@
       box-shadow: 0 0 20px rgba(34, 228, 255, 0.4);
     }
 
+    html { scroll-behavior: smooth; }
+
+    .store-note, .status-note {
+      color: var(--text-muted);
+      text-align: center;
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+    .store-note { max-width: 650px; margin: -1.5rem auto 2.5rem; padding: 0 1rem; }
+
+    .cover-art {
+      height: 180px; margin-bottom: 1rem; border-radius: 5px; overflow: hidden;
+      position: relative; display: flex; align-items: center; justify-content: center;
+      isolation: isolate;
+      background: radial-gradient(circle at 72% 28%, var(--cover-glow, rgba(34,228,255,.5)), transparent 36%),
+                  linear-gradient(135deg, #080a18 0%, #14122b 55%, #080812 100%);
+      border: 1px solid rgba(34,228,255,.25);
+    }
+    .cover-art::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background: repeating-linear-gradient(0deg, transparent 0 11px, rgba(34,228,255,.08) 12px 13px),
+                  repeating-linear-gradient(90deg, transparent 0 24px, rgba(255,46,136,.07) 25px 26px);
+      transform: perspective(220px) rotateX(18deg) scale(1.25);
+    }
+    .cover-art::after {
+      content: ""; position: absolute; width: 118px; height: 118px;
+      border: 2px solid var(--cover-accent, var(--accent-cyan)); border-radius: 50%;
+      box-shadow: 0 0 20px var(--cover-accent, var(--accent-cyan)), inset 0 0 22px rgba(34,228,255,.16);
+      opacity: .75;
+    }
+    .cover-art-2, .cover-art-5 { --cover-glow: rgba(255,46,136,.55); --cover-accent: var(--accent-magenta); }
+    .cover-art-3, .cover-art-6 { --cover-glow: rgba(255,230,0,.3); --cover-accent: var(--accent-yellow); }
+    .cover-number { position: absolute; left: 14px; top: 12px; color: var(--text-muted); font: 700 .7rem 'Orbitron', sans-serif; letter-spacing: .18em; }
+    .cover-symbol { color: var(--cover-accent, var(--accent-cyan)); font: 900 3.8rem 'Orbitron', sans-serif; text-shadow: 0 0 18px currentColor; }
+    .cover-caption { position: absolute; right: 12px; bottom: 10px; color: var(--text-muted); font: 700 .58rem 'Orbitron', sans-serif; letter-spacing: .16em; }
+    .producer { color: var(--text-muted); font-size: .82rem; }
+    .beat-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+    .beat-buttons { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+    .action-btn, .preview-panel button {
+      border: 1px solid var(--accent-cyan); background: transparent; color: var(--accent-cyan);
+      border-radius: 4px; padding: .55rem .75rem;
+      font: 700 .65rem 'Orbitron', sans-serif; letter-spacing: .08em;
+      cursor: pointer; transition: .2s ease;
+    }
+    .action-btn:hover, .preview-panel button:hover { background: var(--accent-cyan); color: var(--void); }
+    .cart-btn { border-color: var(--accent-magenta); color: var(--accent-magenta); }
+    .cart-btn:hover { background: var(--accent-magenta); color: var(--void); }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-yellow); outline-offset: 3px; }
+
+    .preview-panel {
+      width: min(560px, 90vw); padding: 2.5rem 2rem; text-align: center;
+      background: var(--panel); border: 1px solid var(--accent-cyan); border-radius: 10px;
+      box-shadow: 0 0 45px rgba(34,228,255,.2);
+    }
+    .preview-panel h3 { color: var(--accent-cyan); letter-spacing: .08em; }
+    .preview-visualizer {
+      height: 120px; display: flex; align-items: center; justify-content: center;
+      gap: 7px; margin: 1.5rem 0; padding: 1rem;
+      background: #070914; border: 1px solid var(--border); border-radius: 6px;
+    }
+    .preview-visualizer span { width: 7px; height: 18%; border-radius: 4px; background: var(--accent-cyan); box-shadow: 0 0 10px rgba(34,228,255,.45); }
+    .preview-visualizer span:nth-child(3n) { background: var(--accent-magenta); }
+    .preview-visualizer.playing span { animation: equalize .55s ease-in-out infinite alternate; }
+    .preview-visualizer.playing span:nth-child(2n) { animation-delay: .16s; }
+    .preview-visualizer.playing span:nth-child(3n) { animation-delay: .3s; }
+    @keyframes equalize { from { height: 14%; } to { height: 88%; } }
+    .preview-panel .status-note { margin: 1rem 0 1.5rem; }
+
+    .cart-overlay .item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .cart-overlay .remove { background: transparent; border: 1px solid var(--accent-magenta); color: var(--accent-magenta); padding: .35rem .5rem; border-radius: 3px; }
+    .cart-overlay .remove:hover { background: var(--accent-magenta); color: var(--void); }
+    .empty-cart { color: var(--text-muted); }
+    .cart-overlay .status-note { max-width: 400px; text-align: left; }
+
     /* Responsive */
     @media (max-width: 640px) {
       .hero-title { font-size: 2.5rem; }
@@ -382,7 +456,7 @@
     }
   </style>
 </head>
-<body>
+<body id="top">
 
   <!-- Neon grid background -->
   <div class="neon-grid"></div>
@@ -391,7 +465,7 @@
 
   <!-- Header -->
   <header>
-    <a href="#" class="logo">NEON//VAULT</a>
+    <a href="#top" class="logo">NEON//VAULT</a>
     <nav class="nav">
       <a href="#store">Store</a>
       <a href="#contact">Contact</a>
@@ -409,6 +483,7 @@
   <main>
     <section class="section" id="store">
       <h2 class="section-title orbitron">Featured Beats</h2>
+      <p class="store-note">Six demo instrumentals from the underground. Preview the synth sketches, add tracks to your demo cart, and explore the sound.</p>
       <div class="beats-grid" id="beats-grid"></div>
     </section>
   </main>
@@ -422,6 +497,7 @@
         <input type="email" placeholder="Your email" required>
         <textarea rows="3" placeholder="Message" required></textarea>
         <button type="submit">SEND MESSAGE</button>
+        <p id="contact-status" class="status-note" role="status" aria-live="polite">Demo form only ? messages are not sent to a server.</p>
       </form>
     </div>
   </section>
@@ -432,259 +508,260 @@
   </footer>
 
   <!-- Preview Modal -->
-  <div class="preview-modal" id="preview-modal">
-    <span class="close" id="preview-close">&times;</span>
-    <canvas id="preview-canvas"></canvas>
+  <div class="preview-modal" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <button class="close" id="preview-close" type="button" aria-label="Close preview">&times;</button>
+    <div class="preview-panel">
+      <h3 id="preview-title">Choose a beat to preview</h3>
+      <div class="preview-visualizer" id="preview-visualizer" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p id="preview-status" class="status-note" role="status" aria-live="polite">Synthetic browser demo only ? no licensed audio is included.</p>
+      <button id="preview-stop" type="button">STOP PREVIEW</button>
+    </div>
   </div>
 
   <!-- Cart Overlay -->
   <div class="cart-overlay" id="cart-overlay">
-    <span class="close" id="cart-close">&times;</span>
+    <button class="close" id="cart-close" type="button" aria-label="Close cart">&times;</button>
     <h3>Cart</h3>
     <div id="cart-items">
       <!-- cart items injected by JS -->
     </div>
     <div class="total">Total: <span id="cart-total">$0</span></div>
-    <button id="checkout-btn">Checkout</button>
+    <button id="checkout-btn" type="button">Demo Checkout</button>
+    <p id="checkout-message" class="status-note" role="status" aria-live="polite">Demo cart only ? no payment is processed.</p>
   </div>
 
   <script>
-    // Beat data with genre and BPM metadata
-    const beats = [
-      { 
-        id: 1, 
-        title: "Neon Genesis", 
-        producer: "Lunar", 
-        price: "$25",
-        genre: "Synthwave",
-        bpm: "128",
-        previewUrl: "synth1"
-      },
-      { 
-        id: 2, 
-        title: "Digital Rain", 
-        producer: "Matrix", 
-        price: "$30",
-        genre: "Glitch Hop",
-        bpm: "140",
-        previewUrl: "synth2"
-      },
-      { 
-        id: 3, 
-        title: "Circuit Heart", 
-        producer: "Neon", 
-        price: "$28",
-        genre: "Drum & Bass",
-        bpm: "174",
-        previewUrl: "synth3"
-      },
-      { 
-        id: 4, 
-        title: "Void Runner", 
-        producer: "Orbit", 
-        price: "$35",
-        genre: "Techno",
-        bpm: "126",
-        previewUrl: "synth4"
-      },
-      { 
-        id: 5, 
-        title: "Glitch City", 
-        producer: "Static", 
-        price: "$22",
-        genre: "Experimental",
-        bpm: "115",
-        previewUrl: "synth5"
-      },
-      { 
-        id: 6, 
-        title: "Midnight Drive", 
-        producer: "Velocity", 
-        price: "$26",
-        genre: "Chillhop",
-        bpm: "92",
-        previewUrl: "synth6"
-      }
-    ];
+(() => {
+  'use strict';
 
-    // Demo synth preview oscillator context
-    let audioContext = null;
-    let currentOscillator = null;
-    let currentGain = null;
+  const beats = [
+    { id: 1, title: 'Neon Genesis', producer: 'Lunar', price: '$25', genre: 'Synthwave', bpm: 128 },
+    { id: 2, title: 'Digital Rain', producer: 'Matrix', price: '$30', genre: 'Glitch Hop', bpm: 140 },
+    { id: 3, title: 'Circuit Heart', producer: 'Neon', price: '$28', genre: 'Drum & Bass', bpm: 174 },
+    { id: 4, title: 'Void Runner', producer: 'Orbit', price: '$35', genre: 'Techno', bpm: 126 },
+    { id: 5, title: 'Glitch City', producer: 'Static', price: '$22', genre: 'Experimental', bpm: 115 },
+    { id: 6, title: 'Midnight Drive', producer: 'Velocity', price: '$26', genre: 'Chillhop', bpm: 92 }
+  ];
 
-    function initAudioContext() {
-      if (!audioContext) {
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (!currentOscillator) {
-        currentOscillator = audioContext.createOscillator();
-        currentGain = audioContext.createGain();
-        currentOscillator.connect(currentGain);
-        currentGain.connect(audioContext.destination);
-        currentOscillator.start();
-      }
+  const grid = document.getElementById('beats-grid');
+  const cartOverlay = document.getElementById('cart-overlay');
+  const cartItems = document.getElementById('cart-items');
+  const cartTotal = document.getElementById('cart-total');
+  const checkoutMessage = document.getElementById('checkout-message');
+  const previewModal = document.getElementById('preview-modal');
+  const previewTitle = document.getElementById('preview-title');
+  const previewStatus = document.getElementById('preview-status');
+  const previewVisualizer = document.getElementById('preview-visualizer');
+  const contactStatus = document.getElementById('contact-status');
+
+  const cart = [];
+  let audioContext = null;
+  let activeNodes = [];
+  let previewTimer = null;
+
+  function priceNumber(price) {
+    return Number(String(price).replace(/[^0-9.]/g, '')) || 0;
+  }
+
+  function renderBeats() {
+    grid.innerHTML = beats.map((beat) => {
+      const label = beat.id <= 2 ? '<span class="tag new">NEW</span>' : '<span class="tag">FEATURED</span>';
+      return '<article class="beat-card">' +
+        label +
+        '<div class="cover-art cover-art-' + beat.id + '" role="img" aria-label="Abstract neon artwork for ' + beat.title + '">' +
+          '<span class="cover-number">0' + beat.id + '</span>' +
+          '<span class="cover-symbol" aria-hidden="true">?</span>' +
+          '<span class="cover-caption">NEON//VAULT</span>' +
+        '</div>' +
+        '<h3>' + beat.title + '</h3>' +
+        '<p class="producer">Produced by ' + beat.producer + '</p>' +
+        '<div class="meta"><span class="genre">' + beat.genre + '</span><span class="bpm">' + beat.bpm + ' BPM</span></div>' +
+        '<div class="beat-actions">' +
+          '<span class="price">' + beat.price + '</span>' +
+          '<div class="beat-buttons">' +
+            '<button class="action-btn preview-btn" type="button" data-action="preview" data-id="' + beat.id + '">PREVIEW</button>' +
+            '<button class="action-btn cart-btn" type="button" data-action="cart" data-id="' + beat.id + '">ADD TO CART</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function stopDemoPreview(updateStatus) {
+    if (previewTimer) {
+      window.clearTimeout(previewTimer);
+      previewTimer = null;
     }
-
-    function playDemoPreview(beat) {
-      initAudioContext();
-      // Stop any existing preview
-      if (currentOscillator) {
-        currentOscillator.fadeOut(0.1);
-        setTimeout(() => {
-          currentOscillator.stop();
-          currentOscillator = audioContext.createOscillator();
-          currentGain = audioContext.createGain();
-          currentOscillator.connect(currentGain);
-          currentGain.connect(audioContext.destination);
-          currentOscillator.start();
-        }, 150);
-      } else {
-        currentOscillator = audioContext.createOscillator();
-        currentGain = audioContext.createGain();
-        currentOscillator.connect(currentGain);
-        currentGain.connect(audioContext.destination);
-        currentOscillator.start();
-      }
-
-      // Map BPM to note frequency for a synth lead
-      const bpm = parseInt(beat.bpm);
-      const noteFreqs = { C3: 130.81, C3#: 138.59, D3: 146.83, D3#: 155.56, E3: 164.81, F3: 174.61, F3#: 184.99, G3: 196, G3#: 207.65, A3: 220, A3#: 233.08, B3: 246.94 };
-      // Use chord based on beat id for variety
-      const notes = [noteFreqs.E3, noteFreqs.G3, noteFreqs.B3];
-      const freq = notes[beat.id % 3];
-      
-      currentOscillator.frequency.value = freq;
-      currentOscillator.type = "sine";
-      setTimeout(() => { currentOscillator.fadeOut(1.5); }, 100);
-    }
-
-    // Beat card rendering
-    const grid = document.getElementById('beats-grid');
-    beats.forEach(beat => {
-      const card = document.createElement('div');
-      card.className = 'beat-card';
-      card.innerHTML = `
-        <span class="tag ${beat.id <= 2 ? 'new' : ''}">NEW</span>
-        <img src="https://picsum.photos/seed/${beat.id}/400/400" alt="${beat.title} cover">
-        <h4>${beat.title}</h4>
-        <p>by ${beat.producer}</p>
-        <p class="meta">
-          <span class="genre">${beat.genre}</span>
-          <span class="bpm">BPM:${beat.bpm}</span>
-        </p>
-        <p class="price">${beat.price}</p>
-      `;
-      
-      // Click to preview
-      card.addEventListener('click', () => playDemoPreview(beat));
-      
-      // Add to cart
-      const addToCartBtn = document.createElement('button');
-      addToCartBtn.className = 'add-to-cart orbitron';
-      addToCartBtn.textContent = "ADD TO CART";
-      addToCartBtn.style.marginTop = "0.5rem";
-      addToCartBtn.style.padding = "0.5rem 1rem";
-      addToCartBtn.style.fontSize = "0.7rem";
-      addToCartBtn.style letterSpacing = "1px";
-      card.appendChild(addToCartBtn);
-      
-      addToCartBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        addToCart(beat);
-      });
-      
-      grid.appendChild(card);
-    });
-
-    // Cart state
-    let cart = [];
-
-    function addToCart(beat) {
-      cart.push({ ...beat, qty: 1 });
-      renderCart();
-    }
-
-    function removeFromCart(index) {
-      cart.splice(index, 1);
-      renderCart();
-    }
-
-    function renderCart() {
-      const cartContainer = document.getElementById('cart-items');
-      const totalEl = document.getElementById('cart-total');
-      
-      if (cart.length === 0) {
-        cartContainer.innerHTML = '<p style="color: var(--text-muted);">Cart is empty</p>';
-        totalEl.textContent = "$0";
-        showCartOverlay(false);
-        return;
-      }
-
-      let html = '';
-      let total = 0;
-      cart.forEach((item, i) => {
-        const price = parseInt(item.price.replace('$', ''));
-        total += price;
-        html += `
-          <div class="item">
-            <span>${item.title} — ${item.price}</span>
-            <span class="remove" onclick="removeFromCart(${i})">×</span>
-          </div>
-        `;
-      });
-      
-      cartContainer.innerHTML = html;
-      totalEl.textContent = `$${total}`;
-      showCartOverlay(true);
-    }
-
-    function showCartOverlay(show) {
-      const overlay = document.getElementById('cart-overlay');
-      if (show) {
-        overlay.classList.add('active');
-      } else {
-        overlay.classList.remove('active');
-      }
-    }
-
-    // Navigation smooth scroll
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-      anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth' });
+    if (audioContext) {
+      const now = audioContext.currentTime;
+      activeNodes.forEach((node) => {
+        try {
+          node.gain.gain.cancelScheduledValues(now);
+          node.gain.gain.setTargetAtTime(0.0001, now, 0.025);
+          node.oscillator.stop(now + 0.12);
+        } catch (_) {
+          // An oscillator may already have reached its scheduled stop time.
         }
       });
-    });
+    }
+    activeNodes = [];
+    previewVisualizer.classList.remove('playing');
+    if (updateStatus !== false) {
+      previewStatus.textContent = 'Preview stopped. This was a synthesized browser demo.';
+    }
+  }
 
-    // Contact form
-    document.getElementById('contact-form').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const btn = this.querySelector('button');
-      const originalText = btn.textContent;
-      btn.textContent = "SENT";
-      btn.style.background = "#0F0";
-      setTimeout(() => { btn.textContent = originalBtn; btn.style.background = ""; }, 2000);
-    });
+  async function playDemoPreview(beat) {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    previewModal.classList.add('active');
+    previewTitle.textContent = beat.title + ' ? ' + beat.bpm + ' BPM';
 
-    // Cart close button
-    document.getElementById('cart-close').addEventListener('click', () => showCartOverlay(false));
-    document.getElementById('preview-close').addEventListener('click', () => document.getElementById('preview-modal').classList.remove('active'));
+    if (!AudioContextConstructor) {
+      previewStatus.textContent = 'Web Audio is not supported in this browser.';
+      return;
+    }
 
-    // Open preview modal on beat card click (replacing the simple click)
-    document.querySelectorAll('.beat-card').forEach((card, i) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.className.includes('add-to-cart')) return;
-        const beat = beats[i];
-        playDemoPreview(beat);
-        document.getElementById('preview-modal').classList.add('active');
-      });
-    });
+    try {
+      if (!audioContext) {
+        audioContext = new AudioContextConstructor();
+      }
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
+      stopDemoPreview(false);
 
-    // Initialize: hide cart initially, show "add to cart" buttons already rendered
+      const roots = [110, 123.47, 130.81, 146.83, 164.81, 174.61];
+      const scale = [1, 1.25, 1.5, 2, 1.5, 1.25, 1, 0.75];
+      const root = roots[(beat.id - 1) % roots.length];
+      const halfBeat = 60 / Number(beat.bpm) / 2;
+      const startAt = audioContext.currentTime + 0.05;
+
+      for (let i = 0; i < 16; i += 1) {
+        const start = startAt + i * halfBeat;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = beat.id % 2 === 0 ? 'sine' : 'triangle';
+        oscillator.frequency.setValueAtTime(root * scale[i % scale.length], start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.045, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + halfBeat * 0.82);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(start);
+        oscillator.stop(start + halfBeat * 0.9);
+        activeNodes.push({ oscillator: oscillator, gain: gain });
+      }
+
+      previewStatus.textContent = 'Playing a synthesized demo preview ? this is not an actual beat recording.';
+      previewVisualizer.classList.add('playing');
+      previewTimer = window.setTimeout(() => {
+        activeNodes = [];
+        previewVisualizer.classList.remove('playing');
+        previewStatus.textContent = 'Demo preview finished. No audio file was used.';
+        previewTimer = null;
+      }, 16 * halfBeat * 1000 + 400);
+    } catch (error) {
+      previewVisualizer.classList.remove('playing');
+      previewStatus.textContent = 'Audio preview unavailable: ' + error.message;
+    }
+  }
+
+  function renderCart() {
+    if (cart.length === 0) {
+      cartItems.innerHTML = '<p class="empty-cart">Your cart is empty.</p>';
+      cartTotal.textContent = '$0';
+      cartOverlay.classList.remove('active');
+      return;
+    }
+
+    let total = 0;
+    cartItems.innerHTML = cart.map((item, index) => {
+      total += priceNumber(item.price) * item.qty;
+      return '<div class="item">' +
+        '<span>' + item.title + ' ? ' + item.qty + ' ? $' + (priceNumber(item.price) * item.qty) + '</span>' +
+        '<button class="remove" type="button" data-remove="' + index + '">REMOVE</button>' +
+      '</div>';
+    }).join('');
+    cartTotal.textContent = '$' + total;
+    cartOverlay.classList.add('active');
+  }
+
+  function addToCart(beat) {
+    const existing = cart.find((item) => item.id === beat.id);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({ id: beat.id, title: beat.title, price: beat.price, qty: 1 });
+    }
+    checkoutMessage.textContent = 'Demo cart only ? no payment is processed.';
     renderCart();
-  </script>
+  }
+
+  grid.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const beat = beats.find((item) => item.id === Number(button.dataset.id));
+    if (!beat) return;
+    if (button.dataset.action === 'preview') {
+      playDemoPreview(beat);
+    } else if (button.dataset.action === 'cart') {
+      addToCart(beat);
+    }
+  });
+
+  cartItems.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-remove]');
+    if (!button) return;
+    cart.splice(Number(button.dataset.remove), 1);
+    renderCart();
+  });
+
+  document.getElementById('checkout-btn').addEventListener('click', () => {
+    checkoutMessage.textContent = cart.length
+      ? 'Demo checkout only. No payment was taken and no order was placed.'
+      : 'Add a beat to your cart first.';
+  });
+
+  document.getElementById('cart-close').addEventListener('click', () => {
+    cartOverlay.classList.remove('active');
+  });
+
+  document.getElementById('preview-close').addEventListener('click', () => {
+    stopDemoPreview(false);
+    previewModal.classList.remove('active');
+  });
+
+  document.getElementById('preview-stop').addEventListener('click', () => {
+    stopDemoPreview(true);
+  });
+
+  previewModal.addEventListener('click', (event) => {
+    if (event.target === previewModal) {
+      stopDemoPreview(false);
+      previewModal.classList.remove('active');
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      cartOverlay.classList.remove('active');
+      previewModal.classList.remove('active');
+      stopDemoPreview(false);
+    }
+  });
+
+  document.getElementById('contact-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    contactStatus.textContent = 'Demo only: your message was not sent or stored. Connect a contact service to receive enquiries.';
+    event.currentTarget.reset();
+  });
+
+  renderBeats();
+  renderCart();
+})();
+</script>
 
 </body>
 </html>
