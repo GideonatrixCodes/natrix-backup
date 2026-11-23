@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generation": "2eeaf0eff82d0bfe",
-  "revision": 70,
+  "revision": 72,
   "values": {
     "hermes.desktop.model-presets": "{\"nous::qwen/qwen4-max:free\":{\"effort\":\"low\",\"serviceTier\":\"normal\",\"fast\":false},\"nous::upstage/solar-mini4:free\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nous::anthropic/claude-opus-4.8\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nous::stepfun/step-3.7-flash:free\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"om::auto\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"om::free-router\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nous::auto\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nous::meituan/longcat-2.5:free\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"local::auto/coding:free\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"local::auto/best-coding\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nous::tencent/hy4-flash:free\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nvidia::nvidia/nemotron-3.5-lightning-30b-a3b\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nvidia::meta/llama-3.2-11b-vision-instruct\":{\"serviceTier\":\"normal\",\"fast\":false},\"nvidia::moonshotai/kimi-k2.6\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false},\"nvidia::z-ai/glm-5.3-flash\":{\"effort\":\"medium\",\"serviceTier\":\"normal\",\"fast\":false}}",
     "hermes.desktop.tips.last.v1": "right-pane",
