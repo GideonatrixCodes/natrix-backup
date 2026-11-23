@@ -47,7 +47,7 @@ Archived project outcomes are displayed in a separate section per specialist:
 
 - GET `/team-memory/accountability`.
 - Memory Room → Specialist Accountability.
-- The panel displays live metrics, archived evidence, task-type history, retry data, sample confidence and failure details.
+- The panel displays live metrics, archived evidence, task-type history, retry data, sample confidence, failure details, explicit dependency waits, blocking dependents and failed-prerequisite impact.
 - Refresh reloads local records from the read-only report.
 
 ## Safety guarantees
@@ -60,8 +60,8 @@ Archived project outcomes are displayed in a separate section per specialist:
 
 ## Validation
 
-- 7 focused tests passed, covering live outcome accounting, retries, sample thresholds, artifact verification, median duration, archive separation, internal-task exclusion, missing DB handling and read-only behavior.
-- Full Clips Company test suite: 259 passed.
+- 9 focused tests passed, including explicit dependency waits, blocker attribution and failed-prerequisite impact, alongside live outcome accounting, retries, sample thresholds, artifact verification, median duration, archive separation, internal-task exclusion, missing DB handling and read-only behavior.
+- Full Clips Company test suite: 261 passed.
 - All 7 inline Office JavaScript blocks passed `node --check`.
 - Python compilation passed for the new module and Office server.
 - Live endpoint `/team-memory/accountability` returned HTTP 200 after the Office restart; `/health`, `/team-memory/health` and `/command-centre` also returned HTTP 200.
