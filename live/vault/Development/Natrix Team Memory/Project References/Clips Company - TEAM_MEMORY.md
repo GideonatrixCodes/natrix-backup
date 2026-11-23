@@ -34,3 +34,49 @@
 ## Change Review Intelligence v3
 
 Implemented `core/project_change_review.py` and Office endpoints `/team-memory/change-review` and `/team-memory/change-review/decision`. The Memory Room includes a Change Review inbox grouping changed specialist-reported files by stage, explaining direct vs static-dependency evidence, and showing confidence and approved test-profile status. Decisions (`approved`, `dismissed`, `reviewed`) are append-only with optional notes. No tests, builds, repairs, retries, task-queue changes, or artifact edits are triggered by review actions. See the D: Second Brain note `Development/Natrix Team Memory/Change Review Intelligence v3.md`.
+
+
+## Unified Project Health v1
+
+Implemented `core/project_health.py` and Office GET endpoint `/team-memory/health`. The Memory Room Project Health tab aggregates existing approved-project execution, handover, static QA, saved test-run regression comparisons, checkpoint metadata and human change-review decisions. Statuses are `attention`, `watch`, and `on_track`; missing test/QA data is `not_run`, never assumed passing. The aggregation is read-only and does not create tasks, execute tests, or alter task state. See D: Second Brain note `Development/Natrix Team Memory/Unified Project Health v1.md`.
+
+
+## Specialist Accountability v1 (2026-11-23)
+- Added read-only `core/specialist_accountability.py` and Office GET `/team-memory/accountability`.
+- Extends Memory Room Specialist Performance into evidence-based profiles: done/failed/cancelled/active/explicitly blocked and dependency-wait counts, blocker/dependent impact, success rate, attempt-based retry rate, median completion time, verified existing artifact paths, task-kind outcomes and concrete failure examples.
+- Live task history and archived Second Brain project outcomes are separate to prevent double counting. Natrix orchestration/dispatch rows are excluded.
+- Confidence labels describe sample volume only: under 5 insufficient, 5–9 early signal, 10+ established sample. No rankings, automatic assignment changes, retries, queue edits or memory promotion.
+- 9 focused tests passed, including dependency blocker attribution; full Clips Company suite: 261 passed; all 7 inline Office JS blocks passed Node syntax checks; Python compilation passed. `/health`, `/team-memory/accountability`, `/team-memory/health` and `/command-centre` returned HTTP 200 after restart; live queue remained at 20 rows.
+- Canonical D: note: `Development/Natrix Team Memory/Specialist Accountability v1.md`.
+
+
+## Autonomous Project Workflow v1 (2026-11-23)
+- Added `core/project_workflow.py`; exact approved stage completion now automatically checkpoints specialist-reported artifact paths and runs bounded static QA.
+- Added append-only `project_workflow_events` and Office GET `/team-memory/workflow`; Memory Room → Autonomous Workflow shows stage QA, next action, dependency holds and handover readiness.
+- Natrix's prerequisite dispatcher now holds dependent project tasks in `pending` when an approved predecessor stage has a confirmed static QA failure. After the artifact is corrected and static QA passes, normal dispatch releases the dependent task. Ordinary non-project dependencies are unchanged.
+- `review_required` remains visible but does not hard-block the queue. Runtime tests, test profile creation, baseline promotion, repair tasks, builds, deployment and final requirement/handover approval remain explicit.
+- No automatic retries, repairs, reassignment, task creation/deletion or retroactive project registration.
+- 4 workflow tests + 4 dependency tests passed; full Clips Company suite: 266 passed; Python compilation passed; all 7 inline Office JS blocks passed Node syntax checks. Live endpoint verification and post-restart queue preservation are recorded in the canonical D: note.
+- Canonical D: note: `Development/Natrix Team Memory/Autonomous Project Workflow v1.md`.
+
+
+## Integration & Reliability v1 (2026-11-23)
+- Added read-only `core/integration_reliability.py` and GET `/team-memory/reliability`; Memory Room → INTEGRATION & RELIABILITY.
+- Audits company.db and canonical D: team_memory.db SQLite integrity, foreign-key integrity, deployed module tables, task/project references, workflow event gaps, latest failed-QA dependency progression, orphan workflow events and orphan regression baselines.
+- Findings are healthy/watch/attention; historical gaps are surfaced for review. No schema migration, task/project mutation, retries, repairs, reassignment, queue reset or automatic data correction.
+- 5 focused tests passed; full Clips Company suite: 271 passed; Python compilation passed; all 7 Office inline JS blocks passed syntax checks.
+- Live audit: healthy, company.db 11/11 expected tables and integrity ok, Second Brain 4/4 tables and integrity ok, 0 foreign-key violations, no findings. Live queue 20 tasks (19 done, 1 failed), project registry 0; no data changed.
+- Canonical D: note: `Development/Natrix Team Memory/Integration & Reliability v1.md`.
+
+
+## Project Pilot Launcher v1 (2026-11-23)
+- Upgraded the Memory Room Project Planner into Project Pilot Launcher v1 with required project name, objective, deliverables and measurable acceptance criteria.
+- The local planner still uses saved decisions, approved lessons, similar archived projects, specialist performance and measured workload. The complete pilot contract is included in the brief sent to the selected specialists.
+- Added project_pilot_specs persistence, linked only after the existing explicit multi-agent queue approval and exact specialist task-ID registration. Single-specialist/direct routes cannot be registered as tracked team pilots.
+- Each acceptance criterion becomes a separate human review gate in Project Completion & Handover. It is reviewable only when all project stages are done and every stage has at least one explicitly reported nonempty artifact. Artifact presence is not treated as proof; human review is still required.
+- Live Execution and Completion views show the project name; Completion also shows the approved deliverables. Integration & Reliability checks the new pilot metadata table.
+- No task reset, deletion, restoration, reassignment, auto-approval, auto-repair, deployment or silent memory mutation. Preview is read-only; only explicit Confirm & Queue creates tasks.
+- 4 pilot API tests + 2 persistence/criterion tests passed; full Clips Company suite: 277 passed; Python compilation passed; all 7 inline Office JS blocks passed Node syntax checks. Temporary test databases only; no real pilot queued.
+- Canonical D: note: Development/Natrix Team Memory/Project Pilot Launcher v1.md.
+
+- Live deployment: Office endpoints returned HTTP 200; reliability healthy; synthetic POST preview assembled EDD → ED → Dexter; live queue remained 20 and project registry remained 0. No pilot queued.
