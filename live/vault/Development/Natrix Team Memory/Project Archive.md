@@ -2,6 +2,55 @@
 
 Includes multi-agent parent projects and directly routed single-specialist tasks. Multi-agent child tasks remain attached to their parent record.
 
+## Build me a simple homepage for a beatstore with cyberpunk neon (Task #7796)
+- Status: failed
+- Captured: 2026-11-23 14:52:49
+
+Design the visual direction and build a website or application based on this request: Build me a simple homepage for a beatstore with cyberpunk neon.
+
+PROJECT PILOT: Build me a simple homepage for a beatstore with cyberpunk neon
+DELIVERABLES:
+- A working local implementation of the requested website, app, game or tool
+- All source files and required assets saved in a dedicated Development project folder
+- A build report with exact file paths, run instructions and verification results
+ACCEPTANCE CRITERIA (must be addressed and reported):
+- The requested core experience is implemented, not merely described in a plan
+- The project can be launched locally using documented steps
+- The specialist reports real files and verification evidence; no fabricated completion claims
+
+### Plan
+
+[
+  "ed",
+  "dexter"
+]
+
+### Specialist outcomes
+
+[
+  {
+    "bot": "ed",
+    "kind": "art_job",
+    "status": "failed",
+    "error": "dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.",
+    "result": {
+      "result_excerpt": ""
+    }
+  },
+  {
+    "bot": "dexter",
+    "kind": "dev_job",
+    "status": "failed",
+    "error": "dependency failed: required task 7797 (ed/art_job) ended failed: dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.",
+    "result": {
+      "result_excerpt": ""
+    }
+  }
+]
+
+
+---
+
 ## [ASYNC DELEGATION BATCH COMPLETE — deleg_1f403812] A background fan-out unit you dispatched earlier  (Task #7794)
 - Status: failed
 - Captured: 2026-11-23 14:23:59

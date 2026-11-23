@@ -2,6 +2,24 @@
 
 Pending proposals are not used as memory until reviewed and approved in Office → Memory Room.
 
+## Review failure lesson: dexter (Proposal #5)
+- Project task: 7796
+- Specialist: dexter
+- Status: pending
+
+Project: Build me a simple homepage for a beatstore with cyberpunk neon (task #7796). Specialist: dexter. Recorded failure: dependency failed: required task 7797 (ed/art_job) ended failed: dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
+
+Review this incident and rewrite it as a reusable lesson before approving.
+
+## Review failure lesson: ed (Proposal #4)
+- Project task: 7796
+- Specialist: ed
+- Status: pending
+
+Project: Build me a simple homepage for a beatstore with cyberpunk neon (task #7796). Specialist: ed. Recorded failure: dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
+
+Review this incident and rewrite it as a reusable lesson before approving.
+
 ## Review failure lesson: ed (Proposal #3)
 - Project task: 7794
 - Specialist: ed
