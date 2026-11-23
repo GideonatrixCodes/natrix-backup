@@ -1,0 +1,7 @@
+.env
+.env.*.local
+data/
+node_modules/
+private-beat/*.mp3
+private-beat/*.wav
+private-beat/*.flac
