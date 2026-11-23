@@ -1,0 +1,30 @@
+{
+  "host": "127.0.0.1",
+  "port": 8791,
+  "vault_root": "D:\\mysecondbrain_gideonatrix\\mysecondbrain",
+  "ollama_url": "http://127.0.0.1:11434",
+  "embedding_model": "nomic-embed-text:latest",
+  "chat_model": "qwen:latest",
+  "max_file_bytes": 2000000,
+  "chunk_chars": 1800,
+  "chunk_overlap": 200,
+  "top_k": 6,
+  "excluded_dirs": [
+    ".obsidian",
+    ".git",
+    "node_modules",
+    "__pycache__",
+    "Security",
+    "data",
+    "logs",
+    "cache",
+    "sessions",
+    "runtime",
+    "models",
+    "exports"
+  ],
+  "allowed_extensions": [
+    ".md"
+  ],
+  "require_approval_for_training": true
+}
