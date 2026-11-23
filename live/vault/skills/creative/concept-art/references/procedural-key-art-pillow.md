@@ -20,7 +20,7 @@ def vgrad(w, h, stops):
     for i in range(len(stops) - 1):
         p0, c0 = stops[i]; p1, c1 = stops[i + 1]
         m = (ys >= p0) & (ys <= p1)
-        t = ((ys[m] - p0) / max(p1 - p0, 1e-6))[:, None]
+        t = ((ys[m] - p0) / max(p1 - p0, 1e-6))[:, None, None]
         arr[m] = np.array(c0) * (1 - t) + np.array(c1) * t
     return Image.fromarray(arr.astype(np.uint8), "RGB")
 
@@ -157,8 +157,8 @@ Non-negotiable before any `Image.fromarray` or `alpha_composite` call:
 - `fromarray()` rejects `float32`/`float64` arrays — always `.astype(np.uint8)` first.
 - `fromarray(x, "RGBA")` needs 4 channels; 3-channel RGB must be `np.dstack([rgb, alpha])`.
 - Mask-indexing a 3D array along axis 0 keeps trailing dims: `arr[m]` is `(count, w, 3)`,
-  so an RHS of `(count, 3)` does not broadcast — add a column axis `[..., None, :]` before
-  the assignment.
+  so an RHS of `(count, 3)` or `(count, 1)` does not broadcast — reshape to
+  `(count, 1, 1)` with `[:, None, None]` before the assignment.
 - `np.asarray(img)` on an RGBA image yields 4 channels; call `img.convert("RGB")` first
   so the array is `(h, w, 3)` and `fromarray(..., "RGB")` accepts it.
 - Compute polygon corners with `min/max`; `ImageDraw.rectangle` rejects `y1 < y0`.
