@@ -23,3 +23,5 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 Last synchronized: 2026-11-23T12:40:56+02:00
 
 - [Project Regression Intelligence v1](Project%20Regression%20Intelligence%20v1.md) — versioned passing-test baselines, per-test outcome tracking, regression and coverage-change detection across later runs.
+
+- [Project Change Intelligence v1](Project%20Change%20Intelligence%20v1.md) — explicit SHA-256 checkpoints, specialist file-change history, conservative static dependency links and suggested stage retests.

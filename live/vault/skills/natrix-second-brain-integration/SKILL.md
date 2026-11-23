@@ -9,3 +9,14 @@
 - No automatic baseline promotion or test execution; existing user confirmations, local path confinement, shell=False, timeout/output bounds and separate task metadata remain. No task rows are modified.
 - 16 focused tests and full 236-test suite passed; temporary fixture projects only, no production project tests or baselines created.
 - Canonical note: `Development/Natrix Team Memory/Project Regression Intelligence v1.md`.
+
+
+## Natrix Project Change Intelligence v1 (2026-11-23)
+- Added append-only project checkpoint and per-file snapshot metadata to local Clips Company company.db.
+- Capture is an explicit Office action. It hashes only absolute artifact paths reported by the exact tasks linked to approved project stages and confined to the two approved local roots; per-file hash limit is 20 MB.
+- Snapshots retain current and previous SHA-256 values, file status, size, stage, specialist, task ID and capture time. First capture establishes the initial baseline; later captures classify unchanged/modified/newly reported files.
+- Dependency links are conservative and limited to the current reported artifact set: Python AST imports (high confidence) and relative JS import/require pattern matching (medium confidence). This is not a complete runtime dependency graph.
+- Changed source files can flag importing artifact stages for review. The Office identifies whether an approved test profile is enabled, but does not run tests or builds automatically.
+- No task queue mutation, repair, retry, reassignment, broad filesystem scan or deliverable-file modification.
+- 7 focused tests and full 243-test suite passed; all 3 non-empty Office inline JS blocks passed Node syntax validation. Only temporary fixtures were captured; no production checkpoint yet.
+- Canonical note: Development/Natrix Team Memory/Project Change Intelligence v1.md.
