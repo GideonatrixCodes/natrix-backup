@@ -1891,6 +1891,73 @@ def route_dashboard_task(text, session_id):
         return {"error": "routing unavailable: " + str(exc)}
 
 
+def _is_conversational_build_request(text):
+    """Recognize clear creation requests; questions and explanations stay in normal chat."""
+    value = str(text or "").strip()
+    if not value or re.search(r"\b(how do i|how can i|what is|explain|tell me about|should i|dont|do not)\b", value, re.I):
+        return False
+    action = re.search(r"\b(create|build|develop|make|design and build|develop for me)\b", value, re.I)
+    target = re.search(r"\b(website|web site|web app|application|software|video game|game|dashboard|API|automation|script|tool|platform|prototype)\b", value, re.I)
+    return bool(action and target)
+
+
+def _conversational_build_project(text, session_id):
+    """Turn a clear chat build request into a reviewed, tracked local team project."""
+    import hashlib
+    objective = str(text or "").strip()
+    if len(objective) > 4500:
+        raise ValueError("Build brief is too long. Please keep it under 4,500 characters.")
+    # The contract makes the creative and development stages explicit so the
+    # existing router forms a real dependent team for a single-sentence request.
+    subject = re.sub(r"^.*?\b(?:for me|to)\b", "", objective, flags=re.I).strip(" .!?")
+    subject = subject[:70] or objective[:70]
+    project_name = (subject[:1].upper() + subject[1:])[:100]
+    spec = {
+        "project_name": project_name,
+        "objective": objective,
+        "deliverables": [
+            "A working local implementation of the requested website, app, game or tool",
+            "All source files and required assets saved in a dedicated Development project folder",
+            "A build report with exact file paths, run instructions and verification results"
+        ],
+        "acceptance_criteria": [
+            "The requested core experience is implemented, not merely described in a plan",
+            "The project can be launched locally using documented steps",
+            "The specialist reports real files and verification evidence; no fabricated completion claims"
+        ]
+    }
+    planning_brief = _pilot_planning_brief(objective, spec)
+    preview = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
+    readiness = assess_project_pilot_readiness(preview, spec)
+    if not preview.get("can_queue") or not readiness.get("can_queue"):
+        reasons = [x.get("message", "") for x in readiness.get("blockers", [])]
+        return {"error": "I couldn't safely form a launchable specialist team: " + "; ".join(reasons),
+                "build_mode": True, "readiness": readiness, "preview": preview}
+    signature = review_signature(planning_brief, spec, preview)
+    normalized = re.sub(r"\s+", " ", objective).strip().lower()
+    queue_key = hashlib.sha256(("chat-build|" + str(session_id or "") + "|" + normalized).encode("utf-8")).hexdigest()
+    result = INTENT_ROUTER_MODULE.route_message(
+        planning_brief, source="natrix-conversational-build",
+        session_id=str(session_id or "chat"), message_key=queue_key)
+    tracking = None
+    if result.get("queued") or result.get("duplicate"):
+        tracking = register_approved_project(CLIPS_DB, brief=objective, queue_key=queue_key,
+            result=result, preview=preview, pilot_spec=spec)
+    if result.get("queued") and result.get("orchestrated"):
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+        for item in result.get("subtasks") or []:
+            if item.get("depends_on"):
+                continue
+            cmd = [os.sys.executable, str(NATRIX_BOT), "dispatch", "--bot",
+                   item["bot"], "--task-id", str(item["task_id"])]
+            subprocess.Popen(cmd, cwd=str(COMPANY_ROOT), creationflags=flags,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    result.update({"build_mode": True, "project_name": project_name,
+                   "project_objective": objective, "specialists": result.get("plan", []),
+                   "execution_tracking": tracking, "readiness": readiness})
+    return result
+
+
 def jarvis_chat(message, session_id=None):
     qtext = message if isinstance(message, str) else " ".join(
         p.get("text", "") for p in message if isinstance(p, dict) and p.get("type") == "text")
@@ -1904,7 +1971,12 @@ def jarvis_chat(message, session_id=None):
         unique_title = f"{qtext[:48]} (api_{int(time.time()*1000)%1000000}_{uuid.uuid4().hex[:4]})"
         s = _japi("POST", "/api/sessions", {"title": unique_title})
         session_id = (s.get("session") or {}).get("id")
-    route = route_dashboard_task(qtext, session_id)
+    try:
+        route = (_conversational_build_project(qtext, session_id) if _is_conversational_build_request(qtext)
+                 else route_dashboard_task(qtext, session_id))
+    except Exception as exc:
+        route = {"error": "Conversational build could not be started: " + str(exc), "build_mode": True}
+        _act(route["error"])
     # FAST PATH: weather — answer instantly from Open-Meteo, no slow model round-trip
     if re.search(r"\bweather\b|\bforecast\b|\btemperature\b|how (hot|cold)|will it rain", qtext, re.I):
         _act("Fetching live weather from Open-Meteo…")
