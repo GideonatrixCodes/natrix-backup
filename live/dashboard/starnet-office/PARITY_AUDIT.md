@@ -200,7 +200,7 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Added an indeterminate activity indicator for queued/running work. It deliberately does not invent percentage progress: the current Hermes API exposes task state and counts but no percentage or structured progress events.
 - Added per-agent TASK LOG drill-down using `/bot-tasks?bot=...&status=all&limit=5`; displays the latest real task records returned by Hermes.
 - Added completion/failure change detection by comparing done/failed counts against the first successful poll baseline. New completions/failures show an in-Office toast. Desktop notifications are opt-in through the ENABLE DESKTOP ALERTS button and only request permission after the user clicks it.
-- Collaboration status is grounded in current signals: reports Natrix dispatch when an active dispatch is exposed, or notes multiple active agents. It explicitly does not claim those jobs share one parent task because the current `tasks` schema has no parent/delegation ID field.
+- Collaboration status is grounded in the router's existing shared `route_key` stored in task payloads. The dashboard now groups live pending/processing task rows with the same route key into a confirmed Natrix-to-specialist handoff (and can display multiple specialists if they share that key). The database schema has no dedicated parent-task column; no new schema or task writes were introduced.
 - Task state is not created, edited, assigned, retried, or deleted by this UI. All task and history reads are GET/read-only.
 - Stale processing rows are rendered as STALE when `/bots` reports stale counts and there is no fresh busy/processing/pending count, preventing the Office from presenting old work as live progress.
 - Backup before this change: `office-picker.js.bak-20261123-before-task-awareness`; audit backup: `PARITY_AUDIT.md.bak-20261123-before-task-awareness`.
@@ -212,3 +212,17 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - A second browser-only mocked response incremented the done count and verified the in-Office toast displayed `Edd completed 1 task.` and the aggregate DONE count updated.
 - The live `/bots`, `/active-tasks`, and `/bot-tasks` endpoints returned HTTP 200. Live environment currently has 7 bots and no active/pending tasks; task-history tables currently return no task rows for sampled agents.
 - The browser QA used in-memory mocked responses only; no Hermes task records, queue entries, or bot configuration were modified.
+
+## Confirmed task handoff visibility — implemented 2026-11-23
+- Added read-only `active_handoffs()` in `server.py`. It groups only pending tasks and fresh processing tasks whose JSON payloads contain the same router `route_key`; stale processing rows older than 60 seconds are excluded.
+- `/bots` now includes a `handoffs` array with the shortened route key, linked task IDs, bot names, task kinds, statuses and summaries. Existing `/bots` fields and response structure remain intact.
+- Office displays each confirmed handoff as a chain, e.g. `Natrix / dispatch → Edd / research`, sourced from the shared route key. Multiple specialist task rows can appear in the same group if they carry the same route key.
+- This is collaboration visibility, not a new delegation engine. It reflects the router's current real dispatch pattern; it does not automatically create additional specialist tasks or change the task routing policy.
+- No task schema migration, queue mutation, task dispatch, task completion or task deletion was performed. `active_handoffs()` opens the company database in read-only mode.
+- Backup: `server.py.bak-20261123-before-handoff-awareness`.
+
+## Confirmed handoff QA — 2026-11-23
+- `server.py` passed Python compilation. An isolated temporary SQLite database verified that a Natrix dispatch and Edd specialist task sharing a route key are grouped, while an unlinked task is excluded. The temporary test database was deleted.
+- The watchdog restarted the dashboard server after the controlled server-process recycle; `/health` returned HTTP 200 and `/bots` returned 7 agents plus the new `handoffs` field.
+- Headless Brave verified the Office renders a confirmed handoff chain from a browser-only mocked response. Zero page errors.
+- Live `/bots` currently returns an empty handoffs list because no task is queued or processing. No live task data was inserted for testing.
