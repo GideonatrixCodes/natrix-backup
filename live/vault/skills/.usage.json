@@ -309,14 +309,14 @@
     "created_by": "learn",
     "first_seen_at": null,
     "last_patched_at": "2026-11-21T20:04:46.461071+00:00",
-    "last_reused_patch_generation": 6,
-    "last_used_at": "2026-11-21T20:02:53.879201+00:00",
+    "last_reused_patch_generation": 8,
+    "last_used_at": "2026-11-23T21:51:08.497803+00:00",
     "last_viewed_at": "2026-11-21T20:02:53.777944+00:00",
     "patch_count": 8,
     "patch_generation": 8,
     "pinned": false,
     "state": "active",
-    "use_count": 5,
+    "use_count": 6,
     "view_count": 5
   },
   "obsidian": {
