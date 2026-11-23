@@ -611,12 +611,23 @@ def clear_bot_tasks(bot=None):
         """)
         rows = conn.execute("SELECT * FROM tasks WHERE bot=? ORDER BY id", (bot,)).fetchall()
         columns = [x[1] for x in conn.execute("PRAGMA table_info(tasks)")]
+        has_events = bool(conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_events'").fetchone())
         for row in rows:
+            task_id = int(row[0])
             snapshot = {columns[i]: row[i] for i in range(len(columns))}
+            if has_events:
+                snapshot["_timeline_events"] = [
+                    {"id":e[0],"task_id":e[1],"ts":e[2],"event":e[3],"from_status":e[4],
+                     "to_status":e[5],"actor":e[6],"detail":e[7]}
+                    for e in conn.execute(
+                        "SELECT id,task_id,ts,event,from_status,to_status,actor,detail FROM task_events WHERE task_id=? ORDER BY id",
+                        (task_id,)).fetchall()]
             conn.execute(
                 "INSERT INTO task_reset_archive(bot,task_id,task_json) VALUES(?,?,?)",
-                (bot, int(row[0]), json.dumps(snapshot, ensure_ascii=False, default=str))
+                (bot, task_id, json.dumps(snapshot, ensure_ascii=False, default=str))
             )
+            if has_events:
+                conn.execute("DELETE FROM task_events WHERE task_id=?", (task_id,))
         cur = conn.execute("DELETE FROM tasks WHERE bot=?", (bot,))
         conn.commit()
         return {"ok": True, "deleted": cur.rowcount, "archived": len(rows),
@@ -2060,18 +2071,30 @@ class H(BaseHTTPRequestHandler):
                 conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
                 conn.row_factory = sqlite3.Row
                 task = conn.execute("SELECT id,bot,kind,status,created_at,updated_at,attempts,error,result FROM tasks WHERE id=?", (task_id,)).fetchone()
+                archived = False
+                archived_events = []
                 if not task:
-                    conn.close()
-                    self._send(404, json.dumps({"ok":False,"error":"Task not found"}), "application/json")
-                    return
-                events = [dict(x) for x in conn.execute(
+                    archive_row = conn.execute(
+                        "SELECT reset_at,task_json FROM task_reset_archive WHERE task_id=? ORDER BY archive_id DESC LIMIT 1",
+                        (task_id,)).fetchone() if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_reset_archive'").fetchone() else None
+                    if not archive_row:
+                        conn.close()
+                        self._send(404, json.dumps({"ok":False,"error":"Task not found"}), "application/json")
+                        return
+                    archived_data = json.loads(archive_row["task_json"])
+                    archived_events = archived_data.pop("_timeline_events", [])
+                    task = {k: archived_data.get(k) for k in ("id","bot","kind","status","created_at","updated_at","attempts","error","result")}
+                    task["archived_at"] = archive_row["reset_at"]
+                    archived = True
+                events = archived_events if archived else ([dict(x) for x in conn.execute(
                     "SELECT id,ts,event,from_status,to_status,actor,detail FROM task_events WHERE task_id=? ORDER BY id ASC LIMIT 200",
-                    (task_id,)).fetchall()] if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_events'").fetchone() else []
+                    (task_id,)).fetchall()] if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_events'").fetchone() else [])
                 conn.close()
+                task_data = dict(task)
                 if not events:
-                    events = [{"id":0,"ts":task["created_at"],"event":"Task history baseline","from_status":None,
+                    events = [{"id":0,"ts":task_data.get("created_at"),"event":"Task history baseline","from_status":None,
                                "to_status":"pending","actor":"legacy","detail":"Detailed event tracking begins with this upgrade. Earlier execution steps were not recorded."}]
-                self._send(200, json.dumps({"ok":True,"task":dict(task),"events":events}, ensure_ascii=False, default=str), "application/json")
+                self._send(200, json.dumps({"ok":True,"task":task_data,"events":events,"archived":archived}, ensure_ascii=False, default=str), "application/json")
             except Exception as e:
                 self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
         elif self.path.split("?")[0] == "/active-tasks":

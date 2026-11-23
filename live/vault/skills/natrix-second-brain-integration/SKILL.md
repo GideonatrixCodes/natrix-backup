@@ -86,3 +86,12 @@ metadata:
 - Intent classification is whole-word/phrase based and ignores nearby explicit negations. Didi's artifact and platform gates remain authoritative even when a task is routed to publishing.
 - The QA wording edge case was retained in task history: Didi produced a dry-run/held result because no clip artifact existed; no platform post occurred.
 - Full suite after routing regression tests: 168 passed.
+
+
+## Natrix execution intelligence timeline (2026-11-23)
+- Added an append-only local `task_events` table to the existing Clips Company SQLite database. New tasks record creation, atomic specialist claims, retry scheduling with the recorded error/cooldown, and terminal status transitions with the acting specialist.
+- Office task drill-down now includes `VIEW EXECUTION TIMELINE`, which opens a per-task trace with timestamps, actor, status transitions, retry details, final error and result. The read-only `/task-timeline?task_id=...` endpoint returns only the selected task and its event history.
+- Older tasks created before this upgrade display a clearly labeled baseline note; the system does not invent missing historical steps.
+- Specialist reset now stores the task's timeline events inside the existing `task_reset_archive.task_json` snapshot in the same transaction, then removes the live event rows with the task. Archived task timelines remain retrievable through the same endpoint.
+- Tests verify ordered create/claim/complete events, retry details and failed status errors. Full local suite: 173 tests passed. A temporary-database reset test verified 3 events preserved in the archive and 0 remaining live rows/events.
+- No production tasks were created, completed, reset or modified for testing.
