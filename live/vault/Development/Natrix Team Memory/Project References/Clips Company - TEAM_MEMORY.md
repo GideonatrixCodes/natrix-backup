@@ -1,0 +1,67 @@
+# Natrix Team Memory
+
+Implemented locally on 2026-11-23.
+
+## Storage
+- Canonical SQLite database: `D:/mysecondbrain_gideonatrix/mysecondbrain/Development/Natrix Team Memory/team_memory.db` (inside the existing Obsidian vault).
+- Does not migrate, rewrite, or delete data/company.db.
+- Project outcome records are keyed by the existing Natrix parent task ID and upserted idempotently.
+- Specialist performance is calculated live from completed/failed task rows in company.db; no hand-entered scores.
+
+## What is remembered
+1. Completed multi-agent project briefs, team plans, specialist outcomes, failures and reported artifact paths.
+2. Explicit user/team decisions and lessons, with title, project, tags, source and confidence.
+3. Specialist completion/failure counts and success rate derived from actual task history.
+
+## Initial verified knowledge
+On first use, Natrix seeds nine idempotent decisions/lessons from the existing AGENTS.md and MULTI_AGENT_WORKFLOW.md project rules. The live company task table currently contains no task rows, so specialist performance starts empty and will populate from real completed/failed work. No performance figures are invented.
+
+## How memory is used
+- The intent router retrieves keyword-relevant decisions, lessons and similar completed projects.
+- It includes a compact team-performance summary.
+- Relevant memory is appended as reference context to single-specialist and multi-agent task briefs.
+- Existing task dependencies and dispatch rules remain unchanged.
+- Memory capture errors are logged but never prevent parent-task completion.
+
+## Office Memory Room
+Open the Hermes dashboard, enter Office, then choose MEMORY ROOM. The local panel supports searching/filtering, adding/editing/deleting decisions and lessons, browsing captured project archives, and viewing specialist task performance. Project archive entries are read-only historical records. Deleting a memory removes only that memory row; it never touches the live task queue or project outcomes.
+
+## Explicit memory commands
+Run from C:\\Users\\GideoNatrix\\clips-company:
+
+```powershell
+python -m core.team_memory status
+python -m core.team_memory search --query "Unreal character animation"
+python -m core.team_memory add --type decision --title "Genesis character direction" --project "Genesis" --tags "unreal,characters" --text "Use the approved MetaHuman character pipeline; do not use Manny or Quinn."
+python -m core.team_memory add --type lesson --title "Avoid placeholder assets" --project "Genesis" --tags "unreal,assets" --text "Verify imported FAB assets in the target level before building gameplay around them."
+```
+
+Memory is local to this PC. Add only decisions/lessons that should influence future projects. Search results are suggestions, not instructions that override a new user request.
+
+## Lesson proposal review
+- When a multi-agent project closes, concrete specialist failures with recorded error text create one idempotent pending lesson proposal per project/specialist.
+- Proposals are stored separately from memories and are never injected into future task context while pending.
+- Memory Room > Lesson Proposals lets the user edit the title/body, approve into long-term lessons, or reject. Approval creates an `observed` lesson tied to the project; rejection only marks the proposal rejected.
+- Successful outcomes remain in the project archive. Natrix does not invent a lesson from success-only projects or generate fake performance insights.
+
+## Recurring failure patterns
+- Memory Room compares failure text from archived specialist outcomes across distinct project IDs.
+- It normalizes common wording variants (for example package/module/library to dependency, unavailable/not-found to missing) and groups only meaningfully overlapping signatures.
+- A pattern appears only after matching evidence exists in at least two separate projects. The UI shows the supporting project, specialist, task ID and recorded error snippets.
+- Pattern detection is advisory and read-only: it does not write memories, change instructions, rank specialists, or auto-approve proposals. Review individual lesson proposals before saving reusable guidance.
+
+## Project intelligence planner
+- Office → Memory Room → Project Planner provides a read-only preview before any task is queued.
+- It uses the same intent/domain routing rules as `scripts/intent_router.py`, then displays the detected specialist stages and actual dependency order.
+- The preview retrieves relevant approved decisions/lessons, up to three similar archived projects, relevant recurring failure patterns and measured specialist history. Missing history is displayed as missing, never estimated.
+- Nothing is queued by generating a plan. The user must explicitly confirm `CONFIRM & QUEUE THIS PLAN`; the server then submits the original brief through the existing router and its existing duplicate guard/task queue.
+- The planner is rule-based, not an LLM-generated scope estimator. If it cannot confidently identify a specialist, it does not offer a queue action; refine the brief.
+
+
+## Canonical Second Brain integration (2026-11-23)
+- Canonical structured memory database: `D:/mysecondbrain_gideonatrix/mysecondbrain/Development/Natrix Team Memory/team_memory.db`.
+- The original C: database was copied with SQLite's online backup API and remains untouched as a rollback copy. The live task queue database remains at `data/company.db` on C: and is never moved by this integration.
+- The Natrix Team Memory folder is inside the existing root Obsidian vault (the root already contains `.obsidian`). It contains generated notes: `Natrix Team Memory.md`, `Decisions.md`, `Lessons.md`, `Project Archive.md`, `Specialist Performance.md`, `Recurring Patterns.md`, and `Lesson Proposals.md`.
+- `dashboard_data()` refreshes these notes from the canonical SQLite database. They are readable Obsidian views; structured edits remain through Office → Memory Room or the team-memory CLI, not by editing generated notes directly.
+- The Hermes `MEMORY.md` now points to this canonical location. Existing D: skills/plugins junctions and the reverse `plugins` junction are unchanged.
+- The intent router imports the same `core.team_memory` module, so task retrieval reads the D: database without changing routing rules or the task queue.

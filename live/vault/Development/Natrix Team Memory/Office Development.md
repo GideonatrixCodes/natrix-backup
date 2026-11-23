@@ -1,0 +1,24 @@
+# Hermes Office and Clips Company Development
+
+This page makes the current project records discoverable from the existing D: Obsidian vault.
+
+## Active source workspaces
+- Hermes dashboard and Office source: C:/Users/GideoNatrix/jarvis-network
+- StarNet Office renderer and assets: C:/Users/GideoNatrix/jarvis-network/starnet-office
+- Clips Company agents, router, tests and task database: C:/Users/GideoNatrix/clips-company
+- Canonical Natrix team memory: D:/mysecondbrain_gideonatrix/mysecondbrain/Development/Natrix Team Memory/team_memory.db
+
+## Mirrored project records
+- [[Project References/Clips Company - AGENTS]]
+- [[Project References/Clips Company - MULTI_AGENT_WORKFLOW]]
+- [[Project References/Clips Company - TEAM_MEMORY]]
+- [[Project References/Hermes Office - PARITY_AUDIT]]
+- [[Project References/Hermes Office - BUILD_REPORT]]
+
+## Existing development skills
+- skills/office-ui/SKILL.md
+- skills/starnet-office-ui/SKILL.md
+- skills/multi-agent-automation-pipeline/
+- skills/autonomous-ai-agents/hermes-agent/
+
+Project source code remains in its existing C: workspaces. These D: documents are read-only knowledge mirrors; the synchronizer refreshes them from the current source documents. No source project files were moved.
