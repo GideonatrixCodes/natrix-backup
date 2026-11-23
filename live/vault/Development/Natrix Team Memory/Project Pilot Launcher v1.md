@@ -59,3 +59,11 @@ Office completion cards show the project name, objective, deliverables and indiv
 ## Next action
 
 Open Office → Memory Room → Project Planner. Enter a project name, objective, deliverables and acceptance criteria, generate the team preview, review all specialist stages and then explicitly confirm queueing when ready. No project will start until that final confirmation.
+
+## Live deployment verification
+
+- Office server restarted through its watchdog; only the verified listener for C:\\Users\\GideoNatrix\\jarvis-network\\server.py was stopped. The watchdog remained running.
+- HTTP 200: /health, /app.html, /team-memory/execution, /team-memory/completion and /team-memory/reliability.
+- Reliability status: healthy; project_pilot_specs present and counted; no missing module tables.
+- POST /team-memory/plan returned a valid three-stage multi-agent preview (EDD → ED → Dexter) for a synthetic pilot contract.
+- Preview-only check left the live queue at 20 tasks and project registry at 0. No project was queued and no pilot metadata record was created.

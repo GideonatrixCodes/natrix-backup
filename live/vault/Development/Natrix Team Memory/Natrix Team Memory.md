@@ -37,3 +37,8 @@ See [[Autonomous Project Workflow v1]] for automatic artifact checkpoints, bound
 ## Integration & Reliability v1
 
 See [[Integration & Reliability v1]] for the read-only final audit across the local task queue, approved project stages, automatic QA/workflow, regression baselines, change review and canonical Second Brain.
+
+
+## Project Pilot Launcher v1
+
+See [[Project Pilot Launcher v1]] for the structured project brief, deliverables and acceptance criteria, multi-specialist approval gate, persisted pilot contract and human-reviewed completion requirements.
