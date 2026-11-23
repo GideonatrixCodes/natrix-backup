@@ -121,9 +121,9 @@ async function loadBots(){try{var d=await j('/bots');
   '<div class="mstat"><b>'+(c.done||0)+'</b><span>done</span></div><div class="mstat err"><b>'+(c.failed||0)+'</b><span>failed</span></div></div>'+
   (b.active?'<div style="font-size:10px;color:#7dd3fc;margin-top:8px">▸ '+b.active.kind+(b.active.summary?' — '+b.active.summary:'')+'</div>':'')+
   (b.last_error?'<div style="font-size:10px;color:#f87171;margin-top:6px">⚠ '+String(b.last_error).slice(0,120)+'</div>':'')+'</div>';}).join('');}catch(e){document.getElementById('m-bots').innerHTML='<div class="mempty">bots offline</div>';}}
-async function clearBot(name,btn){if(!confirm('Reset '+name+' to zero? This cannot be undone.'))return;btn.disabled=true;btn.textContent='…';
+async function clearBot(name,btn){if(!confirm('Reset '+name+' live queue to zero? A full local snapshot will be saved first in the reset archive. Continue?'))return;btn.disabled=true;btn.textContent='…';
  try{var r=await fetch(BASE+'/bots-clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot:name})});var d=await r.json();
- if(d.error){alert('Reset failed: '+d.error);}else{alert(name+': cleared '+d.deleted+' tasks.');loadBots();}}catch(e){alert('Reset failed: '+e);}finally{btn.disabled=false;btn.textContent='⟲';}}
+ if(!r.ok||!d.ok){alert('Reset failed: '+(d.error||'Unknown error'));}else{alert(name+': reset '+d.deleted+' live tasks. Preserved '+d.archived+' task snapshots in the local reset archive.');loadBots();}}catch(e){alert('Reset failed: '+e);}finally{btn.disabled=false;btn.textContent='⟲';}}
 async function loadRev(){try{var d=await j('/revenue');document.getElementById('m-rev').innerHTML='<div class="mrow"><span class="k">Total</span><span class="v" style="font-size:20px;color:#ff7ae0">$'+d.total_usd.toLocaleString()+'</span></div><div class="mrow"><span class="k">ZAR</span><span class="v">R'+d.total_zar.toLocaleString()+'</span></div>';}catch(e){}}
 async function loadPlat(){try{var d=await j('/platforms');
  document.getElementById('m-plat').innerHTML=(d.platforms||[]).map(function(p){return '<div class="mrow"><span class="k">'+p.name+'</span><span class="pill '+(p.connected?'on':'off')+'">'+(p.connected?'LINKED':'NOT LINKED')+'</span></div>';}).join('')||'<div class="mempty">none</div>';

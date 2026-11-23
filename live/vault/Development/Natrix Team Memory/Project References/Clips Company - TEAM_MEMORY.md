@@ -93,3 +93,13 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - If the local embedding service is unavailable, retrieval falls back to the existing keyword search and reports the fallback mode.
 - Use python -m core.team_memory semantic-status to inspect the index, python -m core.team_memory semantic-reindex to refresh it, and python -m core.team_memory search --query "..." to inspect retrieval results.
 - Office → Memory Room displays the embedding model and indexed document count; Project Planner shows whether a preview used semantic+keyword or keyword fallback.
+
+
+## Task queue reliability and reset protection (2026-11-23)
+- Queue claims are now atomic: two workers cannot both claim the same pending row. A claim records its attempt count.
+- New task payloads must be JSON objects, non-empty bot/kind names, and no larger than 100 KB. Router briefs must be non-empty and no longer than 6,000 characters.
+- A task that crashes or times out while still processing is retried at most three total claims, with a short increasing cooldown. Once the attempt limit is reached, it becomes failed with the reason retained; it is not silently looped forever.
+- The queue schema adds attempts and available_at columns and an indexed dispatch lookup. Existing rows migrate in place; no task rows are rewritten during migration.
+- The Office per-specialist reset now archives full task snapshots to task_reset_archive inside the same SQLite transaction before deleting live rows. If archive insertion fails, the reset rolls back. Bulk reset remains disabled.
+- Reset confirmation now explains that live rows are cleared but a local snapshot is retained. The current live queue remains separate from the Second Brain memory database.
+- Regression tests cover input validation, single-claim behavior, attempt counting, retry cooldown/limit and archive-first reset behavior.

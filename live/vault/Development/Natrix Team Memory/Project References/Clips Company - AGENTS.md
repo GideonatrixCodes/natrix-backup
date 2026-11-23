@@ -96,3 +96,10 @@ Use Office → Memory Room → Project Planner to preview a project before dispa
 - Index only saved memories and archived project briefs/outcomes. Never embed pending lesson proposals as approved knowledge.
 - Embeddings live in the canonical D: team_memory.db; keep the C: company.db task queue separate and unchanged.
 - If Ollama is unavailable, preserve work by using keyword fallback. Do not block task dispatch or alter task status because semantic retrieval failed.
+
+
+## Queue reliability safeguards
+- Validate task payloads before insertion: JSON object only, bounded size, non-empty bot and kind.
+- Claim tasks atomically; never rely on an unprotected read-then-update sequence.
+- Record attempts and apply a maximum of three claims for crash/timeout recovery. Back off before retrying; after the limit, fail visibly with the recorded error.
+- Treat a specialist reset as an explicit live-queue cleanup. The Office archives complete task snapshots transactionally before deleting one specialist's live rows. Never perform a bulk reset.
