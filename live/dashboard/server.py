@@ -25,6 +25,7 @@ from core.predictive import analyze_database as analyze_predictive_health
 from core.project_execution import register_approved_project, execution_overview
 from core.project_completion import completion_overview, review_requirement
 from core.project_qa import run_static_qa, qa_overview, create_repair_task
+from core.project_test_runner import test_profiles_overview, save_test_profile, run_project_tests
 from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
@@ -2255,7 +2256,9 @@ class H(BaseHTTPRequestHandler):
                 self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
         elif self.path.split("?")[0] == "/team-memory/qa":
             try:
-                self._send(200, json.dumps(qa_overview(CLIPS_DB), ensure_ascii=False), "application/json")
+                result = qa_overview(CLIPS_DB)
+                result["tests"] = test_profiles_overview(CLIPS_DB)
+                self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
         elif self.path.split("?")[0] == "/team-project-intelligence":
@@ -2508,6 +2511,27 @@ class H(BaseHTTPRequestHandler):
                     result=result, preview=preview) if (result.get("queued") or result.get("duplicate")) else None
                 self._send(200, json.dumps({"ok":True, **result,
                     "execution_tracking": tracking}, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/qa/test-profile":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                result = save_test_profile(CLIPS_DB, body.get("project_id", ""),
+                    body.get("stage", 0), body.get("project_root", ""),
+                    body.get("executable", ""), body.get("argv", []),
+                    body.get("timeout_seconds", 120), approved=body.get("approved") is True)
+                self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/qa/test-run":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                result = run_project_tests(CLIPS_DB, body.get("project_id", ""), body.get("stage", 0))
+                self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
             return
