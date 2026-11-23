@@ -11,13 +11,13 @@ Implemented locally on 2026-11-23.
 ## What is remembered
 1. Completed multi-agent project briefs, team plans, specialist outcomes, failures and reported artifact paths.
 2. Explicit user/team decisions and lessons, with title, project, tags, source and confidence.
-3. Specialist completion/failure counts and success rate derived from actual task history.
+3. Specialist completion/failure counts, success rate, average completion time and recorded recovery retries derived from actual task history.
 
 ## Initial verified knowledge
-On first use, Natrix seeds nine idempotent decisions/lessons from the existing AGENTS.md and MULTI_AGENT_WORKFLOW.md project rules. The live company task table currently contains no task rows, so specialist performance starts empty and will populate from real completed/failed work. No performance figures are invented.
+On first use, Natrix seeds nine idempotent decisions/lessons from the existing AGENTS.md and MULTI_AGENT_WORKFLOW.md project rules. Specialist performance is always calculated from the current live task records; missing history is displayed as unknown rather than estimated. No performance figures are invented.
 
 ## How memory is used
-- The intent router retrieves keyword-relevant decisions, lessons and similar completed projects.
+- The intent router retrieves semantically and keyword-relevant decisions, approved lessons and similar archived project outcomes using local Nomic embeddings.
 - It includes a compact team-performance summary.
 - Relevant memory is appended as reference context to single-specialist and multi-agent task briefs.
 - Existing task dependencies and dispatch rules remain unchanged.

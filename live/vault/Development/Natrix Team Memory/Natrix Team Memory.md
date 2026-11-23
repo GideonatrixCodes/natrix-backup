@@ -18,4 +18,4 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - Natrix retrieves decisions, approved lessons, similar project records and real specialist outcomes from the database before routing work.
 - Obsidian notes are generated views; use Office → Memory Room or python -m core.team_memory to edit structured records.
 
-Last synchronized: 2026-11-23T08:19:11+02:00
+Last synchronized: 2026-11-23T08:21:44+02:00

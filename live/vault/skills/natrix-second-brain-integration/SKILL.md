@@ -1,7 +1,7 @@
 ---
 name: natrix-second-brain-integration
 description: "Use the user's existing D: Obsidian Second Brain as the canonical knowledge base for Hermes and Natrix projects."
-version: 1.1.0
+version: 1.2.0
 author: Gideonatrix
 platforms: [windows]
 metadata:
