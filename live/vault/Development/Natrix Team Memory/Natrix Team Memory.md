@@ -21,3 +21,8 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - Obsidian notes are generated views; use Office → Memory Room or python -m core.team_memory to edit structured records.
 
 Last synchronized: 2026-11-23T14:15:37+02:00
+
+
+## Project Pilot Launch Integrity v1
+
+See [[Project Pilot Launch Integrity v1]] for the launch preflight, dependency validation, advisory warnings and exact reviewed-plan signature gate.
