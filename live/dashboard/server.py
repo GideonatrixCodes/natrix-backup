@@ -17,6 +17,10 @@ HTML = HERE / "app.html"
 OJS = HERE / "obsidian.js"
 CLIPS_DB = Path("C:/Users/GideoNatrix/clips-company/data/company.db")
 COMPANY_ROOT = Path("C:/Users/GideoNatrix/clips-company")
+import sys
+if str(COMPANY_ROOT) not in sys.path:
+    sys.path.insert(0, str(COMPANY_ROOT))
+from core import team_memory as TEAM_MEMORY
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
 NATRIX_BOT = COMPANY_ROOT / "bots" / "natrix.py"
 
@@ -2015,6 +2019,11 @@ class H(BaseHTTPRequestHandler):
                         break
                     remaining -= len(chunk)
             return
+        elif self.path.split("?")[0] == "/team-memory":
+            try:
+                self._send(200, json.dumps(TEAM_MEMORY.dashboard_data(), ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
         elif self.path.split("?")[0] == "/bot-tasks":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             self._send(200, json.dumps(bot_tasks(qs.get("bot",[""])[0], qs.get("status",["done"])[0], int(qs.get("limit",["25"])[0]))), "application/json")
@@ -2190,6 +2199,34 @@ class H(BaseHTTPRequestHandler):
             folder = p if p.is_dir() else p.parent
             subprocess.Popen(["explorer", str(folder)])
             self._send(200, json.dumps({"ok": True, "opened": str(folder)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/save":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                tags = body.get("tags") or []
+                if isinstance(tags, str):
+                    tags = [x.strip() for x in tags.split(",") if x.strip()]
+                if body.get("id"):
+                    mid = TEAM_MEMORY.update_memory(body["id"], body.get("kind","decision"),
+                        body.get("title",""), body.get("body",""), body.get("project",""),
+                        tags, body.get("confidence","verified"))
+                else:
+                    mid = TEAM_MEMORY.add_memory(body.get("kind","decision"), body.get("body",""),
+                        body.get("title",""), body.get("project",""), tags, "user",
+                        body.get("confidence","verified"))
+                self._send(200, json.dumps({"ok":True,"id":mid}), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/delete":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                TEAM_MEMORY.delete_memory(body.get("id"))
+                self._send(200, json.dumps({"ok":True}), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
             return
         if self.path.split("?")[0] == "/bots-clear":
             n = int(self.headers.get("Content-Length", 0) or 0)

@@ -285,7 +285,48 @@ table.vt{width:100%;border-collapse:collapse;font-size:12px}
 .attachmenu button:hover{border-color:#7dd3fc}
 #attachchips{display:flex;gap:6px;flex-wrap:wrap}
 .achip{background:#2a1a20;border:1px solid #f06292;color:#f0a0c0;border-radius:12px;padding:3px 9px;font-size:11px}
-.ck-btn{background:#16202c;border:1px solid #2b3442;color:#cfd6e0;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px}.ck-btn:hover{background:#1d2a38}/* Office typography: match dashboard typography exactly (Inter UI + Orbitron display) */
+.ck-btn{background:#16202c;border:1px solid #2b3442;color:#cfd6e0;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px}.ck-btn:hover{background:#1d2a38}/* Natrix Memory Room */
+#view-bots .mr-shell{display:flex;flex-direction:column;gap:14px;min-height:100%;color:#dce8f3}
+#view-bots .mr-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:-22px;z-index:8;padding:8px 0;background:rgba(7,7,13,.94);backdrop-filter:blur(12px);border-bottom:1px solid rgba(240,98,146,.2)}
+#view-bots .mr-tab{border:1px solid rgba(125,211,252,.22);background:rgba(125,211,252,.05);color:#9fb3c8;border-radius:10px;padding:9px 14px;font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer}
+#view-bots .mr-tab.active{color:#ff8cdb;border-color:rgba(240,98,146,.65);background:rgba(240,98,146,.13);box-shadow:0 0 14px rgba(240,98,146,.12)}
+#view-bots .mr-tab:hover{border-color:#7dd3fc;color:#d9f4ff}
+#view-bots .mr-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:6px 2px}
+#view-bots .mr-kicker{font:700 10px Orbitron,sans-serif;letter-spacing:2px;color:#7dd3fc}
+#view-bots .mr-hero h2{font:700 clamp(19px,2.2vw,27px) Orbitron,sans-serif;color:#ff8cdb;letter-spacing:.5px;margin:5px 0}
+#view-bots .mr-hero p{font-size:12px;color:#91a8bd;max-width:650px}
+#view-bots .mr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#view-bots .mr-stat,#view-bots .mr-card{background:linear-gradient(150deg,rgba(240,98,146,.075),rgba(12,12,18,.92));border:1px solid rgba(240,98,146,.28);border-radius:14px;padding:14px;min-width:0}
+#view-bots .mr-stat strong{display:block;font:700 25px Orbitron,sans-serif;color:#7dd3fc}
+#view-bots .mr-stat span{display:block;color:#8099b1;font-size:9px;letter-spacing:1px;text-transform:uppercase;margin-top:4px}
+#view-bots .mr-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#view-bots .mr-search{flex:1;min-width:180px;background:#10131b;border:1px solid #293344;border-radius:10px;color:#e5edf7;padding:10px 12px;outline:none}
+#view-bots .mr-search:focus,#view-bots .mr-form input:focus,#view-bots .mr-form textarea:focus,#view-bots .mr-form select:focus{border-color:#7dd3fc;box-shadow:0 0 0 2px rgba(125,211,252,.12)}
+#view-bots .mr-select,#view-bots .mr-btn{background:#151a24;border:1px solid #334155;color:#cbd5e1;border-radius:10px;padding:9px 12px;font-size:11px;cursor:pointer}
+#view-bots .mr-btn.primary{background:rgba(240,98,146,.15);border-color:#d65b9a;color:#ff9bdc}
+#view-bots .mr-btn:hover{border-color:#7dd3fc;color:#e0f5ff}
+#view-bots .mr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:11px}
+#view-bots .mr-card{position:relative;overflow:hidden}
+#view-bots .mr-card h3{font:700 12px Orbitron,sans-serif;color:#ff91d6;letter-spacing:.45px;margin:7px 0}
+#view-bots .mr-card p{font-size:12px;line-height:1.6;color:#c0cfdd;white-space:pre-wrap;overflow-wrap:anywhere}
+#view-bots .mr-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:#71869d;font-size:10px}
+#view-bots .mr-chip{border:1px solid rgba(125,211,252,.24);background:rgba(125,211,252,.07);color:#9edfff;border-radius:20px;padding:3px 8px;font-size:9px}
+#view-bots .mr-chip.lesson{color:#d0b5ff;border-color:rgba(192,132,252,.35);background:rgba(192,132,252,.08)}
+#view-bots .mr-chip.review{color:#fbbf24;border-color:rgba(251,191,36,.4)}
+#view-bots .mr-actions{display:flex;gap:7px;margin-top:12px}
+#view-bots .mr-empty{padding:30px;text-align:center;color:#8295aa;border:1px dashed rgba(125,211,252,.25);border-radius:14px;font-size:12px}
+#view-bots .mr-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 14px}
+#view-bots .mr-form label{display:flex;flex-direction:column;gap:5px;color:#91a8bd;font-size:10px;letter-spacing:.5px}
+#view-bots .mr-form input,#view-bots .mr-form textarea,#view-bots .mr-form select{width:100%;background:#0b1018;border:1px solid #2b394c;border-radius:9px;color:#e5edf7;padding:9px;font:12px Inter,sans-serif;outline:none}
+#view-bots .mr-form textarea{min-height:90px;resize:vertical}
+#view-bots .mr-form .wide{grid-column:1/-1}
+#view-bots .mr-performance{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+#view-bots .mr-perfbar{height:7px;border-radius:8px;background:#202a38;overflow:hidden;margin:10px 0 6px}
+#view-bots .mr-perfbar i{display:block;height:100%;background:linear-gradient(90deg,#7dd3fc,#f06292);border-radius:8px}
+#view-bots .mr-muted{color:#7f93a8;font-size:10px}
+#view-bots .mr-project-outcome{border-top:1px solid rgba(125,211,252,.13);padding-top:8px;margin-top:8px}
+@media(max-width:650px){#view-bots .mr-stats{grid-template-columns:repeat(3,minmax(0,1fr))}#view-bots .mr-stat{padding:10px}#view-bots .mr-stat strong{font-size:19px}#view-bots .mr-form{grid-template-columns:1fr}#view-bots .mr-form .wide{grid-column:auto}}
+/* Office typography: match dashboard typography exactly (Inter UI + Orbitron display) */
 #view-bots .office{font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #view-bots .office :is(p,span,div,label,small,li,td,th,input,select,textarea,button){font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
 #view-bots .office :is(h1,h2,h3,h4,.section-title,.office-title,.eyebrow,.section-label,.bstat,.task-status,.focus-mode-label,.panel h4){font-family:'Orbitron',sans-serif}
