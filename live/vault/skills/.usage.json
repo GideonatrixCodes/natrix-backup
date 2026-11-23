@@ -230,14 +230,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-21T01:33:21.166976+00:00",
     "last_reused_patch_generation": 99,
-    "last_used_at": "2026-11-22T08:41:00.434745+00:00",
-    "last_viewed_at": "2026-11-22T08:41:00.374278+00:00",
+    "last_used_at": "2026-11-23T13:42:12.318909+00:00",
+    "last_viewed_at": "2026-11-23T13:42:12.211677+00:00",
     "patch_count": 99,
     "patch_generation": 99,
     "pinned": false,
     "state": "active",
-    "use_count": 86,
-    "view_count": 86
+    "use_count": 87,
+    "view_count": 87
   },
   "natrix-os-backup": {
     "archived_at": null,
@@ -254,6 +254,22 @@
     "state": "active",
     "use_count": 19,
     "view_count": 19
+  },
+  "natrix-second-brain-integration": {
+    "archived_at": null,
+    "created_at": "2026-11-23T13:42:13.350355+00:00",
+    "created_by": null,
+    "first_seen_at": null,
+    "last_patched_at": null,
+    "last_reused_patch_generation": 0,
+    "last_used_at": "2026-11-23T13:42:13.436108+00:00",
+    "last_viewed_at": "2026-11-23T13:42:13.350380+00:00",
+    "patch_count": 0,
+    "patch_generation": 0,
+    "pinned": false,
+    "state": "active",
+    "use_count": 1,
+    "view_count": 1
   },
   "natrixforge": {
     "archived_at": null,
@@ -293,15 +309,15 @@
     "created_by": "agent",
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T21:46:23.192965+00:00",
-    "last_reused_patch_generation": 6,
-    "last_used_at": "2026-11-22T21:33:56.262524+00:00",
-    "last_viewed_at": "2026-11-22T21:33:56.192239+00:00",
+    "last_reused_patch_generation": 7,
+    "last_used_at": "2026-11-23T13:42:24.678894+00:00",
+    "last_viewed_at": "2026-11-23T13:42:24.589119+00:00",
     "patch_count": 7,
     "patch_generation": 7,
     "pinned": false,
     "state": "active",
-    "use_count": 13,
-    "view_count": 13
+    "use_count": 14,
+    "view_count": 14
   },
   "open-source-reuse": {
     "archived_at": null,
