@@ -379,7 +379,7 @@
       row.appendChild(chip);
     });
   }
-  function taskStatus(a){var c=a.counts||{},t=String(a.task||'idle').toLowerCase();if(a.busy||Number(c.processing)>0||t==='processing')return 'processing';if(Number(c.pending)>0||t==='pending'||t==='queued')return 'pending';if(Number(c.failed)>0&&a.last&&a.last.status==='failed')return 'failed';if(a.last&&a.last.status==='done')return 'done';if(Number(c.stale)>0)return 'stale';return t==='unknown'?'unknown':'idle';}
+  function taskStatus(a){var c=a.counts||{},t=String(a.task||'idle').toLowerCase();if(a.busy||Number(c.processing)>0)return 'processing';if(Number(c.pending)>0||t==='pending'||t==='queued')return 'pending';if(Number(c.stale)>0||t==='stale')return 'stale';if(t==='processing')return 'processing';if(Number(c.failed)>0&&a.last&&a.last.status==='failed')return 'failed';if(a.last&&a.last.status==='done')return 'done';return t==='unknown'?'unknown':'idle';}
   function showTaskNotice(message,failed){
     S._notice={message:message,failed:!!failed,until:Date.now()+9000};var el=S.container&&S.container.querySelector('.sn-wb-toast');if(el){el.textContent=message;el.classList.toggle('fail',!!failed);el.classList.add('show');}if(S._toastTimer)clearTimeout(S._toastTimer);S._toastTimer=setTimeout(function(){S._notice=null;var live=S.container&&S.container.querySelector('.sn-wb-toast');if(live)live.classList.remove('show');},9000);
     if(global.Notification&&global.Notification.permission==='granted'){try{new global.Notification(failed?'Hermes task failed':'Hermes task completed',{body:message,tag:'hermes-office-task'});}catch(e){}}
@@ -865,7 +865,7 @@
         ]).then(function(m){
           var d=m[0], t=m[1]||{};
           if(d&&Array.isArray(d.bots)){S.bots=d.bots;trackTaskChanges(S.bots);}
-          if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ b.task=Object.prototype.hasOwnProperty.call(t,b.name)?t[b.name]:'idle'; });
+          if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ b.task=Object.prototype.hasOwnProperty.call(t,b.name)?t[b.name]:'idle';if(Number((b.counts||{}).stale)>0&&!b.busy&&!(Number((b.counts||{}).processing)>0)&&!(Number((b.counts||{}).pending)>0))b.task='stale'; });
           var restoredShift=false;S.bots.forEach(function(b){if(hasWork({busy:b.busy,task:b.task,queuePending:Number((b.counts||{}).pending)||0,queueProcessing:Number((b.counts||{}).processing)||0})&&S.active[b.name]===false){S.active[b.name]=true;restoredShift=true;}});if(restoredShift)save();
           if(S.office) S.office.setAgents(activeAgents()); buildCrew(); buildWorkboard();
         }).catch(function(){});

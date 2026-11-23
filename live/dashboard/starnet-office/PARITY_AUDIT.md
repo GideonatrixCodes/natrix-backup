@@ -193,3 +193,22 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - A controlled two-agent social interaction was started, then a queued task was added; the social beat ended and the queued agent entered work-priority state.
 - Both `starnet-office.js` and `office-picker.js` passed `node --check`. The temporary QA page was removed after testing.
 - No Hermes task was created, cancelled, modified or executed by this Office UI change. The Office only observes existing work state and controls ambient simulation.
+
+## Task awareness and completion reporting — implemented 2026-11-23
+- Added a live Hermes task board to the Office, using the existing read-only `/bots`, `/active-tasks`, and `/bot-tasks` endpoints.
+- Each agent card shows the current task kind/summary when Hermes reports one, state (processing, pending, stale, failed, done, idle/unknown), queued/running/done/failed counts, and the latest error when present.
+- Added an indeterminate activity indicator for queued/running work. It deliberately does not invent percentage progress: the current Hermes API exposes task state and counts but no percentage or structured progress events.
+- Added per-agent TASK LOG drill-down using `/bot-tasks?bot=...&status=all&limit=5`; displays the latest real task records returned by Hermes.
+- Added completion/failure change detection by comparing done/failed counts against the first successful poll baseline. New completions/failures show an in-Office toast. Desktop notifications are opt-in through the ENABLE DESKTOP ALERTS button and only request permission after the user clicks it.
+- Collaboration status is grounded in current signals: reports Natrix dispatch when an active dispatch is exposed, or notes multiple active agents. It explicitly does not claim those jobs share one parent task because the current `tasks` schema has no parent/delegation ID field.
+- Task state is not created, edited, assigned, retried, or deleted by this UI. All task and history reads are GET/read-only.
+- Stale processing rows are rendered as STALE when `/bots` reports stale counts and there is no fresh busy/processing/pending count, preventing the Office from presenting old work as live progress.
+- Backup before this change: `office-picker.js.bak-20261123-before-task-awareness`; audit backup: `PARITY_AUDIT.md.bak-20261123-before-task-awareness`.
+
+## Task awareness QA — 2026-11-23
+- `node --check` passed for both Office JavaScript files.
+- Live dashboard loaded in headless Brave with 7 agent cards, the LIVE TASK BOARD, task log controls and Focus Mode; zero page errors.
+- A browser-only mocked Hermes response (no DB writes) verified processing state, active task summary, queue/running counts and all 7 agent cards.
+- A second browser-only mocked response incremented the done count and verified the in-Office toast displayed `Edd completed 1 task.` and the aggregate DONE count updated.
+- The live `/bots`, `/active-tasks`, and `/bot-tasks` endpoints returned HTTP 200. Live environment currently has 7 bots and no active/pending tasks; task-history tables currently return no task rows for sampled agents.
+- The browser QA used in-memory mocked responses only; no Hermes task records, queue entries, or bot configuration were modified.
