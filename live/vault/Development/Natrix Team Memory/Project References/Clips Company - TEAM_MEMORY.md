@@ -128,3 +128,12 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - Specialist reset now stores the task's timeline events inside the existing `task_reset_archive.task_json` snapshot in the same transaction, then removes the live event rows with the task. Archived task timelines remain retrievable through the same endpoint.
 - Tests verify ordered create/claim/complete events, retry details and failed status errors. Full local suite: 173 tests passed. A temporary-database reset test verified 3 events preserved in the archive and 0 remaining live rows/events.
 - No production tasks were created, completed, reset or modified for testing.
+
+
+## Natrix Team Command Centre (2026-11-23)
+- Hermes Office ? Office ? TEAM COMMAND CENTRE provides a unified, read-only operations view of the configured specialist roster and recent task execution.
+- The local /command-centre endpoint reads company.db in read-only mode and returns actual per-specialist pending/processing/done/failed/stale counts, each specialist's current processing assignment when present, recent task summaries/errors/attempt counts, and the existing active handoff groups.
+- The panel includes workload cards, task filters, execution-trace drill-down and six-second refresh while the panel is open. It does not queue, claim, retry, reset, or otherwise modify tasks.
+- Explicit dependency references are surfaced as blockers only when the referenced task is present in the returned recent task window and is not complete. Missing or unrecorded dependency relationships are not guessed.
+- The task stream is capped at the most recent 300 task rows at the API and displays up to 80 in the panel. The live queue is unchanged; no test tasks were submitted.
+- Verified: server.py compiles; all three inline JavaScript blocks pass node --check; the live /command-centre endpoint returns ok=true, 7 configured specialists and the actual current task counts. Office health returned HTTP 200 after the watchdog restarted the updated server.
