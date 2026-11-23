@@ -186,3 +186,14 @@ metadata:
 - The sequential workload estimate is the sum of per-stage median durations, with an upper observed comparison; it is not a calendar deadline or promise.
 - Bottleneck signals include current pending/processing load (>=2) and sampled failure history (>=30% across >=3 terminal records).
 - Forecasting is read-only: no tasks are created, assigned, retried, reset, or modified. Queueing remains a separate explicit confirmation action.
+
+
+## Project Execution Intelligence v1 (2026-11-23)
+- Added `core/project_execution.py` to attach approved Office planner projects to the exact root and specialist task IDs already created by the existing queue approval.
+- Added local SQLite metadata tables `project_executions` and `project_execution_stages` in the live company DB. Approval is idempotent by queue key; dependencies are resolved to actual task IDs.
+- Added read-only `/team-memory/execution` reconciliation endpoint and Memory Room → LIVE EXECUTION tab.
+- Reports progress, completed actual workload, blocked prerequisites, queue/processing delays against measured thresholds, errors, and remaining sequential workload.
+- Remaining workload is recalculated from unfinished stages' historical medians; after a measured stage completes, the observed actual/forecast ratio adjusts the remaining estimate. No calendar deadline is inferred.
+- Tracking starts only after the existing explicit approval action succeeds. Preview-only requests are not tracked.
+- No task rows are created, modified, deleted, retried, reassigned, reset or restored by monitoring. All data remains local.
+- Documentation: D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Natrix Team Memory\\Project Execution Intelligence.md.
