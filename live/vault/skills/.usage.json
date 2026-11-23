@@ -118,14 +118,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-23T14:02:41.962306+00:00",
     "last_reused_patch_generation": 4,
-    "last_used_at": "2026-11-23T15:00:02.051771+00:00",
-    "last_viewed_at": "2026-11-23T15:00:01.981740+00:00",
+    "last_used_at": "2026-11-23T15:08:07.811619+00:00",
+    "last_viewed_at": "2026-11-23T15:08:07.742874+00:00",
     "patch_count": 4,
     "patch_generation": 4,
     "pinned": false,
     "state": "active",
-    "use_count": 6,
-    "view_count": 6
+    "use_count": 9,
+    "view_count": 9
   },
   "dashboard-ui-fixes": {
     "archived_at": null,
