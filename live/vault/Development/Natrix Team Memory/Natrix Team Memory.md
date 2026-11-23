@@ -27,3 +27,8 @@ Last synchronized: 2026-11-23T12:40:56+02:00
 - [Project Change Intelligence v1](Project%20Change%20Intelligence%20v1.md) — explicit SHA-256 checkpoints, specialist file-change history, conservative static dependency links and suggested stage retests.
 
 - [Automatic Change Capture v2](Automatic%20Change%20Capture%20v2.md) — automatic, idempotent SHA-256 checkpoints when an approved specialist project stage completes.
+
+
+## Change Review Intelligence v3
+
+See [[Change Review Intelligence v3]] for the evidence-led review inbox, confidence labels, append-only human decisions, and no-auto-test safety policy.
