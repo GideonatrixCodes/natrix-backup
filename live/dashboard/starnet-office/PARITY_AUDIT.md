@@ -226,3 +226,10 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - The watchdog restarted the dashboard server after the controlled server-process recycle; `/health` returned HTTP 200 and `/bots` returned 7 agents plus the new `handoffs` field.
 - Headless Brave verified the Office renders a confirmed handoff chain from a browser-only mocked response. Zero page errors.
 - Live `/bots` currently returns an empty handoffs list because no task is queued or processing. No live task data was inserted for testing.
+
+## Natrix multi-agent workflow visibility — implemented 2026-11-23
+- Office handoff cards continue to read the shared `route_key`; long-running Natrix orchestration parents remain visible while stale specialist child rows are labeled STALE rather than disappearing.
+- Natrix TASK LOG now expands a completed orchestration result into per-specialist status and actual result summary/artifact path lines.
+- QA: isolated SQLite tests verified the 4-stage Edd → Ed → Dexter → Friday dependency chain, prerequisite-result transfer, parent result aggregation, duplicate idempotency, and failure propagation. No live company queue rows were created or changed.
+- Headless Brave QA verified the confirmed handoff chain and expanded Natrix task log with Edd/Ed/Dexter results; 7 crew cards rendered and there were zero browser page errors.
+- Office picker cache version bumped to `20261123m1`.
