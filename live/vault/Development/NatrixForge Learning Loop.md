@@ -181,3 +181,12 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 - Post-training evaluation used same 12 held-out prompts, greedy decoding, captured 12/12. Manual score: 3 pass, 5 partial, 4 fail including 1 critical. Pre-training: 1 pass, 5 partial, 6 fail including 4 critical. Fixed key preservation/prompt-injection and missed-scout fabrication cases; evaluation contamination still a critical failure. Payment verification and API-key handling remain inadequate.
 - Full report: `D:\NatrixForge\reports\gideonatrix-2.0-first-training-evaluation.md`; raw outputs: `gideonatrix-2.0-posttrain-eval-2026-11-24.jsonl`.
 - Deployment decision: do not use as unsupervised autonomous agent yet. Keep adapter isolated. Next improvement should target evaluation-set separation, payment verification, API-key rotation, model-format clarity, and explicit authorization. Preserve the held-out set unchanged. Any further training requires fresh user approval.
+
+
+## Gideonatrix 2.0 correction candidate v1 (2026-11-24)
+
+- Created 20 targeted examples based on first-run held-out failures and incomplete responses: benchmark isolation, payment confirmation/idempotency, API-key rotation/revocation, Transformers-vs-Ollama format, verified completion/artifacts, explicit authorization, missed scout reporting, Unreal interaction debugging and related evidence boundaries.
+- Candidate combined dataset: `D:\NatrixForge\datasets\candidates\gideonatrix-2.0-curated-v2-candidate.jsonl` (107 total = original 87 + 20). Original `gideonatrix-2.0-curated-v1.jsonl` remains unchanged. Corrections source: `datasets\candidates\gideonatrix-2.0-corrections-v1.jsonl`.
+- Original 12-example held-out eval remains unchanged and separate. Validation: correct roles/content, no duplicate prompts within source sets, no exact prompt overlap between candidate training and eval. Candidate dry-run loaded 107 examples, tokenizer and chat template, NF4/LoRA/SFT config; `DRYRUN_OK`.
+- Candidate isolated under `datasets\candidates\` so it does not replace the active Train dataset. No second training run started; first adapter and deployed models remain unchanged. Require explicit approval for next run.
+- Details: `D:\NatrixForge\datasets\README-Gideonatrix-2.0-corrections-v1.md`.
