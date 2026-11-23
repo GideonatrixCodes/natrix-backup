@@ -3,9 +3,9 @@
 ## Natrix Project Regression Intelligence v1 (2026-11-23)
 - Per-project-stage passing test baselines are stored in local `company.db` (`project_test_baselines`). Runtime runs now retain version labels, parsed test case results, and regression comparisons.
 - User explicitly promotes a successful run as a labelled baseline; failed or timed-out runs cannot be baselines. Baseline history is append-only and scoped to an approved project/stage.
-- Individual test identifiers are parsed from verbose Python unittest/pytest output and Node built-in `--test` TAP output. Python profiles require `-v`/`--verbose`.
+- Individual test identifiers are parsed from verbose Python unittest/pytest output and Node built-in `--test --test-reporter=tap` output. Python profiles require `-v`/`--verbose`.
 - Later runs compare with the latest promoted baseline and report `regressed`, `coverage_changed`, `clear`, `unmapped_failure`, or `not_compared`. New tests are tracked separately. Missing baseline tests are coverage changes, not automatically called code regressions.
 - Office exposes explicit SET / UPDATE PASSING BASELINE after a successful run, version/commit labels per run, and comparison details.
 - No automatic baseline promotion or test execution; existing user confirmations, local path confinement, shell=False, timeout/output bounds and separate task metadata remain. No task rows are modified.
-- 15 focused tests and full 235-test suite passed; temporary fixture projects only, no production project tests or baselines created.
+- 16 focused tests and full 236-test suite passed; temporary fixture projects only, no production project tests or baselines created.
 - Canonical note: `Development/Natrix Team Memory/Project Regression Intelligence v1.md`.

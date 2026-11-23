@@ -13,7 +13,7 @@ Built 2026-11-23. Adds per-project-stage passing-test baselines and regression c
 ## Test identity and comparisons
 
 - Python unittest and pytest profiles must include verbose output (`-v` / `--verbose`) so individual test identifiers can be recorded.
-- Node uses its built-in `--test` runner and TAP test result lines.
+- Node uses its built-in `--test` runner with the explicit `--test-reporter=tap` option so individual test outcomes can be parsed reliably.
 - Each run stores parsed test IDs and outcomes separately from stdout/stderr.
 - Later runs compare against the most recently promoted baseline:
   - `regressed`: one or more previously passing test IDs now fail/error.
@@ -41,13 +41,13 @@ API:
 ## Safety and data integrity
 
 - No automatic baseline promotion. No automatic test execution, repair, task retry, task reset, or reassignment.
-- Existing approved runner restrictions remain: Python unittest/pytest or Node built-in test runner only, `shell=False`, confined project/test paths, bounded output and timeout, user confirmation for every run.
+- Existing approved runner restrictions remain: Python unittest/pytest or Node built-in test runner with TAP reporting only, `shell=False`, confined project/test paths, bounded output and timeout, user confirmation for every run.
 - Regression metadata is separate from specialist task rows. It does not modify attempts, status, result, dependencies or task history.
 - Existing baseline records remain available after a new baseline is created.
 
 ## Verification
 
-- 15 focused runtime/regression tests pass, including parser coverage for unittest, pytest and Node TAP, explicit baseline promotion, failed-run rejection, project/stage scoping, previously passing test regression detection, missing-test coverage-change detection, and repair gating.
-- Full Clips Company suite: 235 tests passed.
+- 16 focused runtime/regression tests pass, including parser coverage for unittest, pytest and Node TAP, explicit baseline promotion, failed-run rejection, project/stage scoping, previously passing test regression detection, missing-test coverage-change detection, and repair gating.
+- Full Clips Company suite: 236 tests passed.
 - All three Office inline JavaScript blocks pass Node syntax validation.
 - Regression behavior was tested using isolated temporary fixture projects. No production project test suite was executed, no production baseline was created, and no live queue task was added or reset.
