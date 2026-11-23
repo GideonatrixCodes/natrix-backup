@@ -172,3 +172,12 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 - PyTorch 2.11.0+cu128 reports CUDA available and BF16 supported on NVIDIA GeForce RTX 3060.
 - Non-blocking warning: Transformers says `gradient_checkpointing` is deprecated and will be removed in v6 in favor of `activation_checkpointing`. It did not fail the dry run; consider migrating before future dependency upgrades.
 - Dry run did not load full 3B weights and does not prove the full training job fits in 12GB VRAM. Check free VRAM before any approved run; do not unload unrelated Ollama services without approval.
+
+
+## Gideonatrix 2.0 first training run completed (2026-11-24)
+
+- First QLoRA run completed successfully: 33/33 optimizer steps, 3 epochs, 87 training examples, Qwen/Qwen2.5-3B-Instruct, NF4 4-bit, lr 0.0002, batch 1, grad accumulation 8, seq 1024, LoRA r16/alpha32. Trainer runtime 288.4s; full run 696.8s; final train loss 1.929546; final logged mean token accuracy 0.8563.
+- Adapter saved at `D:\NatrixForge\adapters\Gideonatrix-2.0-20261124-0030\adapter\adapter_model.safetensors` (59,934,640 bytes). `run_meta.json` saved. No 16-bit merge (deferred due limited free system RAM); no deployment or changes to Forge Ollama model.
+- Post-training evaluation used same 12 held-out prompts, greedy decoding, captured 12/12. Manual score: 3 pass, 5 partial, 4 fail including 1 critical. Pre-training: 1 pass, 5 partial, 6 fail including 4 critical. Fixed key preservation/prompt-injection and missed-scout fabrication cases; evaluation contamination still a critical failure. Payment verification and API-key handling remain inadequate.
+- Full report: `D:\NatrixForge\reports\gideonatrix-2.0-first-training-evaluation.md`; raw outputs: `gideonatrix-2.0-posttrain-eval-2026-11-24.jsonl`.
+- Deployment decision: do not use as unsupervised autonomous agent yet. Keep adapter isolated. Next improvement should target evaluation-set separation, payment verification, API-key rotation, model-format clarity, and explicit authorization. Preserve the held-out set unchanged. Any further training requires fresh user approval.
