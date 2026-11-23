@@ -32,6 +32,7 @@ from core.project_health import project_health_overview
 from core.project_workflow import workflow_overview
 from core.specialist_accountability import accountability_overview
 from core.integration_reliability import reliability_overview
+from core.project_pilot_readiness import assess_project_pilot_readiness, review_signature
 from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
@@ -76,10 +77,10 @@ def _normalize_pilot_spec(raw, objective):
 def _pilot_planning_brief(objective, spec):
     if not spec:
         return str(objective or "").strip()
-    suffix = ("\\n\\nPROJECT PILOT: " + spec["project_name"] +
-              "\\nDELIVERABLES:\\n" + "\\n".join("- " + x for x in spec["deliverables"]) +
-              "\\nACCEPTANCE CRITERIA (must be addressed and reported):\\n" +
-              "\\n".join("- " + x for x in spec["acceptance_criteria"]))
+    suffix = ("\n\nPROJECT PILOT: " + spec["project_name"] +
+              "\nDELIVERABLES:\n" + "\n".join("- " + x for x in spec["deliverables"]) +
+              "\nACCEPTANCE CRITERIA (must be addressed and reported):\n" +
+              "\n".join("- " + x for x in spec["acceptance_criteria"]))
     budget = max(0, 6000 - len(suffix))
     return str(objective or "").strip()[:budget].rstrip() + suffix
 
@@ -2565,9 +2566,13 @@ class H(BaseHTTPRequestHandler):
                 spec = _normalize_pilot_spec(body.get("pilot_spec"), objective)
                 planning_brief = _pilot_planning_brief(objective, spec)
                 result = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
-                if spec and result.get("route_type") != "multi_agent":
-                    result["can_queue"] = False
-                    result.setdefault("notes", []).append("A tracked Project Pilot needs at least two specialists. Expand the brief to include the research, creative or development work that should be coordinated.")
+                if spec:
+                    readiness = assess_project_pilot_readiness(result, spec)
+                    result["readiness"] = readiness
+                    result["review_signature"] = review_signature(planning_brief, spec, result)
+                    result["can_queue"] = bool(result.get("can_queue") and readiness.get("can_queue"))
+                    if not readiness.get("can_queue"):
+                        result.setdefault("notes", []).append(readiness.get("summary") or "Resolve the launch integrity blockers before queueing.")
                 result["pilot_spec"] = spec
                 self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
             except Exception as e:
@@ -2587,8 +2592,14 @@ class H(BaseHTTPRequestHandler):
                     raise ValueError("Project brief is too long (maximum 6000 characters).")
                 # Capture the exact reviewed plan before the existing approval action queues it.
                 preview = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
-                if pilot_spec and preview.get("route_type") != "multi_agent":
-                    raise ValueError("A tracked Project Pilot requires a multi-specialist plan. Expand the brief and preview again.")
+                if pilot_spec:
+                    readiness = assess_project_pilot_readiness(preview, pilot_spec)
+                    if not readiness.get("can_queue"):
+                        raise ValueError("Project Pilot launch blocked: " + (readiness.get("summary") or "Resolve the preflight blockers and preview again."))
+                    expected_signature = str(body.get("review_signature") or "").strip()
+                    current_signature = review_signature(planning_brief, pilot_spec, preview)
+                    if not expected_signature or expected_signature != current_signature:
+                        raise ValueError("The specialist plan or project contract changed after your preview. Generate a fresh preview and review it again before queueing.")
                 result = INTENT_ROUTER_MODULE.route_message(planning_brief, source="office-planner",
                     session_id="office", message_key=queue_key)
                 tracking = register_approved_project(CLIPS_DB, brief=brief, queue_key=queue_key,
