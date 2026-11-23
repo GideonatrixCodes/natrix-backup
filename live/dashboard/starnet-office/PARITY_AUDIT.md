@@ -266,3 +266,11 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Memory Room now includes a Recurring Patterns tab with project count, specialists, task references and original error excerpts.
 - Pattern detection never auto-writes memory or changes task routing. User approval remains required for permanent lessons.
 - Validation: focused memory/router tests passed including cross-project match, unrelated failure exclusion, and single-project threshold; all seven Office inline scripts passed `node --check`. Visual browser QA not completed.
+
+
+## Natrix project intelligence planner — implemented 2026-11-23
+- Added read-only `preview_project_plan` to the existing intent router, reusing the actual `plan_team` and `classify_intent` routing rules.
+- Preview returns specialist stages, dependencies, measured per-specialist outcomes, relevant approved memories, similar archived projects and relevant recurring failure signals.
+- Added `/team-memory/plan` preview endpoint and `/team-memory/queue` explicit-confirmation endpoint. Queueing passes the original brief through `route_message` and its duplicate guard; no direct task inserts or alternate queue were introduced.
+- Added Memory Room → Project Planner UI. Brief edits invalidate the existing preview/queue token; unsupported direct/Natrix-only requests cannot be queued from this UI.
+- Validation: 13 focused memory/router tests passed; Python compile passed; all seven inline Office scripts passed `node --check`. HTTP endpoint smoke test pending. Visual browser QA not completed.
