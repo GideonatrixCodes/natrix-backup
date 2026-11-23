@@ -118,3 +118,6 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 - Delivery target: local Hermes notifications/run history.
 - Strictly research-only: no model training, dataset export, deployment, model pulls/deletes or model switching.
 - Gateway was running and cron doctor reported no issues when the job was created. The first run was manually triggered for an initial integration check; inspect `hermes cron runs 413b45e2f2bf` for its outcome.
+
+- The scout is pinned to `meituan/longcat-2.5:free` on Nous with low reasoning, avoiding the currently exhausted OpenAI Codex quota. Free-tier provider limits/outages still apply; it is not unlimited.
+- Initial broad smoke run was cancelled to avoid excessive search context. The optimized run is active; its report and pending imports have not yet been verified.

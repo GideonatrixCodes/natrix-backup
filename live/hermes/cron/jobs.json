@@ -49,12 +49,12 @@
       "timezone": "Africa/Johannesburg",
       "catch_up": true,
       "fire_claim": {
-        "at": "2026-11-23T23:55:50.745544+02:00",
+        "at": "2026-11-23T23:57:50.790623+02:00",
         "by": "DESKTOP-R21KLUE:23728:2e04fb5217a8421a8c3265f9cf0b54a2",
         "extra_slot": "2026-11-30T09:00:00+02:00"
       },
       "reasoning_effort": "low"
     }
   ],
-  "updated_at": "2026-11-23T23:55:50.747791+02:00"
+  "updated_at": "2026-11-23T23:57:50.792678+02:00"
 }
