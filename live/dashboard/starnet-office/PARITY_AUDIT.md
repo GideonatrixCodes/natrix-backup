@@ -274,3 +274,5 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Added `/team-memory/plan` preview endpoint and `/team-memory/queue` explicit-confirmation endpoint. Queueing passes the original brief through `route_message` and its duplicate guard; no direct task inserts or alternate queue were introduced.
 - Added Memory Room → Project Planner UI. Brief edits invalidate the existing preview/queue token; unsupported direct/Natrix-only requests cannot be queued from this UI.
 - Validation: 13 focused memory/router tests passed; Python compile passed; all seven inline Office scripts passed `node --check`. HTTP endpoint smoke test pending. Visual browser QA not completed.
+
+- Final verification: 154 Clips Company tests passed; all 7 inline Office scripts passed `node --check`; Python compilation passed; live `/health` and `/team-memory/plan` HTTP smoke tests passed with the expected Edd → Ed → Dexter → Friday dependency graph. Invalid queue payload was rejected and the live task count remained unchanged. Dashboard is listening on port 8768. Browser visual QA remains outstanding.
