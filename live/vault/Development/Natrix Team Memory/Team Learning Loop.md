@@ -6,6 +6,11 @@ Observed strengths require >=3 archived completions and >=1 artifact path that e
 - Archived outcomes: 1 done / 0 failed / 1 total
 - Existing artifacts verified: 0
 
+## Ed
+- Archived outcomes: 0 done / 1 failed / 1 total
+- Existing artifacts verified: 0
+- Failure evidence (task #7784, thumbnail): dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
+
 ## Friday
 - Archived outcomes: 1 done / 0 failed / 1 total
 - Existing artifacts verified: 0

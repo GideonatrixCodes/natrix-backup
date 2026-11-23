@@ -12,3 +12,18 @@ Read-only analysis of archived project plans and outcomes. A team is labelled ob
 - Projects: 1; completed: 1; failed: 0; existing artifact evidence: 0
 - Insufficient evidence for a proven team; keep as a candidate only.
 
+## dexter + ed
+- Confidence: low_sample
+- Projects: 1; completed: 0; failed: 1; existing artifact evidence: 0
+- Insufficient evidence for a proven team; keep as a candidate only.
+
+## dexter + ed + edd
+- Confidence: low_sample
+- Projects: 1; completed: 0; failed: 1; existing artifact evidence: 0
+- Insufficient evidence for a proven team; keep as a candidate only.
+
+## ed
+- Confidence: low_sample
+- Projects: 1; completed: 0; failed: 1; existing artifact evidence: 0
+- Insufficient evidence for a proven team; keep as a candidate only.
+

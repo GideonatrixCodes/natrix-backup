@@ -38,14 +38,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-22T09:27:17.748295+00:00",
     "last_reused_patch_generation": 109,
-    "last_used_at": "2026-11-22T21:06:11.797530+00:00",
-    "last_viewed_at": "2026-11-22T21:06:11.730586+00:00",
+    "last_used_at": "2026-11-23T13:51:43.511669+00:00",
+    "last_viewed_at": "2026-11-23T13:51:43.434572+00:00",
     "patch_count": 109,
     "patch_generation": 109,
     "pinned": false,
     "state": "active",
-    "use_count": 127,
-    "view_count": 127
+    "use_count": 128,
+    "view_count": 128
   },
   "clips-kitty-dashboard": {
     "archived_at": null,
@@ -230,14 +230,14 @@
     "first_seen_at": null,
     "last_patched_at": "2026-11-21T01:33:21.166976+00:00",
     "last_reused_patch_generation": 99,
-    "last_used_at": "2026-11-23T13:42:12.318909+00:00",
-    "last_viewed_at": "2026-11-23T13:42:12.211677+00:00",
+    "last_used_at": "2026-11-23T13:51:42.468838+00:00",
+    "last_viewed_at": "2026-11-23T13:51:42.399032+00:00",
     "patch_count": 99,
     "patch_generation": 99,
     "pinned": false,
     "state": "active",
-    "use_count": 87,
-    "view_count": 87
+    "use_count": 88,
+    "view_count": 88
   },
   "natrix-os-backup": {
     "archived_at": null,

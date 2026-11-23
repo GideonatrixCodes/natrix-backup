@@ -2,4 +2,12 @@
 
 Pending proposals are not used as memory until reviewed and approved in Office → Memory Room.
 
-_No pending lesson proposals._
+## Review failure lesson: ed (Proposal #1)
+- Project task: 7784
+- Specialist: ed
+- Status: pending
+
+Project: CONTEXT: Project: Mini Portfolio Test — a personal portfolio website for GideoNatrix (GTA 6 / reacti (task #7784). Specialist: ed. Recorded failure: dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
+
+Review this incident and rewrite it as a reusable lesson before approving.
+
