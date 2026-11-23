@@ -35,8 +35,8 @@
       "paused_reason": null,
       "created_at": "2026-11-23T23:50:48.988919+02:00",
       "next_run_at": "2026-11-30T09:00:00+02:00",
-      "last_run_at": "2026-11-23T23:55:21.063584+02:00",
-      "last_status": "cancelled",
+      "last_run_at": "2026-11-24T00:04:36.658764+02:00",
+      "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
       "last_delivery_unverified": null,
@@ -48,13 +48,12 @@
       "workdir": "D:\\NatrixForge",
       "timezone": "Africa/Johannesburg",
       "catch_up": true,
-      "fire_claim": {
-        "at": "2026-11-24T00:01:50.887255+02:00",
-        "by": "DESKTOP-R21KLUE:23728:2e04fb5217a8421a8c3265f9cf0b54a2",
-        "extra_slot": "2026-11-30T09:00:00+02:00"
-      },
-      "reasoning_effort": "low"
+      "fire_claim": null,
+      "reasoning_effort": "low",
+      "canonical_completions": [
+        "ea86ecccd85e41328123a7d05bbd5286"
+      ]
     }
   ],
-  "updated_at": "2026-11-24T00:01:50.889828+02:00"
+  "updated_at": "2026-11-24T00:04:36.662325+02:00"
 }
