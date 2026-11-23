@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gideonatrix Learning Engine</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1013;--panel:#111a20;--line:#263740;--text:#e9f1ed;--muted:#94a9a2;--mint:#8fe3bb;--gold:#e9bd75}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#17312b 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Segoe UI,Arial,sans-serif}
+main{max-width:1100px;margin:auto;padding:32px 22px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}.orb{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eaffd7,#7bd5a8 32%,#286b56 70%,#102a24);box-shadow:0 0 32px #6ed6a755}
+h1{font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:.02em}.sub{color:var(--muted);margin-top:4px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0}.panel{background:linear-gradient(145deg,#152128,#10171c);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 30px #0003}
+.metric{font-size:27px;font-weight:650;color:var(--mint)}.label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+h2{font-size:17px;margin:0 0 14px}p{color:var(--muted)}button{border:1px solid #6cbf9a;background:#193c30;color:#e8fff4;padding:10px 15px;border-radius:10px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.18)}button.secondary{background:#202b31;border-color:#3a4a52}button.gold{background:#3a3020;border-color:#92754b;color:#ffedca}
+textarea,input{width:100%;background:#0b1216;border:1px solid #30434b;color:var(--text);border-radius:10px;padding:12px;font:inherit;outline:none}textarea:focus,input:focus{border-color:var(--mint)}textarea{min-height:95px;resize:vertical}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.answer{white-space:pre-wrap;background:#0b1216;border:1px solid #25353c;border-radius:12px;padding:15px;min-height:65px;margin-top:14px}
+.source{font-size:12px;color:var(--mint);padding:4px 0}.item{border-top:1px solid var(--line);padding:13px 0}.item:first-child{border-top:0}.status{color:var(--gold);font-size:12px}.wide{grid-column:span 2}.muted{color:var(--muted);font-size:13px}.foot{margin-top:25px;color:#71857e;font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head>
+<body><main>
+<header class="top"><div class="brand"><div class="orb"></div><div><h1>Gideonatrix Learning Engine</h1><div class="sub">Local knowledge · grounded answers · supervised learning</div></div></div><div class="pill">LOCAL ONLY · READ-ONLY VAULT ACCESS</div></header>
+<section class="grid">
+<div class="panel"><div class="label">Ollama</div><div class="metric" id="ollama">Checking</div><div class="muted" id="models">Checking local models…</div></div>
+<div class="panel"><div class="label">Indexed notes</div><div class="metric" id="files">—</div><div class="muted" id="chunks">Knowledge chunks</div></div>
+<div class="panel"><div class="label">Learning review</div><div class="metric" id="pending">—</div><div class="muted" id="approved">Approved corrections</div></div></section>
+<section class="grid">
+<div class="panel wide"><h2>Ask your Second Brain</h2><textarea id="question" placeholder="Ask about a project, decision, tool, workflow or something saved in your Second Brain…"></textarea><div class="actions"><button id="ask">Ask local AI</button><button class="secondary" id="search">Search notes only</button></div><div class="answer" id="answer">Your grounded answer will appear here.</div><div id="sources"></div></div>
+<div class="panel"><h2>Knowledge maintenance</h2><p>Index changed Markdown notes from your Second Brain. Original notes are never edited.</p><button id="ingest">Update knowledge index</button><div class="muted" id="ingestResult" style="margin-top:12px"></div><div style="height:18px"></div><h2>Model configuration</h2><div class="muted">Embeddings: <span id="embedModel">—</span></div><div class="muted">Chat: <span id="chatModel">—</span></div></div></section>
+<section class="grid">
+<div class="panel wide"><h2>Teach it a correction</h2><p>Corrections are stored as pending examples. They do not silently change the model or approved knowledge.</p><input id="corrQuestion" placeholder="What was the original question?"><textarea id="corrOriginal" placeholder="What did the AI get wrong? (optional)" style="margin-top:9px"></textarea><textarea id="corrCorrect" placeholder="What is the correct answer or behaviour?" style="margin-top:9px"></textarea><input id="corrNotes" placeholder="Why is this correction important? (optional)" style="margin-top:9px"><div class="actions"><button class="gold" id="saveCorrection">Save correction for review</button></div><div class="muted" id="corrResult"></div></div>
+<div class="panel"><h2>Training preparation</h2><p>Only approved corrections can be exported into a future fine-tuning dataset.</p><button class="secondary" id="export">Export approved examples</button><div class="muted" id="exportResult" style="margin-top:12px"></div></div></section>
+<section class="panel"><h2>Correction review queue</h2><div id="queue" class="muted">Loading…</div></section>
+<div class="foot">Phase 1 · No cloud AI calls · No automatic fine-tuning · No public network listener</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showSources(sources){$('sources').innerHTML=(sources||[]).map(s=>'<div class="source">SOURCE · '+esc(s.path)+' · score '+s.score+'</div>').join('')}
+async function refresh(){try{const s=await api('/api/status');$('ollama').textContent=s.ollama_online?'ONLINE':'OFFLINE';$('models').textContent=(s.installed_models||[]).join(' · ')||'No models detected';$('files').textContent=s.indexed_files;$('chunks').textContent=s.indexed_chunks+' knowledge chunks';$('pending').textContent=s.pending_corrections;$('approved').textContent=s.approved_corrections+' approved examples';$('embedModel').textContent=s.embedding_model;$('chatModel').textContent=s.chat_model}catch(e){$('ollama').textContent='ERROR';$('models').textContent=e.message}}
+async function loadQueue(){try{const r=await api('/api/corrections');$('queue').innerHTML=r.corrections.length?r.corrections.map(c=>'<div class="item"><div><b>#'+c.id+'</b> · '+esc(c.question)+'</div><div>'+esc(c.corrected_answer)+'</div><div class="status">'+esc(c.status)+' · '+esc(c.created_at)+'</div>'+(c.status==='pending'?'<div class="actions"><button data-approve="'+c.id+'">Approve for training</button></div>':'')+'</div>').join(''):'No corrections yet.';$('queue').querySelectorAll('[data-approve]').forEach(b=>b.onclick=async()=>{try{await api('/api/corrections/approve',{method:'POST',body:JSON.stringify({id:Number(b.dataset.approve)})});await loadQueue();await refresh()}catch(e){alert(e.message)}})}catch(e){$('queue').textContent=e.message}}
+$('ingest').onclick=async()=>{$('ingestResult').textContent='Indexing locally… this may take a while the first time.';try{const r=await api('/api/ingest',{method:'POST',body:'{}'});$('ingestResult').textContent='Scanned '+r.scanned_files+'; updated '+r.updated_files+'; added '+r.new_chunks+' chunks; skipped '+r.skipped_large+' large files. '+r.errors.length+' errors.';if(r.errors.length)$('ingestResult').textContent+=' First error: '+r.errors[0];await refresh()}catch(e){$('ingestResult').textContent=e.message}};
+$('ask').onclick=async()=>{const q=$('question').value.trim();if(!q)return;$('answer').textContent='Thinking with local model…';$('sources').innerHTML='';try{const r=await api('/api/ask',{method:'POST',body:JSON.stringify({question:q})});$('answer').textContent=r.answer;showSources(r.sources)}catch(e){$('answer').textContent=e.message}};
+$('search').onclick=async()=>{const q=$('question').value.trim();if(!q)return;$('answer').textContent='Searching indexed notes…';try{const r=await api('/api/search?q='+encodeURIComponent(q));$('answer').textContent=r.results.map((x,i)=>(i+1)+'. '+x.title+'\n'+x.content).join('\n\n---\n\n')||'No matching notes found.';showSources(r.results)}catch(e){$('answer').textContent=e.message}};
+$('saveCorrection').onclick=async()=>{try{const r=await api('/api/corrections',{method:'POST',body:JSON.stringify({question:$('corrQuestion').value,original_answer:$('corrOriginal').value,corrected_answer:$('corrCorrect').value,notes:$('corrNotes').value})});$('corrResult').textContent='Saved correction #'+r.id+' for review.';$('corrQuestion').value='';$('corrOriginal').value='';$('corrCorrect').value='';$('corrNotes').value='';await loadQueue();await refresh()}catch(e){$('corrResult').textContent=e.message}};
+$('export').onclick=async()=>{try{const r=await api('/api/export-training',{method:'POST',body:'{}'});$('exportResult').textContent='Exported '+r.exported_records+' approved examples to '+r.path+'. '+r.message}catch(e){$('exportResult').textContent=e.message}};
+refresh();loadQueue();
+</script></body></html>

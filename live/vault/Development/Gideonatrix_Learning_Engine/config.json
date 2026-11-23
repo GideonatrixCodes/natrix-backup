@@ -1,6 +1,6 @@
 {
   "host": "127.0.0.1",
-  "port": 8791,
+  "port": 8792,
   "vault_root": "D:\\mysecondbrain_gideonatrix\\mysecondbrain",
   "ollama_url": "http://127.0.0.1:11434",
   "embedding_model": "nomic-embed-text:latest",
