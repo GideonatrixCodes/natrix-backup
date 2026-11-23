@@ -177,3 +177,12 @@ metadata:
 - Similar-project matching uses local archived brief/title/team tokens; it is advisory evidence, not a new requirement.
 - Project Intelligence is read-only. It never creates, assigns, retries, resets, or changes live tasks.
 - Office Memory Room exposes the Project Intelligence tab; Obsidian sync writes `Project Intelligence.md`.
+
+
+## Project Forecasting v1 (2026-11-23)
+- The Office project planner adds a read-only forecast to the existing dependency-aware plan preview.
+- Workload is the number of planned specialist stages; dependencies are inherited from the router's existing project plan and are not modified by forecasting.
+- Per-specialist timing is shown only after at least 3 valid completed local task timings. Otherwise duration confidence is `insufficient` and no hour estimate is displayed.
+- The sequential workload estimate is the sum of per-stage median durations, with an upper observed comparison; it is not a calendar deadline or promise.
+- Bottleneck signals include current pending/processing load (>=2) and sampled failure history (>=30% across >=3 terminal records).
+- Forecasting is read-only: no tasks are created, assigned, retried, reset, or modified. Queueing remains a separate explicit confirmation action.

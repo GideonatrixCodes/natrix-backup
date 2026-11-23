@@ -1,0 +1,1 @@
+const fs=require('fs');const html=fs.readFileSync('app.html','utf8');const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];scripts.forEach((m,i)=>{try{new Function(m[1]);}catch(e){console.error('Script',i,e.message);process.exitCode=1;}});console.log('Inline scripts checked:',scripts.length);
