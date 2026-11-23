@@ -285,7 +285,17 @@ table.vt{width:100%;border-collapse:collapse;font-size:12px}
 .attachmenu button:hover{border-color:#7dd3fc}
 #attachchips{display:flex;gap:6px;flex-wrap:wrap}
 .achip{background:#2a1a20;border:1px solid #f06292;color:#f0a0c0;border-radius:12px;padding:3px 9px;font-size:11px}
-.ck-btn{background:#16202c;border:1px solid #2b3442;color:#cfd6e0;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px}.ck-btn:hover{background:#1d2a38}</style></head><body>
+.ck-btn{background:#16202c;border:1px solid #2b3442;color:#cfd6e0;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px}.ck-btn:hover{background:#1d2a38}/* Office typography refresh: cyberpunk display + highly legible body copy */
+#view-bots #office{font-family:Inter,'Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#view-bots #office :is(h1,h2,h3,h4,.section-title,.office-title,.eyebrow,.section-label,.bstat,.task-status,.focus-mode-label){font-family:'Orbitron',Inter,sans-serif;letter-spacing:.45px}
+#view-bots #office :is(p,span,div,label,small,li,td,th,input,select,textarea,button){font-family:Inter,'Segoe UI',Arial,sans-serif}
+#view-bots #office :is(h1,h2,h3,h4,.section-title,.office-title){font-weight:700;line-height:1.35}
+#view-bots #office :is(p,.description,.summary,.task-summary,.role,.muted,.hint){font-size:13px;line-height:1.6;letter-spacing:0}
+#view-bots #office :is(button,input,select,textarea){font-size:13px;line-height:1.4}
+#view-bots #office :is(.bstat,.task-status,.eyebrow,.section-label){font-size:10px;font-weight:700;letter-spacing:.8px}
+#view-bots #office :is(.botcard h3,.panel h4){font-family:'Orbitron',Inter,sans-serif;font-size:15px;letter-spacing:.45px}
+@media(max-width:760px){#view-bots #office{font-size:13px}#view-bots #office :is(p,.description,.summary,.task-summary,.role,.muted,.hint){font-size:12px}}
+</style></head><body>
 <aside class="side">
   <div class="brand"><div class="logo"><img src="logo.png" alt="GideoNatrix OS"/></div><b>GideoNatrix OS</b></div>
   <!-- side slot: menu + live-session panel removed 2026-11-20 (nav lives in the bottom dock); reserved for future content -->
