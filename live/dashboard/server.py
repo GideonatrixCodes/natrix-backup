@@ -592,15 +592,38 @@ def active_handoffs():
 
 
 def clear_bot_tasks(bot=None):
-    """Reset one explicitly named bot. Bulk deletion is deliberately disabled."""
-    if not isinstance(bot, str) or not bot.strip() or bot.strip().lower() == "all":
-        return {"ok": False, "error": "Bulk task reset is disabled; specify one bot name."}
-    bot = bot.strip()
+    """Reset one named specialist, preserving removed rows in a local audit archive."""
+    allowed = {"edd", "eddy", "didi", "dexter", "ed", "friday", "natrix", "chief_of_staff"}
+    if not isinstance(bot, str) or bot.strip().lower() not in allowed:
+        return {"ok": False, "error": "Choose one valid specialist. Bulk reset is disabled."}
+    bot = bot.strip().lower()
     conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=rw", uri=True, timeout=15)
     try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS task_reset_archive (
+                archive_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                reset_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+                bot TEXT NOT NULL,
+                task_id INTEGER NOT NULL,
+                task_json TEXT NOT NULL
+            )
+        """)
+        rows = conn.execute("SELECT * FROM tasks WHERE bot=? ORDER BY id", (bot,)).fetchall()
+        columns = [x[1] for x in conn.execute("PRAGMA table_info(tasks)")]
+        for row in rows:
+            snapshot = {columns[i]: row[i] for i in range(len(columns))}
+            conn.execute(
+                "INSERT INTO task_reset_archive(bot,task_id,task_json) VALUES(?,?,?)",
+                (bot, int(row[0]), json.dumps(snapshot, ensure_ascii=False, default=str))
+            )
         cur = conn.execute("DELETE FROM tasks WHERE bot=?", (bot,))
         conn.commit()
-        return {"ok": True, "deleted": cur.rowcount, "bot": bot}
+        return {"ok": True, "deleted": cur.rowcount, "archived": len(rows),
+                "bot": bot, "archive": "task_reset_archive"}
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -2275,7 +2298,11 @@ class H(BaseHTTPRequestHandler):
                     "error": "Bulk task reset is disabled. An explicit bot name is required."
                 }), "application/json")
                 return
-            self._send(200, json.dumps(clear_bot_tasks(bot)), "application/json")
+            try:
+                result = clear_bot_tasks(bot)
+                self._send(200 if result.get("ok") else 400, json.dumps(result), "application/json")
+            except Exception as e:
+                self._send(500, json.dumps({"ok": False, "error": f"Reset failed safely: {e}"}), "application/json")
             return
         if self.path.split("?")[0] == "/revenue-add":
             n = int(self.headers.get("Content-Length", 0) or 0)
