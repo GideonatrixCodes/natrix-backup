@@ -1901,7 +1901,7 @@ def _is_conversational_build_request(text):
     return bool(action and target)
 
 
-def _conversational_build_project(text, session_id):
+def _conversational_build_project(text, session_id, message_key=""):
     """Turn a clear chat build request into a reviewed, tracked local team project."""
     import hashlib
     objective = str(text or "").strip()
@@ -1938,7 +1938,9 @@ def _conversational_build_project(text, session_id):
                 "build_mode": True, "readiness": readiness, "preview": preview}
     signature = review_signature(planning_brief, spec, preview)
     normalized = re.sub(r"\s+", " ", objective).strip().lower()
-    queue_key = hashlib.sha256(("chat-build|" + str(session_id or "") + "|" + normalized).encode("utf-8")).hexdigest()
+    # A Hermes-session message timestamp makes polling idempotent while allowing a later identical request.
+    key_prefix = "hermes-session-build" if message_key else "chat-build"
+    queue_key = hashlib.sha256((key_prefix + "|" + str(session_id or "") + "|" + str(message_key or "") + "|" + normalized).encode("utf-8")).hexdigest()
     _act("Project checks passed. Queueing the specialist workflow…")
     result = INTENT_ROUTER_MODULE.route_message(
         planning_brief, source="natrix-conversational-build",
@@ -2634,6 +2636,23 @@ class H(BaseHTTPRequestHandler):
             folder = p if p.is_dir() else p.parent
             subprocess.Popen(["explorer", str(folder)])
             self._send(200, json.dumps({"ok": True, "opened": str(folder)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/hermes-session-intake":
+            # Loopback-only bridge: Hermes GUI sessions use the same Natrix build
+            # orchestration as Office chat, without creating a second chat reply.
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                message = str(body.get("message", "") or "").strip()
+                session_id = str(body.get("session_id", "") or "")
+                message_key = str(body.get("message_key", "") or "")
+                if not _is_conversational_build_request(message):
+                    self._send(200, json.dumps({"ok": True, "handled": False, "ignored": True}), "application/json")
+                    return
+                result = _conversational_build_project(message, session_id, message_key=message_key)
+                self._send(200, json.dumps({"ok": True, "handled": True, "result": result}, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok": False, "handled": True, "error": str(e)}, ensure_ascii=False), "application/json")
             return
         if self.path.split("?")[0] == "/team-memory/plan":
             n = int(self.headers.get("Content-Length", 0) or 0)
