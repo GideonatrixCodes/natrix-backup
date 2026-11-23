@@ -848,6 +848,10 @@ def command_centre():
                 "SELECT ts FROM task_events WHERE task_id=? AND event='Waiting on prerequisites' ORDER BY id DESC LIMIT 1",
                 (task_id,)
             ).fetchone()
+            recovery_event = conn.execute(
+                "SELECT ts,detail FROM task_events WHERE task_id=? AND event='Recovery assessment' ORDER BY id DESC LIMIT 1",
+                (task_id,)
+            ).fetchone()
             if len(recent) < 80:
                 brief = _task_brief(pay) or str(pay.get("brief") or pay.get("title") or pay.get("name") or "")[:180]
                 recent.append({"id": task_id, "bot": t["bot"], "kind": t["kind"],
@@ -856,6 +860,8 @@ def command_centre():
                     "summary": brief[:180], "error": (t.get("error") or "")[:240],
                     "created_at": t.get("created_at"), "updated_at": t.get("updated_at"),
                     "waiting_since": wait_event[0] if wait_event else None,
+                    "recovery": ({"assessed_at": recovery_event["ts"], "detail": recovery_event["detail"],
+                                  "needs_attention": True} if recovery_event else None),
                     "attempts": t.get("attempts") or 0,
                     "dependencies": [str(x) for x in deps[:12]], "blocked_by": blocked_by})
         conn.close()
@@ -863,6 +869,7 @@ def command_centre():
             "blocked": sum(1 for t in recent if t["display_status"] == "blocked"),
             "dependency_failed": sum(1 for t in recent if t["display_status"] == "dependency_failed"),
             "waiting_dependencies": sum(len(t["blocked_by"]) for t in recent if t["dependency_state"] == "waiting"),
+            "recovery_attention": sum(1 for t in recent if t.get("recovery")),
         }
     except Exception as e:
         try:
@@ -871,7 +878,7 @@ def command_centre():
             pass
         all_counts = {k: 0 for k in ("pending", "processing", "done", "failed", "stale")}
         by_bot, recent = {}, []
-        dependency_summary = {"blocked": 0, "dependency_failed": 0, "waiting_dependencies": 0}
+        dependency_summary = {"blocked": 0, "dependency_failed": 0, "waiting_dependencies": 0, "recovery_attention": 0}
         db_error = str(e)
     else:
         db_error = None
