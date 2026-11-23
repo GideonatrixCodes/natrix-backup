@@ -121,3 +121,15 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 
 - The scout is pinned to `meituan/longcat-2.5:free` on Nous with low reasoning, avoiding the currently exhausted OpenAI Codex quota. Free-tier provider limits/outages still apply; it is not unlimited.
 - Initial broad smoke run was cancelled to avoid excessive search context. The optimized run is active; its report and pending imports have not yet been verified.
+
+
+## Gideonatrix 2.0 Qwen 2.5 3B training configuration (2026-11-24)
+
+- Selected fine-tuning base: `Qwen/Qwen2.5-3B-Instruct` (Hugging Face Transformers ID).
+- Training dataset default: `datasets/gideonatrix-2.0-curated-v1.jsonl` (24 curated chat examples, validated as JSONL with unique prompts).
+- Updated Train tab default, `/api/train` default, and `train/finetune.py` CLI default to the 3B base. Train dataset selector now prefers the Gideonatrix curated dataset when present.
+- Updated `train/dryrun_check.py` to validate the 3B tokenizer/template and curated dataset.
+- The Forge Ollama engine on port 11435 separately has `qwen2.5:3b`; this Ollama GGUF is not the Transformers training base. The QLoRA script loads the Hugging Face model ID and may need to download its weights before training.
+- Backups created beside edited source files with suffix `.pre-qwen3b-20261124-001229.bak`.
+- Python compilation and dashboard JavaScript syntax check passed. The 3B dry-run was launched but had not yet produced completion output at the time of this note; verify before claiming full dry-run success.
+- No training job was started; no model weights were intentionally pulled through Ollama; no existing model or seed dataset was modified.
