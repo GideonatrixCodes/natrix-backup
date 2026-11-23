@@ -58,3 +58,11 @@ metadata:
 ## Specialist performance evidence
 - Performance includes real done/failed/active task counts, success rate, average elapsed completion time from task timestamps, and persistent recovery retry counters.
 - Recovery retry history is stored in the existing company.db state table under natrix.retry_history.<task_id>. Counters begin accumulating after this version; never invent or backfill historical retry totals that were not recorded.
+
+
+## Semantic retrieval
+- Natrix uses local Ollama nomic-embed-text embeddings plus keyword relevance to retrieve conceptually related saved decisions, approved lessons and archived project outcomes.
+- The semantic_embeddings table is part of the canonical D: team_memory.db. Embeddings are updated incrementally using content hashes.
+- Pending proposals must not be embedded as approved knowledge. Live task queue rows remain separate on C:.
+- Query text is sent only to the local Ollama endpoint at 127.0.0.1:11434/api/embed. If unavailable, keyword fallback remains active.
+- Inspect with python -m core.team_memory semantic-status; rebuild changed documents with python -m core.team_memory semantic-reindex.
