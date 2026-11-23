@@ -49,7 +49,38 @@ STATIC_TYPES = {
 }
 
 
-def _http_ok(url: str) -> bool:
+def _normalize_pilot_spec(raw, objective):
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("Project pilot details must be an object.")
+    name = str(raw.get("project_name") or "").strip()
+    deliverables = raw.get("deliverables") or []
+    criteria = raw.get("acceptance_criteria") or []
+    if not name or len(name) > 120:
+        raise ValueError("Project name is required (maximum 120 characters).")
+    if not isinstance(deliverables, list) or not 1 <= len(deliverables) <= 20:
+        raise ValueError("Add between 1 and 20 concrete deliverables.")
+    if not isinstance(criteria, list) or not 1 <= len(criteria) <= 20:
+        raise ValueError("Add between 1 and 20 measurable acceptance criteria.")
+    clean_deliverables = [str(x).strip()[:300] for x in deliverables if str(x).strip()]
+    clean_criteria = [str(x).strip()[:400] for x in criteria if str(x).strip()]
+    if not clean_deliverables or not clean_criteria:
+        raise ValueError("Deliverables and acceptance criteria cannot be blank.")
+    return {"project_name": name, "objective": str(objective or "").strip()[:6000],
+            "deliverables": clean_deliverables, "acceptance_criteria": clean_criteria}
+
+
+def _pilot_planning_brief(objective, spec):
+    if not spec:
+        return str(objective or "").strip()
+    return (str(objective or "").strip() + "\n\nPROJECT PILOT: " + spec["project_name"] +
+            "\nDELIVERABLES:\n" + "\n".join("- " + x for x in spec["deliverables"]) +
+            "\nACCEPTANCE CRITERIA (must be addressed and reported):\n" +
+            "\n".join("- " + x for x in spec["acceptance_criteria"]))[:6000]
+
+
+def _http_ok(url: str):
     try:
         with urllib.request.urlopen(url, timeout=3) as r:
             return r.status == 200
@@ -2526,7 +2557,11 @@ class H(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", 0) or 0)
             try:
                 body = json.loads(self.rfile.read(n) or b"{}")
-                result = INTENT_ROUTER_MODULE.preview_project_plan(body.get("brief", ""))
+                objective = str(body.get("brief", "") or "").strip()
+                spec = _normalize_pilot_spec(body.get("pilot_spec"), objective)
+                planning_brief = _pilot_planning_brief(objective, spec)
+                result = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
+                result["pilot_spec"] = spec
                 self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
@@ -2537,16 +2572,18 @@ class H(BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(n) or b"{}")
                 brief = (body.get("brief") or "").strip()
                 queue_key = (body.get("queue_key") or "").strip()
+                pilot_spec = _normalize_pilot_spec(body.get("pilot_spec"), brief)
+                planning_brief = _pilot_planning_brief(brief, pilot_spec)
                 if not brief or not queue_key:
                     raise ValueError("Generate a plan first, then confirm queueing.")
                 if len(brief) > 6000:
                     raise ValueError("Project brief is too long (maximum 6000 characters).")
                 # Capture the exact reviewed plan before the existing approval action queues it.
-                preview = INTENT_ROUTER_MODULE.preview_project_plan(brief)
-                result = INTENT_ROUTER_MODULE.route_message(brief, source="office-planner",
+                preview = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
+                result = INTENT_ROUTER_MODULE.route_message(planning_brief, source="office-planner",
                     session_id="office", message_key=queue_key)
                 tracking = register_approved_project(CLIPS_DB, brief=brief, queue_key=queue_key,
-                    result=result, preview=preview) if (result.get("queued") or result.get("duplicate")) else None
+                    result=result, preview=preview, pilot_spec=pilot_spec) if (result.get("queued") or result.get("duplicate")) else None
                 self._send(200, json.dumps({"ok":True, **result,
                     "execution_tracking": tracking}, ensure_ascii=False), "application/json")
             except Exception as e:
