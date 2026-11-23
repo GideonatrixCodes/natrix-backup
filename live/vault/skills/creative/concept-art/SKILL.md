@@ -21,6 +21,18 @@ Distinct from `claude-design` (rendered HTML artifacts) and `visual-asset-compos
 (compositing the repo's own sprite corpus). This skill is for authoring original artwork
 and the brief that specifies it.
 
+## When to Use
+
+- A creative subtask asks for a concept-art brief, art direction, key art, thumbnails, a
+  social/OG card, or design assets for a site, panel, video or clip.
+- The deliverable is artwork plus a direction document, and the brief explicitly says not to
+  implement software.
+- An image-generation tool is unavailable or credential-gated and the artwork still has to
+  exist.
+
+Do not use for rendered HTML artifacts (`claude-design`), for compositing the repo's own
+sprite corpus (`visual-asset-compositing`), or for 3D models (`meshy:meshy-3d`).
+
 ## Always-on rules
 
 1. **Artwork must be real files on disk.** A brief alone is not the deliverable when the
