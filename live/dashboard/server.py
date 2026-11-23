@@ -21,6 +21,7 @@ import sys
 if str(COMPANY_ROOT) not in sys.path:
     sys.path.insert(0, str(COMPANY_ROOT))
 from core import team_memory as TEAM_MEMORY
+from core.predictive import analyze_database as analyze_predictive_health
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
 NATRIX_BOT = COMPANY_ROOT / "bots" / "natrix.py"
@@ -865,11 +866,13 @@ def command_centre():
                     "attempts": t.get("attempts") or 0,
                     "dependencies": [str(x) for x in deps[:12]], "blocked_by": blocked_by})
         conn.close()
+        predictive = analyze_predictive_health(CLIPS_DB)
         dependency_summary = {
             "blocked": sum(1 for t in recent if t["display_status"] == "blocked"),
             "dependency_failed": sum(1 for t in recent if t["display_status"] == "dependency_failed"),
             "waiting_dependencies": sum(len(t["blocked_by"]) for t in recent if t["dependency_state"] == "waiting"),
             "recovery_attention": sum(1 for t in recent if t.get("recovery")),
+            "predictive_alerts": int(predictive.get("alert_count", 0)),
         }
     except Exception as e:
         try:
@@ -878,7 +881,8 @@ def command_centre():
             pass
         all_counts = {k: 0 for k in ("pending", "processing", "done", "failed", "stale")}
         by_bot, recent = {}, []
-        dependency_summary = {"blocked": 0, "dependency_failed": 0, "waiting_dependencies": 0, "recovery_attention": 0}
+        dependency_summary = {"blocked": 0, "dependency_failed": 0, "waiting_dependencies": 0, "recovery_attention": 0, "predictive_alerts": 0}
+        predictive = {"ok": False, "coverage": "unavailable", "alerts": [], "specialists": [], "alert_count": 0, "error": str(e)[:300]}
         db_error = str(e)
     else:
         db_error = None
@@ -891,6 +895,7 @@ def command_centre():
     bots.sort(key=lambda b: (-b["workload"], b["name"]))
     return {"ok": db_error is None, "ts": datetime.now().isoformat(timespec="seconds"),
             "summary": all_counts, "dependency_summary": dependency_summary,
+            "predictive": predictive,
             "bots": bots, "tasks": recent, "handoffs": active_handoffs(),
             "database_error": db_error, "source": "live Clips Company task records", "limit": 300}
 
