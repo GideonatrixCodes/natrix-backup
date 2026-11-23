@@ -2599,7 +2599,11 @@ class H(BaseHTTPRequestHandler):
                     expected_signature = str(body.get("review_signature") or "").strip()
                     current_signature = review_signature(planning_brief, pilot_spec, preview)
                     if not expected_signature or expected_signature != current_signature:
-                        raise ValueError("The specialist plan or project contract changed after your preview. Generate a fresh preview and review it again before queueing.")
+                        raise ValueError("The specialist plan, forecast or project contract changed after your preview. Generate a fresh preview and review it again before queueing.")
+                    reviewed_bots = [str(x.get("bot") or "") for x in (preview.get("stages") or [])]
+                    dispatch_bots = INTENT_ROUTER_MODULE.plan_team(planning_brief)
+                    if dispatch_bots != reviewed_bots:
+                        raise ValueError("The live router no longer matches the reviewed specialist sequence. Generate a fresh preview before queueing.")
                 result = INTENT_ROUTER_MODULE.route_message(planning_brief, source="office-planner",
                     session_id="office", message_key=queue_key)
                 tracking = register_approved_project(CLIPS_DB, brief=brief, queue_key=queue_key,
