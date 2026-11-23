@@ -78,3 +78,11 @@ metadata:
 - New task payloads are validated as bounded JSON objects before queue insertion; router briefs are capped at 6,000 characters.
 - Office specialist reset archives full task-row snapshots into task_reset_archive in company.db in the same transaction as the live-row deletion. A failed archive operation rolls back the reset. Bulk reset remains disabled.
 - Do not treat a live queue reset as deleting Second Brain memories or project archives. The reset archive is a local safety/audit source, not an automatic task requeue mechanism.
+
+
+## End-to-end task verification (2026-11-23)
+- Live routing/dispatch was verified with a controlled read-only Friday security task. Natrix created the handoff, Friday completed the specialist task, and the actual result/report path were persisted in `company.db`.
+- Friday's report is `D:/mysecondbrain_gideonatrix/mysecondbrain/Security/friday_report_20261123_084444.json`. Guard audit: 8,283 records, zero unchained. Defender and all firewall profiles enabled. Python source scan found no possible hard-coded secret patterns; targeted scan count 0.
+- Intent classification is whole-word/phrase based and ignores nearby explicit negations. Didi's artifact and platform gates remain authoritative even when a task is routed to publishing.
+- The QA wording edge case was retained in task history: Didi produced a dry-run/held result because no clip artifact existed; no platform post occurred.
+- Full suite after routing regression tests: 168 passed.

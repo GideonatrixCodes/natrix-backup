@@ -103,3 +103,9 @@ Use Office → Memory Room → Project Planner to preview a project before dispa
 - Claim tasks atomically; never rely on an unprotected read-then-update sequence.
 - Record attempts and apply a maximum of three claims for crash/timeout recovery. Back off before retrying; after the limit, fail visibly with the recorded error.
 - Treat a specialist reset as an explicit live-queue cleanup. The Office archives complete task snapshots transactionally before deleting one specialist's live rows. Never perform a bulk reset.
+
+
+## Intent routing safeguards
+- Match intent keywords as whole words/phrases, not arbitrary substrings (for example, `post` must not match `posture`).
+- Ignore intent keywords explicitly negated in the nearby clause (for example, `do not publish` must not route to Didi).
+- Preserve positive publishing intent when the publish action is actually requested. Didi's artifact and platform gates remain mandatory; a routed task is not permission to publish.

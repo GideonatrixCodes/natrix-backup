@@ -42,3 +42,11 @@ All task writes are the normal company queue operations. The Office reads task s
 - Dexter's build worker may take a long time; parent completion waits for the worker's actual terminal task state.
 - Friday's targeted scan checks for common hard-coded credential patterns in supported source/config file types. It is not a complete application security audit or penetration test.
 - Final aggregation is a structured combination of actual specialist outputs, not an LLM-written synthesis.
+
+
+## Live end-to-end verification (2026-11-23)
+- A controlled read-only security request was routed through the live intent router, claimed by Natrix, dispatched to Friday, completed, and saved to the task result. Friday's report: `D:/mysecondbrain_gideonatrix/mysecondbrain/Security/friday_report_20261123_084444.json`.
+- Agent Security Guard integrity check passed (8,283 records; zero unchained); Defender and all three firewall profiles were enabled. No possible hard-coded secret patterns were found in the Python source scan. Targeted output-path scan count was 0.
+- QA caught a negative-publishing wording edge case. The first test request was routed to Didi because the old matcher treated a negated `publish` keyword as positive. Didi's safety gate held it because no clip artifact existed; the scheduling result was dry-run and all publishing platforms remained locked. No post was published. This QA trace is retained in the task history.
+- The intent router now uses whole-word/phrase matching and ignores nearby negated intent keywords. Regression tests cover both false-positive cases and positive publishing requests.
+- Full test suite after the fix: 168 tests passed.

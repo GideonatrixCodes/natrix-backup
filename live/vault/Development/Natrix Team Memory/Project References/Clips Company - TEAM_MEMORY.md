@@ -103,3 +103,11 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - The Office per-specialist reset now archives full task snapshots to task_reset_archive inside the same SQLite transaction before deleting live rows. If archive insertion fails, the reset rolls back. Bulk reset remains disabled.
 - Reset confirmation now explains that live rows are cleared but a local snapshot is retained. The current live queue remains separate from the Second Brain memory database.
 - Regression tests cover input validation, single-claim behavior, attempt counting, retry cooldown/limit and archive-first reset behavior.
+
+
+## Live Natrix end-to-end verification (2026-11-23)
+- A controlled security-only request was routed through `scripts.intent_router.route_message`, claimed by Natrix, executed by Friday, and recorded as `done` in `company.db` (specialist task 7755; handoff marker 7754).
+- Friday's report is saved at `D:\mysecondbrain_gideonatrix\mysecondbrain\Security\friday_report_20261123_084444.json`. The Agent Security Guard audit verified 8,283 records with zero unchained records; Windows Defender antivirus/real-time protection and Domain/Private/Public firewall profiles were enabled. The source scanner found no possible hard-coded secret patterns in its Python scan; the report's targeted project-path scan count was 0.
+- The first QA wording included a negated publishing instruction. The old substring matcher incorrectly routed it to Didi. Didi's existing gate held the task because there was no clip artifact; scheduling was dry-run and YouTube Shorts/TikTok/Instagram Reels were all locked. No post was published. The task and its result remain in the queue history as an honest QA trace.
+- Intent classification now uses whole-word/phrase matches and ignores keywords explicitly negated in the nearby clause. Regression tests cover negative publishing language, the `posture`/`post` substring collision, and a genuine positive publish request.
+- Full local test suite after the fix: 168 tests passed. Office health endpoint remained healthy.
