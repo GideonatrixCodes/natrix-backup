@@ -219,3 +219,5 @@ metadata:
 - Explicit repair handoff is limited to a failed Dexter dev_job in build mode. User confirmation creates a new non-repeat-safe task containing concrete findings; original task is untouched. No automatic retry or repair.
 - QA writes only to separate QA metadata; task rows remain unchanged during inspection. Seven focused tests and full suite passed (219 tests); Python compile and all seven inline Office JS syntax checks passed.
 - Canonical note: D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Natrix Team Memory\\Automated Quality Assurance Intelligence.md.
+
+- QA v1.1 addendum: saved Dexter reports are now scanned only within explicit Files created/changed, Deliverables, or Output files sections. Declared absolute paths are resolved and confined to local QA roots before inspection. Focused QA tests: 8 passed; full suite: 220 passed.
