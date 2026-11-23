@@ -169,3 +169,7 @@ All browser actions are `browser_exec` calls; these are the helpers and idioms u
 - **Check responsive behavior** by noting any layout issues visible in screenshots.
 - **Don't forget edge cases**: empty states, very long text, special characters, rapid clicking.
 - When reporting screenshots to the user, include `MEDIA:<screenshot_path>` so they can see the evidence inline.
+- **Serving the app under test locally**: run it with `python -m http.server <port>` (background) and curl-check asset paths first; `file://` breaks module/fetch loading. If module imports fail while plain `fetch()` succeeds, bundle the app to a classic script (`esbuild --bundle --format=iife`) instead of debugging the server.
+- **Blank screenshots**: occluded tabs pause `requestAnimationFrame` — pump `capture_screenshot()` twice before calling a render broken, and don't rely on rAF-scheduled DOM mutations for headless checks.
+- **No image transcript from `vision_analyze`**: fall back to numeric pixel checks (unique colors, hue fractions, blown-pixel ratio, frame diffs) and PIL ASCII luminance maps — recipe in the `web-3d-showcase` skill's local browser verification reference.
+- **Wait on app state, not sleeps**: poll until expected UI text/state appears after navigation (throttled profiles load slowly); see `page_info()`/`js()` reads.

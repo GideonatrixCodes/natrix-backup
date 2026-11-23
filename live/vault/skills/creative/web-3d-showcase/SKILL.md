@@ -16,6 +16,14 @@ metadata:
 Class: browser-based 3D viewer/showcase pages — vehicles, products, scenes —
 served locally with real GLB assets.
 
+## When to Use
+
+- The user asks for a 3D website/viewer/showroom (cars, products, scenes) or an
+  interactive Three.js/WebGL page.
+- A task needs real 3D model assets (GLB/glTF) sourced, oriented and staged.
+- Verifying a rendered local site headlessly (screenshots, pixel checks) — see
+  `references/local-browser-verification.md`.
+
 ## Procedure
 
 1. Source assets (CC0/public-domain preferred, real-world scale in metres).
