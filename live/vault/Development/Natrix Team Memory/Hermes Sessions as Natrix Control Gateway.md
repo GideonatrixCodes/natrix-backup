@@ -97,3 +97,17 @@ Hermes Agent GUI Sessions are the user's primary conversational entry point. Nat
 - The intent watchdog and Natrix Office server are running. Hermes Agent's main model configuration was not changed.
 - Backups created for the changed gateway/tests, earlier intake files, and company database snapshots before task requeues. No databases, projects or original homepage files were reset or deleted.
 - `natrix.py sync` reported 17 historical recovery items for review; these were left untouched because they are not required for the completed Beatstore project.
+
+
+### Art-pack completion correction (2026-11-23, after initial task status)
+- The earlier note above correctly recorded that raster generation had not completed at that point. A retained procedural-art run subsequently completed in the temporary ED workspace; its outputs were inspected, regenerated from the canonical Second Brain folder, and copied into the canonical Art pack.
+- Canonical art pack: `D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Art\\Beatstore_Cyberpunk`. It now contains the concept brief, reproducible `generate_assets.py`, `verify_art.py`, README and ten PNG assets.
+- The generator was compiled and executed from the canonical Art folder (Pillow + NumPy, deterministic seed 20261123). The verifier ran successfully and recorded dimensions, file sizes, accent coverage, mean luminance and left/right balance. Six covers, hero city and logo mark were visually spot-checked.
+- The 2.06 MB wet-asphalt texture exceeds the generator's soft 900 KiB target; it remains in the Art pack only and is not shipped to the website.
+- Nine local PNGs (six covers, hero city, logo mark and OG cover) are copied into the website's assets folder. The page now uses the generated city background, cover images, favicon and social preview. No external image service or placeholder URLs are used.
+- Headless Edge browser tests were rerun after integration: local asset references resolved, all interactions still passed, no JS errors, no failed local asset requests, and no horizontal overflow at 320/375/768/1280 px. Final website index is 28,775 bytes; website PNGs total 1,213,217 bytes. The README and build report were updated to reflect this final state.
+
+
+### Remaining housekeeping
+- Two earlier ED diagnostic Hermes sessions from failed retries remain open in the Hermes state database. They are not attached to the completed Natrix tasks or the canonical D: project. Hermes still shows active/incomplete turns, so they were left intact rather than force-deleted; avoid treating them as additional live project assignments.
+- The Natrix sync/recovery scan also reported 17 historical recovery items elsewhere in the company database. These pre-existing items were not reset or modified as part of the Beatstore repair.
