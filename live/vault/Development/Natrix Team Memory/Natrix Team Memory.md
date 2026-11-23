@@ -7,6 +7,7 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - [[Lessons]]
 - [[Project Archive]]
 - [[Specialist Performance]]
+- [[Specialist Accountability v1]]
 - [[Team Learning Loop]]
 - [[Project Intelligence]]
 - [[Recurring Patterns]]
