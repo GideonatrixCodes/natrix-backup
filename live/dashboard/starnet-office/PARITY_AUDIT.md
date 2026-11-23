@@ -233,3 +233,11 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - QA: isolated SQLite tests verified the 4-stage Edd → Ed → Dexter → Friday dependency chain, prerequisite-result transfer, parent result aggregation, duplicate idempotency, and failure propagation. No live company queue rows were created or changed.
 - Headless Brave QA verified the confirmed handoff chain and expanded Natrix task log with Edd/Ed/Dexter results; 7 crew cards rendered and there were zero browser page errors.
 - Office picker cache version bumped to `20261123m1`.
+
+## Natrix watchdog dispatch integration — implemented 2026-11-23
+- Updated the existing `intent_watchdog_v2.py` to recognize multi-agent parent plans, dispatch exact stage-one task IDs, and poll pending specialist queues every 30 seconds.
+- Dashboard-originated sessions (`api_` IDs) now use the same `hermes-dashboard` idempotency key as `/jarvis-chat`, avoiding a duplicate orchestration from the background watchdog.
+- The watchdog invokes Natrix `sync` so asynchronous Dexter workers, stale-task recovery and parent-result aggregation complete without a separate resident Natrix daemon.
+- Natrix dispatch now enforces one active task per specialist and only releases dependent tasks after all prerequisite IDs report `done`. Single-specialist routing retains its exact handoff marker even if that specialist is temporarily busy.
+- Live company DB was empty before watchdog activation; it remains empty after validation. No real work was queued or dispatched during the build.
+- `intent_watchdog_v2.py` was restarted successfully with the new scheduler. Dashboard watchdog restarted `server.py` and `/health` returned HTTP 200.
