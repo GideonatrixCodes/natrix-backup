@@ -21,3 +21,8 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - Obsidian notes are generated views; use Office → Memory Room or python -m core.team_memory to edit structured records.
 
 Last synchronized: 2026-11-23T13:25:28+02:00
+
+
+## Unified Project Health v1
+
+See [[Unified Project Health v1]] for the read-only cross-project roll-up of execution, blockers, QA, regression state, change reviews and human handover.
