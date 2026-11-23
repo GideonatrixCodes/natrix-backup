@@ -4,8 +4,8 @@ Metrics are calculated from real task rows in the live Clips Company database: d
 
 | Specialist | Done | Failed | Active | Recovery retries | Avg completion | Success rate |
 |---|---:|---:|---:|---:|---:|---:|
-| dexter | 0 | 2 | 0 | 0 | Not measured | 0.0% |
+| dexter | 0 | 3 | 0 | 0 | Not measured | 0.0% |
 | didi | 1 | 0 | 0 | 0 | 120.5m | 100.0% |
-| ed | 0 | 4 | 0 | 0 | Not measured | 0.0% |
+| ed | 0 | 6 | 0 | 0 | Not measured | 0.0% |
 | edd | 9 | 2 | 0 | 0 | 38.9m | 81.8% |
 | friday | 1 | 0 | 0 | 0 | 120.2m | 100.0% |
