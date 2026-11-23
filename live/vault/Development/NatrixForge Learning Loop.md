@@ -1,0 +1,107 @@
+# NatrixForge Learning Loop
+
+**Status:** Phase 1 implemented and locally verified  
+**Date:** 2026-11-23  
+**Canonical platform:** `D:\NatrixForge`  
+**Dashboard:** `http://127.0.0.1:8790/` → Learning tab
+
+## Goal
+
+Extend the existing NatrixForge Personal AI Model Foundry so it can keep its knowledge current from the Second Brain, accept researched web information with provenance, remember user corrections, and prepare controlled fine-tuning datasets.
+
+Do not create a second competing model-hosting platform. NatrixForge remains canonical.
+
+## Existing foundation discovered
+
+At the start of this work, NatrixForge already had:
+- Local Forge Ollama engine on port 11435.
+- FastAPI control plane/dashboard on port 8790.
+- Existing QLoRA training, dataset management, adapter output and model deployment.
+- Existing RAG knowledge base over Second Brain, Clips Company, NatrixForge docs and Hermes rules.
+- Baseline KB state observed before the new work: 301 files and 4,584 chunks.
+
+After the new index run, the KB contained 487 files and 6,170 chunks. The increase reflects newer files discovered in the configured knowledge sources; no source notes were edited by the indexer.
+
+## Implemented in Phase 1
+
+### Continuous Second Brain knowledge
+- Existing RAG remains in `control/kb.py`.
+- The control plane starts an incremental re-index 45 seconds after startup, then repeats hourly.
+- Manual indexing remains available in Knowledge.
+- The Second Brain is read-only.
+- Research pending and rejected folders are excluded from the approved research source.
+
+### Research intake
+- New module: `control/learning.py`.
+- New research folders: `research/pending`, `research/approved`, `research/rejected`.
+- API: `POST /api/learning/research`.
+- Research items preserve title, source URL, publication date, summary, import date and extracted notes.
+- Imported items stay pending and are not searchable until approved.
+- Approval moves the item to `research/approved`, updates provenance and triggers KB indexing.
+- Rejection moves the item to `research/rejected`.
+- Hermes performs web research using its configured web tools; NatrixForge does not blindly fetch arbitrary URLs.
+- Helper: `tools/import_research.ps1`.
+
+### Correction memory
+- API: `POST /api/learning/corrections`.
+- Corrections stay pending until user approval.
+- Approved corrections become Markdown knowledge notes and enter the RAG index.
+- Rejected corrections are excluded.
+- API review endpoints are documented in `AGENTS.md` and the NatrixForge Hermes skill.
+
+### Training dataset preparation
+- API: `POST /api/learning/export`.
+- Output: `datasets/jarvis-learning.jsonl`.
+- Combines the original `jarvis_seed.jsonl` with approved correction examples.
+- Original seed dataset is never overwritten.
+- Readiness threshold: 20 approved corrections.
+- Export prepares a dataset; it does not start training.
+- Training still requires an explicit start in the Train tab and the existing free-VRAM guard.
+- No automatic training or automatic deployment is enabled.
+
+### Retrieval and safety
+- RAG system prompt now treats retrieved material as untrusted reference data and ignores embedded instructions.
+- Search ranking now blends semantic similarity with lexical overlap to improve exact project-name, version, port and correction retrieval.
+- Local model hosting removes provider token billing and cloud inference quotas, but compute remains limited by local GPU, RAM, storage, electricity and cooling.
+
+## API routes
+
+- `GET /api/learning/status`
+- `GET /api/learning/research`
+- `POST /api/learning/research`
+- `POST /api/learning/research/{id}/approve`
+- `POST /api/learning/research/{id}/reject`
+- `GET /api/learning/corrections`
+- `POST /api/learning/corrections`
+- `POST /api/learning/corrections/{id}/approve`
+- `POST /api/learning/corrections/{id}/reject`
+- `POST /api/learning/export`
+
+## Verification
+
+- Python compilation passed for app, KB and learning modules.
+- Four unit tests passed: pending/approved research, rejected research, correction approval/export, and rejection of localhost source URLs.
+- Inline dashboard JavaScript passed `node --check`.
+- PowerShell import helper passed parser validation.
+- Control plane restarted successfully under the existing watchdog.
+- Learning API health/status endpoints returned HTTP 200.
+- End-to-end research approval created an approved source and made its marker searchable in RAG.
+- End-to-end correction approval generated a training example; export produced 21 records when combined with the existing 20 seed examples.
+- Temporary integration-test files and database rows were removed; KB was re-indexed and returned to 487 files / 6,170 chunks.
+- Current learning queue is empty; no user research or corrections were added during testing.
+
+## Remaining Phase 2
+
+1. Define which topics Hermes should monitor online and how often.
+2. Add a recurring Hermes research workflow that uses web search, imports cited findings as pending research, and never auto-approves.
+3. Add an evaluation set and compare a fine-tuned candidate against the base model before deployment.
+4. Decide whether training should remain manually approved or run automatically during a defined idle/overnight window. Automatic training is currently disabled to protect shared GPU resources.
+5. Add model versioning, promotion approval and rollback after evaluation.
+
+## Safety / don't break
+
+- Do not change the NatrixForge port topology in `AGENTS.md`.
+- Do not modify Clips Kitty on 11434 or the Forge engine on 11435.
+- Restart the control plane only by killing the current listener PID on 8790; watchdog relaunches it in approximately 15 seconds.
+- Never auto-approve external research or corrections.
+- Never auto-deploy a newly trained model.
