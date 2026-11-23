@@ -65,3 +65,35 @@ Hermes Agent GUI Sessions are the user's primary conversational entry point. Nat
 - A later live reconciliation showed that the Beatstore's Designer task 7797 failed during specialist execution, not intake: the Natrix dispatch record captured `gateway_chat failed after 3 attempts: HTTP Error 400: Bad Request`. Developer task 7798 was then failed by its explicit dependency on Designer. Root orchestration task 7796 was also marked stale by Natrix recovery. Therefore the Beatstore is correctly tracked but is NOT complete, and no successful specialist deliverable is claimed.
 - This is a separate downstream specialist gateway/runtime issue from the repaired Hermes intake. No automatic retry was performed because the task recovery policy explicitly withheld retries without repeat-safety approval. Existing task and failure evidence were preserved for diagnosis.
 - Full Clips Company test suite after the intake fix: 298 tests passed. Natrix Office health remained `ok`; watchdog log confirmed the duplicate replay was acknowledged and the dispatch cursor stayed on the original timestamp.
+
+
+## Final Beatstore gateway and build resolution (2026-11-23)
+
+### Specialist gateway root cause and repair
+- The first HTTP 400 was a Hermes canonical-session-title collision: the specialist gateway reused fixed titles such as `ed art direction` and `dexter build`. Hermes rejects duplicate titles.
+- Making the title unique once was not sufficient: retries reused that same title, and deleting a session while its agent turn was active could return 409. The next retry then collided with the reserved title.
+- A second routing issue was found: passing `provider=nvidia` and the Nemotron model in session creation did not pin the route. Hermes silently fell back to the user's global Nous/LongCat model, which was returning upstream capacity/idle-timeout failures (429 / no chunks). The normal Hermes default model was left unchanged.
+- `clips-company/core/gateway.py` now creates a fresh unique title for every retry, preserves a session transcript after a chat turn has started and failed, and sets `require_model_lock=true` with provider `nvidia` and model `nvidia/nemotron-3.5-lightning-30b-a3b` for Natrix specialist sessions only. Environment overrides are available through `NATRIX_GATEWAY_PROVIDER` and `NATRIX_GATEWAY_MODEL`.
+- Verified the locked route in Hermes logs as provider=nvidia with the configured NVIDIA NIM base URL. Both a direct locked-session smoke test and the patched `gateway_chat` smoke test returned their exact expected OK replies.
+- Added four regression tests covering unique titles, Hermes title length, provider/model lock, and fresh-title retries that preserve failed sessions.
+
+### Beatstore implementation and actual verification
+- Natrix tasks 7796 (root), 7797 (ED), and 7798 (Dexter) are all `done`. The live Office execution API reports the Beatstore project as `completed`, 100%, 2/2 stages.
+- Canonical website folder: `D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Beatstore_Cyberpunk`.
+- Website: `index.html` (27,158 bytes at final verification), with updated `README.md` and `build_report_20261123_171302.md`. The original generated starter `C:\\Users\\GideoNatrix\\AppData\\Local\\hermes\\beatstore-homepage.html` remains unchanged (7,240 bytes, original timestamp 2026-11-23 16:43:46).
+- Dexter's first generated HTML was not accepted blindly: static inspection found invalid CSS variables, invalid JavaScript object keys, calls to nonexistent oscillator.fadeOut, an undefined originalBtn reference, and remote picsum placeholders. The page was repaired and backed up as `index.html.pre_functional_fix_20261123.bak`.
+- Final page now uses CSS-generated cover art, six beat cards, working Web Audio synthetic preview/stop, demo cart add/remove/quantity/total, demo checkout notice, working Store/Contact navigation and a contact-form demo notice. It does not claim real audio, payment processing or message delivery.
+- Headless Microsoft Edge interaction tests passed: six cards rendered; preview start/stop; add-to-cart and $25 total; demo checkout; remove item; contact-form feedback. Zero JavaScript page errors.
+- Responsive checks passed at 320, 375, 768 and 1280 px with no horizontal overflow. Node syntax check and Python HTML parser passed; 18 unique IDs, one inline script, zero image tags and no picsum URL.
+- README and build report now describe the verified behavior and the real demo limitations. No payment/contact credentials were invented or added.
+
+### Creative stage evidence
+- ED delivered a written visual-direction brief at `D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Art\\Beatstore_Cyberpunk\\concept-art-brief.md`.
+- Meshy image generation was unavailable because no Meshy API key is configured. No raster assets are claimed as generated or verified. A misleading specialist summary was backed up and replaced with an accurate scope/status note; the temporary procedural generator draft remains unverified and is not part of the website deliverables.
+
+### Regression and service verification
+- Full Clips Company suite after the gateway repair: **302 tests passed**. Changed Python files compiled successfully.
+- Natrix Office health endpoint returned HTTP 200 / `ok`; live execution API returned the Beatstore project as completed.
+- The intent watchdog and Natrix Office server are running. Hermes Agent's main model configuration was not changed.
+- Backups created for the changed gateway/tests, earlier intake files, and company database snapshots before task requeues. No databases, projects or original homepage files were reset or deleted.
+- `natrix.py sync` reported 17 historical recovery items for review; these were left untouched because they are not required for the completed Beatstore project.
