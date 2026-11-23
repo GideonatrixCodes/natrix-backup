@@ -60,6 +60,19 @@ sprite corpus (`visual-asset-compositing`), or for 3D models (`meshy:meshy-3d`).
    transcript, say so and report the programmatic checks instead of implying you looked at
    the render.
 
+9. **Array-to-image safety.** Pillow is strict about dtypes and channel counts, and the
+   cost is a mid-script crash on the same line twice:
+   - `Image.fromarray()` rejects `float32`/`float64` arrays — cast with `.astype(np.uint8)`
+     first, every time.
+   - `Image.fromarray(x, "RGBA")` needs 4 channels. A 3-channel RGB array must be
+     `np.dstack([rgb, alpha])` first.
+   - Boolean-mask indexing a 3D array along axis 0 keeps the trailing dims: `arr[m]` has
+     shape `(count, w, 3)`, so an RHS of `(count, 3)` does not broadcast — add a column axis
+     with `[..., None, :]` before assigning.
+
+Every generated asset must pass these three rules before `save()`; the verifier catches the
+rest.
+
 ## Procedure
 
 1. **Write the brief first.** One-line art direction; style table; locked palette hex;

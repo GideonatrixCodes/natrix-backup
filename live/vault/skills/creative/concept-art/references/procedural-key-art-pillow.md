@@ -150,12 +150,19 @@ darker than the art side). Then print a downscaled luminance ASCII map to confir
 composition actually reads (skyline left-to-right, stacked volumes, headline placement).
 `scripts/verify_art.py` does all of this in one call.
 
-## 4. Tuning targets observed on a 2560x1440 hero
+## 5. Array-safety rules (Pillow + numpy)
 
-- Accent coverage 3-8 percent per accent reads as "loud but not garish"; under ~1 percent
-  means the accent is effectively absent.
-- Overall mean luminance 25-40 for a dark cyberpunk shell; much above 60 and the shell stops
-  reading as dark.
-- Hero text zone (left third) luminance under ~12, with the art side 4-5x brighter.
-- Total raster payload for a 6-asset set lands around 2-2.5 MB; keep the hero under ~1.1 MB
-  and the cards under ~250 KB each.
+Non-negotiable before any `Image.fromarray` or `alpha_composite` call:
+
+- `fromarray()` rejects `float32`/`float64` arrays — always `.astype(np.uint8)` first.
+- `fromarray(x, "RGBA")` needs 4 channels; 3-channel RGB must be `np.dstack([rgb, alpha])`.
+- Mask-indexing a 3D array along axis 0 keeps trailing dims: `arr[m]` is `(count, w, 3)`,
+  so an RHS of `(count, 3)` does not broadcast — add a column axis `[..., None, :]` before
+  the assignment.
+- `np.asarray(img)` on an RGBA image yields 4 channels; call `img.convert("RGB")` first
+  so the array is `(h, w, 3)` and `fromarray(..., "RGB")` accepts it.
+- Compute polygon corners with `min/max`; `ImageDraw.rectangle` rejects `y1 < y0`.
+
+These are what turned the first two generator runs into one clean hit. Keep the
+byte-identical re-run (`python generate_assets.py`) as the regression check after editing
+any of the helpers in §1.
