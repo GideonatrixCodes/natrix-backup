@@ -63,7 +63,7 @@ Standing rule:
 
 ## Tracked build projects (specialist team + Office)
 
-When the user asks for a build with named specialists and wants the project, assignments, stages, progress and completion tracked in Natrix Office: check for an existing routed workstream first, run the stages (the matching crew bot when its runner works; otherwise take ownership and say plainly that the crew runner failed), register one project row with one stage row per specialist, then complete each linked task so the automatic checkpoint + static QA hook fires. Full recipe, table shapes and verify commands: `references/office-project-tracking.md`.
+When the user asks for a build with named specialists and wants the project, assignments, stages, progress and completion tracked in Natrix Office: check for an existing routed workstream first, run the stages (the matching crew bot when its runner works; otherwise take ownership and say plainly that the crew runner failed), register one project row with one stage row per specialist, then complete each linked task so the automatic checkpoint + static QA hook fires — with `result["files"] = [absolute paths under the QA roots]`; a list under `result["artifacts"]` is silently ignored and QA reports `no_reported_artifact`. Full recipe, table shapes and verify commands: `references/office-project-tracking.md`.
 
 ## Order of operations
 

@@ -13,6 +13,8 @@ FROM tasks WHERE payload LIKE '%<distinctive phrase>%' ORDER BY id DESC;
 
 Chat briefs are auto-routed, and a previous routing can be live, stale, or already have partial output on disk. List the target folder as well before creating anything.
 
+A routed workstream can be dead while it still looks alive: a stage task claimed `processing` by a crashed dispatch never finishes, its dependent stages stay `pending` forever, and the parent `orchestration` row goes `failed` with a stale-worker error. Read the last `task_events` row per candidate task (plus `tasks.error`) before adopting it — only adopt a workstream that has a real deliverable on disk or a terminal status.
+
 ## 2. Create the stage tasks, then claim them
 
 ```python
@@ -51,7 +53,20 @@ INSERT INTO project_execution_stages(project_id,stage,bot,task_id,role,
 
 ## 4. Complete each stage
 
-`store.complete_task(tid, result={"artifacts": [...], ...})`. A transition to `done` on a task linked in `project_execution_stages` fires the automatic artifact checkpoint + bounded static QA hook; a hook failure never changes task status. Put real artifact paths in `result` — static QA parses exactly those.
+`store.complete_task(tid, result={...})`. A transition to `done` on a task linked in `project_execution_stages` fires the automatic artifact checkpoint + bounded static QA hook; a hook failure never changes task status.
+
+`result` must carry ABSOLUTE artifact paths under the QA roots (`C:\Users\GideoNatrix`, `D:\mysecondbrain_gideonatrix`), and only under keys the collector reads: `files` (list of strings) or a string in `artifact_path` / `output_path` / `saved` / `path` / `report`. A list under `artifacts` / `deliverables` is silently ignored — QA then reports `no_reported_artifact` and the checkpoint raises "No allowed, explicitly reported artifact paths exist for this project". Relative paths are recorded as `relative_path_not_verified` and never hashed.
+
+The hook runs once per task (a partial unique index on `trigger_task_id`). If you repair the `result` AFTER it already fired, re-run both by hand:
+
+```python
+from core.project_qa import run_static_qa
+from core.project_change_intelligence import capture_project_changes
+run_static_qa(DB, project_id, stage)                       # upserts project_qa_runs(project_id, stage)
+capture_project_changes(DB, project_id, trigger_task_id=tid, source="manual")
+```
+
+A markdown deliverable legitimately returns `review_required` (`text_manual_review`, plus `placeholder_marker` when the prose contains the word "placeholder") — a review note, not a failure; do not chase it to `passed`.
 
 ## 5. Verify, then report
 

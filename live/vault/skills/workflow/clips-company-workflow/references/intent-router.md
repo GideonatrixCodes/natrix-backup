@@ -14,6 +14,13 @@
 
 **Matching behavior**: The intent router (see `scripts/intent_router.py`) iterates the mapping dict in order; the **first match wins**. Longer, more specific keywords should be listed before shorter substrings to avoid false positives. Matching is `content_lower.contains(keyword`).
 
+## Team routing (multi-specialist briefs)
+
+`route_message` is not limited to the single-bot map above. `plan_team(content)` applies `DOMAIN_RULES`; when the brief carries a combined signal (`and` / `then` / `also`) AND at least two matched domains, it queues a `natrix` `orchestration` parent plus one **dependent** specialist task per matched bot (order = rule order, dependencies chained). The dashboard chat path (`route_dashboard_task` → `_conversational_build_project`) adds a read-only plan first: `preview_project_plan(content)` + `assess_project_pilot_readiness(...)`, then `route_message(...)` + `register_approved_project(...)`.
+
+- Domains: `ed` = design/art/thumbnail, `dexter` = build/code/website/app, `friday` = security/audit/vulnerability phrases only. **A brief asking for "Designer, Developer, QA" routes `ed` + `dexter` only — `friday` is never selected without an explicit security keyword**, so a QA stage must be added by hand (see `multi-agent-automation-pipeline` → `references/office-project-tracking.md`).
+- Preview without touching the queue: `python -c "import sys;sys.path.insert(0,r'C:/Users/GideoNatrix/clips-company/scripts');import intent_router as ir;import json;print(json.dumps(ir.preview_project_plan('build a cyberpunk portfolio website and test it'),indent=1))"`
+
 ## Dispatch procedure
 
 Each router run performs these steps atomically:
