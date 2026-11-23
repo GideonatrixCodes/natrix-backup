@@ -21,6 +21,7 @@ import sys
 if str(COMPANY_ROOT) not in sys.path:
     sys.path.insert(0, str(COMPANY_ROOT))
 from core import team_memory as TEAM_MEMORY
+from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
 NATRIX_BOT = COMPANY_ROOT / "bots" / "natrix.py"
 
@@ -2199,6 +2200,31 @@ class H(BaseHTTPRequestHandler):
             folder = p if p.is_dir() else p.parent
             subprocess.Popen(["explorer", str(folder)])
             self._send(200, json.dumps({"ok": True, "opened": str(folder)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/plan":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                result = INTENT_ROUTER_MODULE.preview_project_plan(body.get("brief", ""))
+                self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/queue":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                brief = (body.get("brief") or "").strip()
+                queue_key = (body.get("queue_key") or "").strip()
+                if not brief or not queue_key:
+                    raise ValueError("Generate a plan first, then confirm queueing.")
+                if len(brief) > 6000:
+                    raise ValueError("Project brief is too long (maximum 6000 characters).")
+                result = INTENT_ROUTER_MODULE.route_message(brief, source="office-planner",
+                    session_id="office", message_key=queue_key)
+                self._send(200, json.dumps({"ok":True, **result}, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
             return
         if self.path.split("?")[0] == "/team-memory/save":
             n = int(self.headers.get("Content-Length", 0) or 0)
