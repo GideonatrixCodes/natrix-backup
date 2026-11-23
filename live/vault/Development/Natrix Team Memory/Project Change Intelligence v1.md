@@ -1,7 +1,7 @@
 # Natrix Project Change Intelligence v1
 
 **Date:** 2026-11-23  
-**Status:** Implemented; awaiting the first user-approved production checkpoint.
+**Status:** Implemented as the manual-checkpoint foundation. Automatic completion capture was added in v2; see Automatic Change Capture v2.md.
 
 ## Purpose
 

@@ -52,16 +52,16 @@ The existing /team-memory/changes API includes each project's automatic completi
 
 ## Verification
 
-- 9 focused change-intelligence tests passed, including:
+- 10 focused change-intelligence tests passed, including:
   - automatic checkpoint after an exact linked task transitions to done
   - duplicate capture prevention
   - only completed stage artifacts included
   - manual capture compatibility
   - hash comparison and dependency analysis
   - path confinement
-- Full Clips Company suite: 245 tests passed.
+- Full Clips Company suite: 246 tests passed.
 - Python compile checks passed for state.py, project_change_intelligence.py, and the focused tests.
-- Office JavaScript syntax checks and live API smoke checks are part of deployment verification.
+- All 3 non-empty Office inline JavaScript blocks passed Node syntax validation. Live Office health, QA, completion and change APIs returned HTTP 200.
 - No production project was triggered or captured during tests.
 
 ## Canonical storage

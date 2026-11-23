@@ -29,5 +29,5 @@
 - project_change_captures now records trigger_task_id, trigger_stage and capture_source. A partial unique index prevents duplicate automatic captures per task. project_change_auto_events records started/captured/failed state and errors.
 - Existing v1 metadata migrates additively. Capture runs after the task result commit; capture failures do not change task status or interrupt worker completion. No queue mutation, tests, builds, repairs, retries or shell commands are performed.
 - Manual checkpoints remain available. Office shows AUTOMATIC/MANUAL history and automatic event outcomes.
-- Verification: 9 focused tests and 245 full suite tests passed. No production project was triggered or captured during testing.
+- Verification: 10 focused tests and 246 full suite tests passed. No production project was triggered or captured during testing.
 - Canonical note: Development/Natrix Team Memory/Automatic Change Capture v2.md.
