@@ -1926,7 +1926,8 @@ def _conversational_build_project(text, session_id):
             "The specialist reports real files and verification evidence; no fabricated completion claims"
         ]
     }
-    planning_brief = _pilot_planning_brief(objective, spec)
+    routing_objective = "Design the visual direction and build a website or application based on this request: " + objective
+    planning_brief = _pilot_planning_brief(routing_objective, spec)
     preview = INTENT_ROUTER_MODULE.preview_project_plan(planning_brief)
     readiness = assess_project_pilot_readiness(preview, spec)
     if not preview.get("can_queue") or not readiness.get("can_queue"):
