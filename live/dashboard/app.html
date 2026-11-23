@@ -551,6 +551,8 @@ let teamMemoryData=null,teamMemoryTab='memories',teamMemoryFilter='all',teamMemo
 function tmEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function showOfficeRoom(){const a=document.getElementById('office-cards'),b=document.getElementById('memory-room');if(a)a.style.display='';if(b)b.style.display='none';const x=document.getElementById('mr-office-tab'),y=document.getElementById('mr-memory-tab');if(x)x.classList.add('active');if(y)y.classList.remove('active');}
 async function showMemoryRoom(){const a=document.getElementById('office-cards'),b=document.getElementById('memory-room');if(a)a.style.display='none';if(b)b.style.display='block';const x=document.getElementById('mr-office-tab'),y=document.getElementById('mr-memory-tab');if(x)x.classList.remove('active');if(y)y.classList.add('active');await loadTeamMemory();}
+function showDockOfficeRoom(){const s=document.getElementById('starnet-scene'),v=document.getElementById('view-bots'),a=document.getElementById('dock-office-tab'),b=document.getElementById('dock-memory-tab');if(s)s.style.display='flex';if(v)v.style.display='none';if(a){a.style.background='rgba(125,211,252,.12)';a.style.borderColor='rgba(125,211,252,.65)';}if(b){b.style.background='rgba(240,98,146,.05)';b.style.borderColor='rgba(240,98,146,.25)';}}
+async function showDockMemoryRoom(){const s=document.getElementById('starnet-scene'),v=document.getElementById('view-bots'),a=document.getElementById('dock-office-tab'),b=document.getElementById('dock-memory-tab');if(s)s.style.display='none';if(v)v.style.display='flex';if(a){a.style.background='rgba(125,211,252,.05)';a.style.borderColor='rgba(125,211,252,.25)';}if(b){b.style.background='rgba(240,98,146,.15)';b.style.borderColor='rgba(240,98,146,.65)';}await loadTeamMemory();}
 async function loadTeamMemory(){const host=document.getElementById('memory-room');if(!host)return;host.innerHTML='<div class="mr-empty">SYNCING LOCAL TEAM MEMORY…</div>';try{const r=await fetch(BASE+'/team-memory',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Memory service unavailable');teamMemoryData=d;renderTeamMemory();}catch(e){host.innerHTML='<div class="mr-empty">MEMORY SERVICE UNAVAILABLE<br><br>'+tmEsc(e.message)+'<br><button class="mr-btn" style="margin-top:12px" onclick="loadTeamMemory()">RETRY</button></div>';}}
 function setTeamMemoryTab(tab){teamMemoryTab=tab;teamMemoryFormOpen=false;teamMemoryEditingId=null;renderTeamMemory();}
 function renderTeamMemory(){const host=document.getElementById('memory-room');if(!host||!teamMemoryData)return;const d=teamMemoryData,c=d.counts||{};let body='';
@@ -1266,7 +1268,7 @@ function bootDockMode(){
   loadAnalytics();
  } else if(DOCK_MODE==='bots'){
   const holder=document.createElement('div');holder.id='dockholder';
-  holder.style.cssText='position:fixed;inset:0;display:flex;flex-direction:row;background:#05060a;overflow:hidden';
+  holder.style.cssText='position:fixed;inset:0;display:flex;flex-direction:column;background:#05060a;overflow:hidden';
   document.body.appendChild(holder);
   const st=document.createElement('style');
   st.textContent=[
@@ -1285,8 +1287,19 @@ function bootDockMode(){
     '#dockholder .sn-hint{grid-column:2;grid-row:5}'
   ].join('\n');
   document.head.appendChild(st);
+  const tabs=document.createElement('div');tabs.id='dock-memory-tabs';
+  tabs.style.cssText='height:48px;flex:0 0 48px;display:flex;align-items:center;gap:8px;padding:7px 14px;background:#090c12;border-bottom:1px solid rgba(240,98,146,.28);z-index:10';
+  tabs.innerHTML='<span style="font:700 10px Orbitron,sans-serif;letter-spacing:1.5px;color:#ff8cdb;margin-right:10px">GIDEONATRIX OFFICE</span><button id="dock-office-tab" onclick="showDockOfficeRoom()" style="border:1px solid rgba(125,211,252,.45);background:rgba(125,211,252,.12);color:#b9eaff;border-radius:9px;padding:7px 12px;font:700 10px Inter,sans-serif;letter-spacing:.8px;cursor:pointer">◈ 3D OFFICE</button><button id="dock-memory-tab" onclick="showDockMemoryRoom()" style="border:1px solid rgba(240,98,146,.3);background:rgba(240,98,146,.08);color:#ff9bdc;border-radius:9px;padding:7px 12px;font:700 10px Inter,sans-serif;letter-spacing:.8px;cursor:pointer">🧠 MEMORY ROOM</button><span style="margin-left:auto;color:#71869d;font:10px Inter,sans-serif">LOCAL KNOWLEDGE BASE</span>';
+  const content=document.createElement('div');content.id='dock-content';content.style.cssText='flex:1;min-height:0;display:flex;overflow:hidden';
   const scene=document.createElement('div');scene.id='starnet-scene';
-  holder.appendChild(scene);
+  content.appendChild(scene);
+  const memoryView=document.getElementById('view-bots');
+  memoryView.classList.add('on');
+  memoryView.style.cssText='display:none;flex:1;min-height:0;overflow:hidden';
+  const memoryOffice=memoryView.querySelector('#office');
+  memoryOffice.innerHTML='<div id="memory-room"></div>';
+  content.appendChild(memoryView);
+  holder.appendChild(tabs);holder.appendChild(content);
   fetch(BASE+'/bots').then(r=>r.json()).then(d=>mountOfficeWhenReady(scene,(d&&d.bots)||[])).catch(function(){mountOfficeWhenReady(scene,[]);});
  } else if(DOCK_MODE==='clips'){
   const holder=document.createElement('div');holder.id='dockholder';
