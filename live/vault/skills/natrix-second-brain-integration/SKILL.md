@@ -1,7 +1,7 @@
 ---
 name: natrix-second-brain-integration
 description: "Use the user's existing D: Obsidian Second Brain as the canonical knowledge base for Hermes and Natrix projects."
-version: 1.0.0
+version: 1.1.0
 author: Gideonatrix
 platforms: [windows]
 metadata:
@@ -46,3 +46,11 @@ metadata:
 - C:/Users/GideoNatrix/AppData/Local/hermes/desktop-plugins points to the D: desktop-plugins directory.
 - D:/mysecondbrain_gideonatrix/mysecondbrain/plugins is the reverse junction to Hermes' installed plugins on C:.
 - Never repoint the reverse plugins junction.
+
+
+## Memory-aware execution behavior
+- Before routing, retrieve approved memory and historical context. Scope each specialist's injected context with scope_memory_context(context, specialist): keep shared relevant decisions/lessons, but include only that specialist's outcomes from similar projects and its own real performance row.
+- The parent orchestration may retain the complete project-level context; child specialists receive role-specific context.
+- Direct routed specialist tasks that reach done, failed or cancelled are captured into the project archive exactly once. Do not separately archive children with parent_task_id; they belong to their parent project.
+- A concrete direct-task failure may create a pending lesson proposal. Pending proposals are not retrievable memory. Natrix must not approve or promote them automatically; the user reviews them in Office → Memory Room → Lesson Proposals.
+- Memory capture/sync is best-effort and must never block task completion, dispatch, dependency handling or retries. Never edit or reset the live task queue to capture memory.
