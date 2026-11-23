@@ -127,3 +127,5 @@ metadata:
 - Verification: full unittest suite 180 passed; Python compilation passed for Natrix, recovery module, tests and Office server; all 7 inline Office JavaScript blocks passed Node syntax validation. No production tasks were created, reset, claimed or modified for testing.
 
 - Follow-up hardening: specialist subprocess crashes/timeouts now obey the same explicit `recovery_safe_to_retry: true` gate. Without it, Natrix records a terminal failure and requests human review because the child may have produced partial side effects before exiting. The isolated end-to-end suite covers both the opt-in retry and unsafe-crash escalation paths.
+
+- Final validation note: after adding the unsafe subprocess-crash escalation test and aligning the assessment policy label with the actual classification, the complete suite passed: 181 tests.
