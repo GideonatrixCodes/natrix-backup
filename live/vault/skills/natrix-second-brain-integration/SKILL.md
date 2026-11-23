@@ -129,3 +129,14 @@ metadata:
 - Follow-up hardening: specialist subprocess crashes/timeouts now obey the same explicit `recovery_safe_to_retry: true` gate. Without it, Natrix records a terminal failure and requests human review because the child may have produced partial side effects before exiting. The isolated end-to-end suite covers both the opt-in retry and unsafe-crash escalation paths.
 
 - Final validation note: after adding the unsafe subprocess-crash escalation test and aligning the assessment policy label with the actual classification, the complete suite passed: 181 tests.
+
+
+## Natrix Predictive Intelligence v1 (2026-11-23)
+- Added core/predictive.py, a read-only analysis of real terminal specialist task records in the live Clips Company SQLite database. It excludes Natrix orchestration/internal dispatch rows.
+- Detects evidence-based early warnings: rising failure rate (latest 5 vs at least 5 preceding terminal outcomes), completion-time regression (recent median vs prior median, with minimum completed samples and an absolute time increase), repeated error families across separate failed tasks, and sustained retry pressure.
+- Every alert includes specialist, severity, measured evidence, sample size and a recommended investigation. It never reassigns work, edits task rows, changes retry policies, or writes lessons into long-term memory.
+- Specialist cards show observed terminal sample count, done-vs-failed success rate, retry rate, and recent/baseline median elapsed completion time. Specialists with fewer than 5 terminal tasks are explicitly marked INSUFFICIENT, not healthy or risky.
+- Team Command Centre exposes predictive warning count, specialist health profiles and early-warning cards. The endpoint calculates fresh data from a read-only SQLite connection.
+- Isolated tests cover failure-rate regression, repeated error families, completion-time regression, insufficient-history suppression and exclusion of internal Natrix tasks.
+- Live database currently contains only 3 terminal specialist records across 3 specialists; predictive coverage is therefore INSUFFICIENT, with 0 warnings. This is an honest low-sample result, not a clean bill of health.
+- Verification: full suite 186 tests passed; Python compilation and all 7 inline Office JavaScript blocks passed. No production tasks were created or modified.
