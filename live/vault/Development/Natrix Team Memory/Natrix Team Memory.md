@@ -21,3 +21,5 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - Obsidian notes are generated views; use Office → Memory Room or python -m core.team_memory to edit structured records.
 
 Last synchronized: 2026-11-23T12:26:11+02:00
+
+- [Autonomous Testing & Repair v2](Autonomous%20Testing%20%26%20Repair%20v2.md) — approved local test profiles, bounded runtime execution, captured logs, explicit Dexter repair handoff, and verify-after-repair gating.
