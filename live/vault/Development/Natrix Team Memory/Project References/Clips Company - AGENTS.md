@@ -89,3 +89,10 @@ Use Office → Memory Room → Project Planner to preview a project before dispa
 ## Measured specialist metrics
 - Report success rate and completion/failure/active counts from task rows; average elapsed completion time comes from created_at/updated_at timestamps.
 - Persist orchestration recovery retry counts in state keys natrix.retry_history.<task_id>. Historical retry counts that were never recorded must remain unknown; do not infer them.
+
+
+## Semantic memory retrieval
+- Use the local Ollama embedding model nomic-embed-text through core.team_memory.retrieve_context(). Results blend semantic similarity with keyword relevance.
+- Index only saved memories and archived project briefs/outcomes. Never embed pending lesson proposals as approved knowledge.
+- Embeddings live in the canonical D: team_memory.db; keep the C: company.db task queue separate and unchanged.
+- If Ollama is unavailable, preserve work by using keyword fallback. Do not block task dispatch or alter task status because semantic retrieval failed.
