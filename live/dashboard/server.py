@@ -540,6 +540,48 @@ def _task_brief(pay):
     return ""
 
 
+def active_handoffs():
+    """Read-only grouping of live tasks linked by the router's shared route_key."""
+    groups = {}
+    try:
+        conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
+        rows = conn.execute(
+            "SELECT id,bot,kind,status,payload,created_at,updated_at FROM tasks "
+            "WHERE status='pending' OR (status='processing' AND julianday(updated_at) >= julianday('now','-60 seconds')) "
+            "ORDER BY id ASC"
+        ).fetchall()
+        conn.close()
+        for task_id, bot, kind, status, raw_payload, created_at, updated_at in rows:
+            try:
+                payload = json.loads(raw_payload) if raw_payload else {}
+            except Exception:
+                payload = {}
+            if not isinstance(payload, dict):
+                continue
+            route_key = payload.get("route_key")
+            if not isinstance(route_key, str) or not route_key:
+                continue
+            group = groups.setdefault(route_key, {
+                "route_key": route_key[:12], "tasks": [], "agents": [],
+                "created_at": created_at, "updated_at": updated_at
+            })
+            summary = _task_brief(payload) or str(payload.get("brief") or "")[:120]
+            group["tasks"].append({
+                "id": task_id, "bot": bot, "kind": kind, "status": status,
+                "summary": summary, "updated_at": updated_at
+            })
+            if bot not in group["agents"]:
+                group["agents"].append(bot)
+            if updated_at and updated_at > (group.get("updated_at") or ""):
+                group["updated_at"] = updated_at
+        result = list(groups.values())
+        for group in result:
+            group["status"] = "processing" if any(t["status"] == "processing" for t in group["tasks"]) else "pending"
+        return result
+    except Exception:
+        return []
+
+
 def clear_bot_tasks(bot=None):
     """Reset one explicitly named bot. Bulk deletion is deliberately disabled."""
     if not isinstance(bot, str) or not bot.strip() or bot.strip().lower() == "all":
@@ -681,6 +723,7 @@ def bots_office():
         b["abilities"] = bot_abilities(b)
         b["app"] = (desks.get(b["name"]) or {}).get("app")
     return {"bots": bots, "engine_jobs": jobs, "reports": reports,
+            "handoffs": active_handoffs(),
             "desks": {k: v for k, v in desks.items() if not k.startswith("_")}}
 
 

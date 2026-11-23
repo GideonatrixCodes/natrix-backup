@@ -27,7 +27,7 @@
   var S = { office: null, container: null, bots: [], roster: null, catalog: {},
             assignments: {}, active: {}, selected: 'dexter',
             query: '', filter: 'all', collapsed: false, built: false, buildOn: false,
-            flowOn: false, mode: 'characters', theme: 'natrix', focusMode: false, _taskBaseline: null, _notice: null, _historyByBot: {} };
+            flowOn: false, mode: 'characters', theme: 'natrix', focusMode: false, _taskBaseline: null, _notice: null, _historyByBot: {}, handoffs: [] };
 
   function load() {
     try {
@@ -390,7 +390,7 @@
   }
   function buildWorkboard(){
     var box=S.container&&S.container.querySelector('.sn-workboard');if(!box)return;
-    var crew=agents(),tot={pending:0,processing:0,done:0,failed:0,stale:0},workers=0,dispatch=false;
+    var crew=agents(),handoffs=S.handoffs||[],tot={pending:0,processing:0,done:0,failed:0,stale:0},workers=0,dispatch=false;
     crew.forEach(function(a){var c=a.counts||{};Object.keys(tot).forEach(function(k){tot[k]+=Number(c[k])||0;});if(a.busy||Number(c.processing)>0)workers++;if(a.id==='natrix'&&a.active&&String(a.active.kind||'').toLowerCase()==='dispatch')dispatch=true;});
     box.innerHTML='';var head=document.createElement('div');head.className='sn-wb-head';
     var title=document.createElement('span');title.className='sn-wb-title';title.textContent='LIVE TASK BOARD';head.appendChild(title);
@@ -408,12 +408,9 @@
       if(a.last_error){var err=document.createElement('div');err.className='sn-wb-summary';err.style.color='#fb8792';err.textContent='Latest error: '+String(a.last_error).slice(0,110);card.appendChild(err);}
       grid.appendChild(card);
     });box.appendChild(grid);
-    var collab=document.createElement('div');collab.className='sn-wb-collab';
-    if(dispatch)collab.textContent='ORCHESTRATION · Natrix is reporting an active dispatch. Agent-level task counts are shown above; Hermes does not currently expose a shared parent-task ID here, so the Office will not guess which agents belong to the same handoff.';
-    else if(workers>1)collab.textContent='TEAM ACTIVITY · '+workers+' agents currently report active work. The task feed does not expose shared parent-task links, so these are shown as separate jobs until Hermes provides a confirmed handoff relationship.';
-    else collab.textContent='COLLABORATION · Waiting for a confirmed Hermes dispatch or shared task link. No work is assigned by this visual board.';
-    box.appendChild(collab);
-    var foot=document.createElement('div');foot.className='sn-wb-totals';foot.textContent='Activity bars show queued/running state only. Hermes does not currently publish percentage progress or shared parent-task IDs.';foot.style.marginTop='6px';box.appendChild(foot);
+    if(handoffs.length){handoffs.forEach(function(h){var collab=document.createElement('div');collab.className='sn-wb-collab';var parts=(h.tasks||[]).map(function(t){return cap(t.bot)+' / '+String(t.kind||'task')+' ['+String(t.status||'unknown')+']';});var summaries=(h.tasks||[]).map(function(t){return t.summary;}).filter(Boolean);collab.textContent='CONFIRMED HANDOFF '+String(h.route_key||'').slice(0,12)+' · '+parts.join(' → ')+(summaries.length?' · '+summaries[0]:'');box.appendChild(collab);});}
+    else{var collab=document.createElement('div');collab.className='sn-wb-collab';if(dispatch)collab.textContent='ORCHESTRATION · Natrix reports a dispatch, but the linked specialist task is not currently visible.';else if(workers>1)collab.textContent='TEAM ACTIVITY · '+workers+' agents report active work. No shared route key is currently exposed for these jobs.';else collab.textContent='COLLABORATION · Waiting for a confirmed Hermes dispatch or shared task link. No work is assigned by this visual board.';box.appendChild(collab);}
+    var foot=document.createElement('div');foot.className='sn-wb-totals';foot.textContent='Activity bars show queued/running state only. Hermes does not currently publish percentage progress; confirmed handoffs use the router shared route key.';foot.style.marginTop='6px';box.appendChild(foot);
     var toast=document.createElement('div');toast.className='sn-wb-toast';toast.setAttribute('aria-live','polite');if(S._notice&&S._notice.until>Date.now()){toast.textContent=S._notice.message;toast.classList.add('show');toast.classList.toggle('fail',S._notice.failed);}else if(S._notice){S._notice=null;}box.appendChild(toast);
   }
   function setHint(t) { var h = S.container.querySelector('.sn-hint'); if (h) h.textContent = t; }
@@ -864,7 +861,7 @@
           fetch('/active-tasks').then(function(r){return r.json();}).catch(function(){return null;})
         ]).then(function(m){
           var d=m[0], t=m[1]||{};
-          if(d&&Array.isArray(d.bots)){S.bots=d.bots;trackTaskChanges(S.bots);}
+          if(d&&Array.isArray(d.bots)){S.bots=d.bots;S.handoffs=Array.isArray(d.handoffs)?d.handoffs:[];trackTaskChanges(S.bots);}
           if(m[1]&&typeof m[1]==='object')S.bots.forEach(function(b){ b.task=Object.prototype.hasOwnProperty.call(t,b.name)?t[b.name]:'idle';if(Number((b.counts||{}).stale)>0&&!b.busy&&!(Number((b.counts||{}).processing)>0)&&!(Number((b.counts||{}).pending)>0))b.task='stale'; });
           var restoredShift=false;S.bots.forEach(function(b){if(hasWork({busy:b.busy,task:b.task,queuePending:Number((b.counts||{}).pending)||0,queueProcessing:Number((b.counts||{}).processing)||0})&&S.active[b.name]===false){S.active[b.name]=true;restoredShift=true;}});if(restoredShift)save();
           if(S.office) S.office.setAgents(activeAgents()); buildCrew(); buildWorkboard();
