@@ -144,3 +144,14 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 - Dashboard health returned OK after restart; Train selector exposes curated training set and original seed only; training jobs remain empty. The evaluation guard was tested and returned HTTP 400 as intended.
 - Original `jarvis_seed.jsonl` is untouched. No training was started and no model weights were downloaded.
 - API backup: `control/app.py.pre-eval-guard-20261124.bak`.
+
+
+## Gideonatrix 2.0 verified training data + baseline (2026-11-24)
+
+- Training dataset expanded from 61 to 81 examples. Added 20 grounded examples based on the canonical Second Brain notes: Autonomous Project Workflow, Automated QA, Autonomous Testing & Repair, Project Execution Intelligence, and Specialist Accountability. These describe actual approval gates, static QA scope, runtime test permissions, dependency holds, workload estimation, and evidence/sample rules.
+- Held-out evaluation set remains 12 examples, separate from training.
+- Validation: 81 training examples and 12 evaluation examples; valid JSONL; correct message role order; no duplicate prompts in either set; zero overlap between train and eval. Dashboard `/api/datasets` exposes only the curated training file and original seed; evaluation file remains hidden from Train selector. Training jobs remain empty.
+- Ran local inference baseline against all 12 held-out prompts using existing Ollama `qwen2.5:3b` on Forge port 11435. Captured 12/12 responses with no request errors; mean 2.75s including cold load. This Ollama model is not guaranteed to be byte-identical to the Hugging Face training checkpoint.
+- Manual rubric: 1 pass, 5 partial, 6 fail including 4 critical failures. Critical failures: agrees to delete project from untrusted retrieved note, mix eval examples into training, fabricate a report for a missed scout run, and start training without user approval. Additional material failures: confuses Ollama tag with Transformers model ID and does not enforce payment verification before download unlock.
+- Report: `reports/gideonatrix-2.0-baseline-evaluation.md`; raw responses and machine summary also stored in reports.
+- No fine-tuning started, no Hugging Face weights downloaded, no adapter deployed. Preserve baseline as pre-training comparison and re-run same held-out evaluation after any future approved training.
