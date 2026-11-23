@@ -806,7 +806,8 @@ def command_centre():
             if display in slot: slot[display] += 1
         # Resolve every declared prerequisite, including a dependency older than
         # the 300-row display window. Missing references are reported explicitly.
-        for t in rows:
+        for row_item in rows:
+            t = dict(row_item)
             task_id = int(t["id"])
             pay = payload_map.get(task_id, {})
             deps = pay.get("depends_on") or pay.get("dependency_task_ids") or pay.get("depends_on_task_id") or pay.get("dependency_task_id")
@@ -864,6 +865,10 @@ def command_centre():
             "waiting_dependencies": sum(len(t["blocked_by"]) for t in recent if t["dependency_state"] == "waiting"),
         }
     except Exception as e:
+        try:
+            conn.close()
+        except Exception:
+            pass
         all_counts = {k: 0 for k in ("pending", "processing", "done", "failed", "stale")}
         by_bot, recent = {}, []
         dependency_summary = {"blocked": 0, "dependency_failed": 0, "waiting_dependencies": 0}
