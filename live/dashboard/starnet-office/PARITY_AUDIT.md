@@ -250,3 +250,11 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - Backups: `app.html.bak-memory-room-20261123`, `server.py.bak-memory-room-20261123`, and `core/team_memory.py.bak-memory-room-20261123`.
 - QA: 7 Python tests passed, including memory create/edit/delete, project capture idempotency, data shape and single-/multi-agent memory injection. Python compilation passed for server and memory modules. All 3 inline app scripts passed `node --check`. Live dashboard server restarted; `GET /team-memory` returned 7 decisions, 2 lessons, 0 projects and 0 specialists. HTTP API smoke test passed GET/create/edit/delete and confirmed the temporary test memory was removed.
 - Visual browser QA was not completed in this pass; the UI is integrated in the `?dock=bots` branch and the standard Office view, and should be visually checked after refresh.
+
+
+## Natrix lesson proposals — implemented 2026-11-23
+- Added a separate `memory_proposals` table in `team_memory.db`; no changes to the live task queue database.
+- Project capture now creates an idempotent pending proposal for each concrete failed specialist outcome with a recorded error. Success-only projects do not generate speculative lessons.
+- Memory Room adds a Lesson Proposals tab with editable title/body, explicit approve and reject actions, and pending count.
+- Approval saves the user-reviewed text as an `observed` lesson; pending proposals are excluded from retrieval until approved. Rejection does not alter project history.
+- Validation: 150 Clips Company tests passed; focused temporary-database proposal smoke test passed; all 7 inline Office scripts passed `node --check`; Python compile passed. Visual browser QA not completed.
