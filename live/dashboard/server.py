@@ -2493,7 +2493,7 @@ class H(BaseHTTPRequestHandler):
                 result = INTENT_ROUTER_MODULE.route_message(brief, source="office-planner",
                     session_id="office", message_key=queue_key)
                 tracking = register_approved_project(CLIPS_DB, brief=brief, queue_key=queue_key,
-                    result=result, preview=preview) if result.get("queued") else None
+                    result=result, preview=preview) if (result.get("queued") or result.get("duplicate")) else None
                 self._send(200, json.dumps({"ok":True, **result,
                     "execution_tracking": tracking}, ensure_ascii=False), "application/json")
             except Exception as e:
