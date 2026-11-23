@@ -21,3 +21,5 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 - Obsidian notes are generated views; use Office → Memory Room or python -m core.team_memory to edit structured records.
 
 Last synchronized: 2026-11-23T12:40:56+02:00
+
+- [Project Regression Intelligence v1](Project%20Regression%20Intelligence%20v1.md) — versioned passing-test baselines, per-test outcome tracking, regression and coverage-change detection across later runs.

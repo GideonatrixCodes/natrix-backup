@@ -1,11 +1,11 @@
 
 
-## Natrix Autonomous Testing & Repair v2 (2026-11-23)
-- Runtime test profiles live in local `company.db` metadata (`project_test_profiles`, `project_test_runs`) and are implemented in `core/project_test_runner.py`.
-- Profiles require explicit user approval and can attach only to approved tracked project stages. Exact project root, Python/Node test runner, argv and timeout are saved locally.
-- Only Python `-m unittest` / `-m pytest` and Node `--test` are accepted. No shell execution, arbitrary specialist commands, inline-code flags, package scripts or build scripts. Test paths are confined to the approved project root.
-- Each runtime run requires a separate user confirmation and shows the exact command, cwd and timeout. Uses `shell=False`, minimal environment, 1–300 second timeout and bounded output capture.
-- Captured runtime results are separate from task rows. Only after a failed/timed-out test on a Dexter build stage may the user explicitly create a new, non-repeat-safe Dexter repair task. The next verification run is blocked until Dexter completes that repair.
-- Never auto-run tests or auto-create repairs. Test code runs only after explicit user confirmation; the runner is bounded but not a security sandbox.
-- Nine focused tests and the full 229-test suite passed; temporary fixture projects only. No live task rows changed.
-- Canonical note: `Development/Natrix Team Memory/Autonomous Testing & Repair v2.md`.
+## Natrix Project Regression Intelligence v1 (2026-11-23)
+- Per-project-stage passing test baselines are stored in local `company.db` (`project_test_baselines`). Runtime runs now retain version labels, parsed test case results, and regression comparisons.
+- User explicitly promotes a successful run as a labelled baseline; failed or timed-out runs cannot be baselines. Baseline history is append-only and scoped to an approved project/stage.
+- Individual test identifiers are parsed from verbose Python unittest/pytest output and Node built-in `--test` TAP output. Python profiles require `-v`/`--verbose`.
+- Later runs compare with the latest promoted baseline and report `regressed`, `coverage_changed`, `clear`, `unmapped_failure`, or `not_compared`. New tests are tracked separately. Missing baseline tests are coverage changes, not automatically called code regressions.
+- Office exposes explicit SET / UPDATE PASSING BASELINE after a successful run, version/commit labels per run, and comparison details.
+- No automatic baseline promotion or test execution; existing user confirmations, local path confinement, shell=False, timeout/output bounds and separate task metadata remain. No task rows are modified.
+- 15 focused tests and full 235-test suite passed; temporary fixture projects only, no production project tests or baselines created.
+- Canonical note: `Development/Natrix Team Memory/Project Regression Intelligence v1.md`.
