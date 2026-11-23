@@ -2260,6 +2260,7 @@ class H(BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(n) or b"{}")
                 result = TEAM_MEMORY.review_proposal(body.get("id"), body.get("action"),
                     body.get("title"), body.get("body"))
+                TEAM_MEMORY.sync_obsidian()
                 self._send(200, json.dumps(result), "application/json")
             except Exception as e:
                 self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
