@@ -38,3 +38,14 @@ Hermes Agent GUI Sessions are the user's primary conversational entry point. Nat
 - Office server and watchdog were restarted to load the updated code.
 - The current old Hermes website request was intentionally not replayed.
 - Future clear build requests typed in a local Hermes Agent Session should create a tracked Natrix specialist project. Validate the next genuine request end-to-end before treating all edge cases as proven.
+
+## Follow-up reliability fix — 2026-11-23
+- Root cause: `intent_router.get_latest_user_message()` selected the latest active `role='user'` message across every Hermes session. Hermes stores delegated child prompts and async delegation completion notices as user-role messages, so the watchdog incorrectly routed internal worker traffic as new owner requests.
+- Fixed the query to accept only `local-%` owner chat sessions and exclude async delegation completion/failure notices and `@url:` context wrappers. Internal child sessions such as timestamp-named worker sessions and `api_*` sessions are no longer eligible for watchdog intake.
+- Verified the helper now selects the latest real local chat message ("doesnt open", timestamp 1795444472.472965), not the async batch completion notice or delegated developer prompt.
+- Archived the false duplicate project execution rooted at task 7789 with status `superseded_duplicate`; its task rows and history were retained. `execution_overview` now excludes that archived duplicate from the active project list.
+- The real Mini Portfolio Test project is `npx-mini-portfolio-test-20261123`, linked to specialist tasks 7780 (Designer), 7781 (Developer), and 7782 (QA).
+- Added `C:\Users\GideoNatrix\mini-portfolio-test\qa-report.json` and attached it as the QA task's explicit artifact. QA static validation passed (JSON parse); the report clearly distinguishes the developer-reported browser verification at 390/768/1440 px from checks independently run by QA.
+- Verified project execution overview reports 3/3 stages completed (100%) and QA stage passed. The duplicate execution remains preserved in the DB but is hidden from the active execution overview.
+- Restarted only the Natrix Office server and intent watchdog. Office health returned `ok`; watchdog restarted and skipped the already-processed latest owner message without rerouting it.
+- Backups: `intent_router.py.pre_internal_message_filter_20261123.bak`, `intent_watchdog_v2.py.pre_internal_message_filter_20261123.bak`, `project_execution.py.pre_duplicate_archive_20261123.bak`, and `server.py.pre_internal_message_filter_20261123.bak`.
