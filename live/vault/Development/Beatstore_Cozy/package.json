@@ -1,0 +1,13 @@
+{
+  "name": "the-cozy-room-beatstore",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A single-product cozy beat store with Paystack and PayPal checkout",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "test": "node tests/smoke.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

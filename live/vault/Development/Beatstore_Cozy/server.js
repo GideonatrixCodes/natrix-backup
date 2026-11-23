@@ -11,6 +11,11 @@ const PORT = Number(process.env.PORT || 8787);
 const CURRENCY = String(process.env.STORE_CURRENCY || 'ZAR').toUpperCase();
 const PRICE = Number(process.env.BEAT_PRICE || '250.00');
 const PRICE_MINOR = Math.round(PRICE * 100);
+const PAYPAL_CURRENCY = String(process.env.PAYPAL_CURRENCY || 'USD').toUpperCase();
+const PAYPAL_PRICE = Number(process.env.PAYPAL_PRICE || '0');
+const PAYPAL_MINOR = Math.round(PAYPAL_PRICE * 100);
+const PAYPAL_SUPPORTED = new Set(['AUD','BRL','CAD','CNY','CZK','DKK','EUR','HKD','HUF','ILS','JPY','MYR','MXN','TWD','NZD','NOK','PHP','PLN','GBP','SGD','SEK','CHF','THB','USD']);
+const PAYPAL_READY = !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET && process.env.PAYPAL_WEBHOOK_ID && PAYPAL_PRICE > 0 && PAYPAL_SUPPORTED.has(PAYPAL_CURRENCY));
 const BEAT_NAME = process.env.BEAT_NAME || 'Sunday Morning';
 const BEAT_FILE = path.resolve(ROOT, process.env.BEAT_FILE || './private-beat/sunday-morning.mp3');
 const TOKEN_TTL = Math.max(5, Number(process.env.DOWNLOAD_TOKEN_TTL_MINUTES || 30)) * 60 * 1000;
@@ -41,7 +46,9 @@ function readBody(req) {
 function emailOk(email) { return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254; }
 function newOrder(email, provider) {
   const id = 'cozy_' + crypto.randomUUID().replaceAll('-', '');
-  orders[id] = { id, email, provider, amount: PRICE_MINOR, currency: CURRENCY, status: 'pending', createdAt: new Date().toISOString() };
+  const amount = provider === 'paypal' ? PAYPAL_MINOR : PRICE_MINOR;
+  const currency = provider === 'paypal' ? PAYPAL_CURRENCY : CURRENCY;
+  orders[id] = { id, email, provider, amount, currency, status: 'pending', createdAt: new Date().toISOString() };
   saveOrders();
   return orders[id];
 }
@@ -119,7 +126,7 @@ function markPaystackPaid(reference, data) {
 async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/api/store') {
-    return json(res, 200, { name: BEAT_NAME, price: PRICE, currency: CURRENCY, paystackReady: !!process.env.PAYSTACK_SECRET_KEY, paypalReady: !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET) });
+    return json(res, 200, { name: BEAT_NAME, price: PRICE, currency: CURRENCY, paystackReady: !!process.env.PAYSTACK_SECRET_KEY, paypalReady: PAYPAL_READY, paypalPrice: PAYPAL_PRICE, paypalCurrency: PAYPAL_CURRENCY });
   }
   if (req.method === 'POST' && url.pathname === '/api/paystack/initialize') {
     try {
@@ -162,6 +169,7 @@ async function route(req, res) {
   }
   if (req.method === 'POST' && url.pathname === '/api/paypal/create-order') {
     try {
+      if (!PAYPAL_READY) return json(res, 503, { error: 'PayPal needs API credentials, a webhook ID, and a supported currency with a separate price in .env' });
       const body = await readBody(req);
       if (!emailOk(body.email)) return json(res, 400, { error: 'Enter a valid email address' });
       const order = newOrder(body.email, 'paypal');
