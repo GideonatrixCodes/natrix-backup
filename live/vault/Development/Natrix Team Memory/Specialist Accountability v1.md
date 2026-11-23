@@ -61,7 +61,9 @@ Archived project outcomes are displayed in a separate section per specialist:
 ## Validation
 
 - 7 focused tests passed, covering live outcome accounting, retries, sample thresholds, artifact verification, median duration, archive separation, internal-task exclusion, missing DB handling and read-only behavior.
+- Full Clips Company test suite: 259 passed.
 - All 7 inline Office JavaScript blocks passed `node --check`.
 - Python compilation passed for the new module and Office server.
-- Live sample at deployment: 3 specialists, 12 terminal live specialist tasks, 2 archived outcomes. Edd had 10 terminal live tasks (established sample); Didi and Friday had 1 each (insufficient sample). No ranking is inferred.
-- Live task queue preserved at 20 rows.
+- Live endpoint `/team-memory/accountability` returned HTTP 200 after the Office restart; `/health`, `/team-memory/health` and `/command-centre` also returned HTTP 200.
+- Live sample: 3 specialists, 12 terminal live specialist tasks, 2 archived outcomes. Edd had 10 terminal live tasks (established sample); Didi and Friday had 1 each (insufficient sample). Overall coverage remains `early` because the sample is not established for every specialist. No ranking is inferred.
+- Live task queue preserved at 20 rows after restart (20 before deployment, 20 after).
