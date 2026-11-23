@@ -24,6 +24,7 @@ from core import team_memory as TEAM_MEMORY
 from core.predictive import analyze_database as analyze_predictive_health
 from core.project_execution import register_approved_project, execution_overview
 from core.project_completion import completion_overview, review_requirement
+from core.project_qa import run_static_qa, qa_overview, create_repair_task
 from core.team_intelligence import recommend_team as recommend_team_composition, analyze_project_combinations
 from scripts import intent_router as INTENT_ROUTER_MODULE
 INTENT_ROUTER = COMPANY_ROOT / "scripts" / "intent_router.py"
@@ -2252,6 +2253,11 @@ class H(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(completion_overview(CLIPS_DB), ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
+        elif self.path.split("?")[0] == "/team-memory/qa":
+            try:
+                self._send(200, json.dumps(qa_overview(CLIPS_DB), ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(500, json.dumps({"ok":False,"error":str(e)}), "application/json")
         elif self.path.split("?")[0] == "/team-project-intelligence":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             brief = qs.get("brief", [""])[0]
@@ -2502,6 +2508,25 @@ class H(BaseHTTPRequestHandler):
                     result=result, preview=preview) if (result.get("queued") or result.get("duplicate")) else None
                 self._send(200, json.dumps({"ok":True, **result,
                     "execution_tracking": tracking}, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/qa/run":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                result = run_static_qa(CLIPS_DB, body.get("project_id", ""), body.get("stage", 0))
+                self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
+            return
+        if self.path.split("?")[0] == "/team-memory/qa/repair":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                result = create_repair_task(CLIPS_DB, body.get("project_id", ""),
+                    body.get("stage", 0), body.get("note", ""))
+                self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
             except Exception as e:
                 self._send(400, json.dumps({"ok":False,"error":str(e)}, ensure_ascii=False), "application/json")
             return
