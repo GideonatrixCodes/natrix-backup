@@ -75,3 +75,9 @@ Memory is local to this PC. Add only decisions/lessons that should influence fut
 - Concrete failures from direct specialist tasks create pending lesson proposals using the same review workflow as team failures. Pending proposals are never retrieved as approved memory; Office review is required.
 - Natrix's daemon/dispatch sync captures terminal direct tasks. Memory capture failures are logged and must never block task completion or queue processing.
 - No task rows are changed by memory capture, and the live queue remains at data/company.db on C:.
+
+## Measured performance metrics
+- Specialist cards and Obsidian performance notes show success rate, done/failed/active counts, persistent orchestration recovery retries, and average elapsed time for completed tasks.
+- Average completion time is calculated from each real task row's created_at and updated_at timestamps; it is not an estimated model score.
+- Recovery retry totals are retained in the existing company.db state table under natrix.retry_history.<task_id>, separately from the live task status. The task queue itself is not reset or rewritten for metrics.
+- These recovery retry counters begin accumulating after this upgrade; older retry attempts that were not retained historically are not reconstructed or guessed.

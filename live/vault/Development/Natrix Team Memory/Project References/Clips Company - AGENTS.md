@@ -85,3 +85,7 @@ Use Office → Memory Room → Project Planner to preview a project before dispa
 - Direct routed specialist jobs are archived once they become terminal. Their concrete failure text may create a pending lesson proposal; only an explicit Memory Room approval can promote it.
 - Multi-agent child outcomes remain in the parent project archive. Do not separately archive child tasks as independent projects.
 - Memory synchronization is advisory and failure-tolerant: it must never block or rewrite task execution, dependencies, retries, or the live queue.
+
+## Measured specialist metrics
+- Report success rate and completion/failure/active counts from task rows; average elapsed completion time comes from created_at/updated_at timestamps.
+- Persist orchestration recovery retry counts in state keys natrix.retry_history.<task_id>. Historical retry counts that were never recorded must remain unknown; do not infer them.
