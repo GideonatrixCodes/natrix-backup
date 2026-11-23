@@ -19,10 +19,10 @@ Updated: 2026-11-23
 | Room/floor rendering | Present | Rooms, floor materials, standing walls, props, workstation/chair rendering and lighting bake are implemented. |
 | Navigation | Partial | Renderer has walkable-tile map and BFS pathfinding, plus basic movement/facing. It is much simpler than StarNet's full traffic/avoidance/navigation layer. |
 | Idle behaviour | Partial | `updateBody` includes deterministic personality, object discovery, needs/mood-aware leisure/rest selection, favourite hangouts, companion-follow and short chase behaviour; full StarNet planning remains unported. |
-| Work state | Partial | Busy/pending states are polled and can send agents to their assigned workstation. Detailed task-aware behaviour, approvals and rich activity states are not ported into this renderer. |
+| Work state | Partial | Busy state, active-task state, per-agent pending/processing queue counts, work-priority routing and Focus Mode are integrated. Office reflects Hermes work state; it does not dispatch or execute jobs itself. |
 | Furniture/build editor | Substantial port | Select, room, hallway, surface, delete, props, copy, selection, transforms, undo/redo, persistence and presets are implemented. Verify every currently exposed tool before claiming full parity. |
 | Workflow preview | Partial | Current flow mode is explicitly a dry-run crate/route visualization. It does not itself execute Hermes jobs. |
-| Social/ambient life | Partial | Personality, curiosity, six local needs/mood, greetings, affinity, companions, three-agent huddles, mirroring/mimic beats, favourite hangouts and short companion chases are implemented. Deep companion simulation and larger social groups remain unported. |
+| Social/ambient life | Partial | Personality, curiosity, six local needs/mood, greetings, affinity, companions, three-agent huddles, mimic beats, favourite hangouts and short companion chases are implemented. Per-agent queued/active work blocks ambient behaviour; Focus Mode pauses all optional social/leisure behaviour. |
 | Camera/arrival/cinematic states | Partial / not verified | Basic pan/zoom/fit exist. StarNet's follow-lock, idle director, awakening/arrival and camera choreography are not established as ported. |
 
 ## Runtime checks performed 2026-11-23
@@ -173,3 +173,23 @@ Tested in isolated temporary Brave tabs against the running Hermes dashboard; te
 - A strongly bonded agent began a short chase toward a moving colleague's next waypoint; the chase target and `CHASE` follow kind survived a roster refresh.
 - Marking the agent busy interrupted ambient movement and cleared the follow target.
 - `node --check starnet-office.js` passed. Test agents existed only in the temporary QA page; no Hermes task, roster record, saved layout or persistent storage was changed.
+
+## Productivity-first agent control — implemented 2026-11-23
+- The Office now reads each agent's `/bots` `counts.pending` and `counts.processing` values in addition to `busy` and `/active-tasks` state. A nonzero pending queue or active task creates a work lock even when the current task label says `idle`.
+- Work-locked agents cannot start conversations, huddles, mimic beats, companion following/chases, leisure visits or random roaming. Existing ambient interactions are interrupted when the next status poll detects queued/active work.
+- Work-locked agents route to their assigned workstation and wait there; when no workstation exists they hold position rather than selecting ambient activity. A pending queue is represented as waiting, not as actively processing, so the needs model does not charge it as active work.
+- When the queue clears and the task returns to idle, the work lock is released and normal free-time behaviour can resume.
+- Added persistent Focus Mode in the Office header. When enabled, agents are routed to/held at workstations and all optional social/leisure behaviour is paused. The button state is saved in the existing `starnetOffice.v1` localStorage record; default is OFF, while task priority is always enforced.
+- Crew cannot be manually taken off shift while they have queued or active work. If a task appears while an agent is off shift, the next successful status poll automatically restores that agent to the active crew.
+- Status polling now retains the last good bot list if `/bots` temporarily fails, and only replaces task labels when `/active-tasks` returns successfully. Missing task keys on a successful response are treated as idle so stale pending states clear.
+- Added queue/focus fields to renderer debug output and QUEUED/WORKING crew-chip indicators.
+- Backups before this change: `starnet-office.js.bak-20261123-before-productivity-priority`, `office-picker.js.bak-20261123-before-productivity-priority`, and `app.html.bak-20261123-before-productivity-priority`.
+
+## Productivity-first QA — 2026-11-23
+- Headless Brave simulation verified that `queuePending > 0` blocks ambient activity even when the task label is `idle`.
+- An explicit `pending` task state locks the agent even when queue counts are absent.
+- Focus Mode blocked social, leisure and following for all test agents; its state survived a roster refresh and the on/off API toggle worked.
+- Clearing the pending queue released the work lock.
+- A controlled two-agent social interaction was started, then a queued task was added; the social beat ended and the queued agent entered work-priority state.
+- Both `starnet-office.js` and `office-picker.js` passed `node --check`. The temporary QA page was removed after testing.
+- No Hermes task was created, cancelled, modified or executed by this Office UI change. The Office only observes existing work state and controls ambient simulation.
