@@ -80,3 +80,24 @@ Implemented `core/project_health.py` and Office GET endpoint `/team-memory/healt
 - Canonical D: note: Development/Natrix Team Memory/Project Pilot Launcher v1.md.
 
 - Live deployment: Office endpoints returned HTTP 200; reliability healthy; synthetic POST preview assembled EDD → ED → Dexter; live queue remained 20 and project registry remained 0. No pilot queued.
+
+
+## Project Pilot Launch Integrity v1 (2026-11-23)
+- Added deterministic launch preflight for multi-agent pilots: supported distinct specialists, sequential stage numbers, required role/objective, valid earlier-stage dependencies, and required project contract.
+- Structural problems block queueing; insufficient forecast samples, low specialist history and forecast bottlenecks are surfaced as warnings and do not invent estimates.
+- Added SHA-256 signature over the enriched brief, contract, specialist graph, forecast, retrieved memories, similar projects and risk context. The server regenerates and compares it before dispatch; stale previews are rejected before task creation.
+- The live router specialist sequence is checked against the reviewed sequence before calling route_message.
+- Office Project Planner displays LAUNCH INTEGRITY PREFLIGHT with READY/WATCH/BLOCKED, passed checks, blockers and warnings. Queue button requires both a valid preflight and review signature.
+- Fixed enriched specialist brief formatting to use real newlines between objective, deliverables and acceptance criteria.
+- Validation: 9 launch-readiness tests + 5 pilot API tests; full suite 287 passed; Python compile passed; 3 inline JS blocks passed Node syntax. Live stale-signature attempt rejected with HTTP 400; live queue remained 20 tasks and 0 projects. No real pilot queued.
+- Canonical D: note: Development/Natrix Team Memory/Project Pilot Launch Integrity v1.md.
+
+
+## Project Pilot Lifecycle Verification & Read-Only Hardening v1 (2026-11-23)
+- New shared `core/db_readonly.py` opens SQLite using enforced `mode=ro`. Project execution/completion/workflow/QA/test-history/change-intelligence/change-review overview paths now use it; missing module tables are reported as uninitialised instead of created by dashboard reads.
+- Completion artifact evidence is confined to approved local roots before file content is opened or hashed; resolved symlink targets outside roots are rejected.
+- Integration reliability expected schema expanded to include project completion reviews, automatic change checkpoint events and file snapshots.
+- Added isolated full lifecycle test through EDD research, Dexter build, completion hooks, automatic static QA, explicitly enabled local test profile, passing baseline, detected regression, restored passing test, changed dependency review, per-requirement human approvals, final handover, health and reliability.
+- Added `tests/test_read_only_overviews.py` and `tests/test_project_pilot_lifecycle.py`; completion/reliability tests updated for scoped artifact roots and full schema.
+- Full suite: 290 passed. All lifecycle fixture data is temporary and no live tasks, live project, Hermes gateway or D: Second Brain records were modified.
+- Real project launch remains paused for explicit user approval.
