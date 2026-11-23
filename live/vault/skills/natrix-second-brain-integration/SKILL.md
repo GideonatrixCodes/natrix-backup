@@ -155,3 +155,16 @@ metadata:
 
 
 - Final verification: full Clips Company test suite passed with 193 tests; all 7 inline Office JavaScript blocks passed Node syntax validation; server.py and team_intelligence.py compiled. The live Office server returned HTTP 200 and the /team-recommendations API returned the expected primary specialist for all seven categories: Dexter/development, Edd/research, Eddy/editing, Didi/publishing, Ed/art, Friday/security and Natrix/orchestration. All seven categories correctly show INSUFFICIENT exact-kind performance history because the live queue does not yet contain the required sample size.
+
+
+## Natrix Team Learning Loop v1 (2026-11-23)
+- Extended the canonical D: Second Brain integration in core/team_memory.py with learning_loop_insights(). It derives specialist profiles from archived project/task outcomes without mutating the live task queue.
+- The learning report separates observed outcomes from reusable knowledge. A specialist strength is only surfaced after at least 3 archived completions for the same task kind and at least 1 referenced artifact file that currently exists locally. The confidence is labelled observed, not proven.
+- Existing artifact verification checks file existence only; it does not claim to validate artifact contents or quality. A done status without an existing artifact path is not enough to create a strength claim.
+- Failure evidence is shown with its project/task context. Cross-project recurring failure patterns continue to require matching evidence from at least 2 distinct archived projects.
+- Only explicitly saved or human-approved lessons appear in specialist learning context. Pending failure proposals remain review-only and are not retrieved as approved knowledge.
+- Memory Room now has a Team Learning Loop view showing archived outcomes, verified artifact counts, observed strengths, recorded mistakes, approved lessons and recurring cross-project failures. The Obsidian vault now generates Development/Natrix Team Memory/Team Learning Loop.md and links it from Natrix Team Memory.md.
+- Adaptive team recommendations now include relevant observed strengths, approved lessons and failure evidence as explainable context. These signals are advisory and do not silently alter recommendation rank, assignments, specialist policy or retry behavior.
+- Current live archive coverage is small: 2 archived project records, Didi and Friday each have 1 completed outcome, and neither currently has a verified artifact path. Therefore no specialist strengths are claimed yet. This is an insufficient sample, not a negative performance assessment.
+- Added tests for the 3-completion + existing-artifact threshold, missing-artifact suppression, approved-lesson-only visibility and dashboard API shape. Full suite: 196 tests passed. Python compilation passed; all 7 inline Office JavaScript blocks passed Node syntax validation. Live /team-memory and all 7 /team-recommendations categories returned successfully.
+- No production task was created, reset, claimed, assigned, retried or modified. The live task queue was not changed.
