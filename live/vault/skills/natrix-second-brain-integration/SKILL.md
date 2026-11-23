@@ -209,3 +209,13 @@ metadata:
 - Review decisions are stored separately from task rows. No task create/delete/reset/retry/reassignment/status mutation, automatic command execution, cloud API or paid service.
 - Five focused tests passed; full suite: 212 tests passed. Python compilation and all 7 inline Office JS syntax checks passed.
 - Canonical note: D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Natrix Team Memory\\Project Completion Intelligence.md.
+
+
+## Natrix Automated Quality Assurance Intelligence v1 (2026-11-23)
+- Added core/project_qa.py, QA metadata table project_qa_runs, and Office GET /team-memory/qa, POST /team-memory/qa/run, POST /team-memory/qa/repair.
+- RUN STATIC QA inspects only absolute artifact paths explicitly reported by the linked specialist task, and only within C:\\Users\\GideoNatrix or D:\\mysecondbrain_gideonatrix. File and parser size/time limits apply.
+- Static checks: Python AST parse (no import/execute), Node --check (no source execute), JSON parse, HTML parser, ZIP CRC, CSS brace balance, image signatures, text non-empty/encoding and placeholder warnings. Unsupported formats remain human review.
+- No project tests, package scripts, build scripts, installers, shell commands, or specialist-generated commands are executed. passed is a static-check result, not a guarantee of functional correctness.
+- Explicit repair handoff is limited to a failed Dexter dev_job in build mode. User confirmation creates a new non-repeat-safe task containing concrete findings; original task is untouched. No automatic retry or repair.
+- QA writes only to separate QA metadata; task rows remain unchanged during inspection. Seven focused tests and full suite passed (219 tests); Python compile and all seven inline Office JS syntax checks passed.
+- Canonical note: D:\\mysecondbrain_gideonatrix\\mysecondbrain\\Development\\Natrix Team Memory\\Automated Quality Assurance Intelligence.md.

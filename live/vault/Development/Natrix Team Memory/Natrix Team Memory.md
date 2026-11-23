@@ -24,3 +24,4 @@ This is the Obsidian-facing knowledge view for Natrix. The canonical structured 
 
 Last synchronized: 2026-11-23T11:40:24+02:00
 - [[Project Completion Intelligence]]
+- [[Automated Quality Assurance Intelligence]]
