@@ -32,3 +32,8 @@ See [[Unified Project Health v1]] for the read-only cross-project roll-up of exe
 ## Autonomous Project Workflow v1
 
 See [[Autonomous Project Workflow v1]] for automatic artifact checkpoints, bounded static QA on approved stage completion, QA-failure dependency holds, and the explicit human approval gates that remain in place.
+
+
+## Integration & Reliability v1
+
+See [[Integration & Reliability v1]] for the read-only final audit across the local task queue, approved project stages, automatic QA/workflow, regression baselines, change review and canonical Second Brain.
