@@ -4,6 +4,7 @@ Local semantic retrieval uses the Ollama embedding model nomic-embed-text at htt
 
 - Indexed documents: 9
 - Retrieval: semantic similarity blended with keyword relevance
+- Semantic-only matches require at least 0.65 cosine similarity; keyword overlap can still qualify
 - Fallback: keyword retrieval remains active if the local embedding service is unavailable
 - Pending lesson proposals are not embedded or retrieved as approved knowledge
 - Rebuild the index: python -m core.team_memory semantic-reindex

@@ -67,5 +67,5 @@ metadata:
 - Query text is sent only to the local Ollama endpoint at 127.0.0.1:11434/api/embed. If unavailable, keyword fallback remains active.
 - Inspect with python -m core.team_memory semantic-status; rebuild changed documents with python -m core.team_memory semantic-reindex.
 
-- Semantic-only results use a conservative 0.62 cosine-similarity threshold to reduce unrelated context; lexical overlap remains an independent retrieval signal.
+- Semantic-only results use a conservative 0.65 cosine-similarity threshold to reduce unrelated context; lexical overlap remains an independent retrieval signal.
 - Nomic search_query and search_document prefixes are applied consistently. The embedding recipe version is part of each index content hash, so changes force re-embedding.
