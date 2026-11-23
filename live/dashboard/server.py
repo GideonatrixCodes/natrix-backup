@@ -546,12 +546,14 @@ def active_handoffs():
     try:
         conn = sqlite3.connect(f"file:{CLIPS_DB}?mode=ro", uri=True, timeout=3)
         rows = conn.execute(
-            "SELECT id,bot,kind,status,payload,created_at,updated_at FROM tasks "
-            "WHERE status='pending' OR (status='processing' AND julianday(updated_at) >= julianday('now','-60 seconds')) "
-            "ORDER BY id ASC"
+            "SELECT id,bot,kind,status,payload,created_at,updated_at, "
+            "CASE WHEN status='processing' AND julianday(updated_at) < julianday('now','-60 seconds') "
+            "AND NOT (bot='natrix' AND kind='orchestration') THEN 'stale' ELSE status END AS display_status "
+            "FROM tasks WHERE status IN ('pending','processing') ORDER BY id ASC"
         ).fetchall()
         conn.close()
-        for task_id, bot, kind, status, raw_payload, created_at, updated_at in rows:
+        for task_id, bot, kind, status, raw_payload, created_at, updated_at, display_status in rows:
+            status = display_status
             try:
                 payload = json.loads(raw_payload) if raw_payload else {}
             except Exception:
@@ -576,7 +578,9 @@ def active_handoffs():
                 group["updated_at"] = updated_at
         result = list(groups.values())
         for group in result:
-            group["status"] = "processing" if any(t["status"] == "processing" for t in group["tasks"]) else "pending"
+            group["status"] = ("processing" if any(t["status"] == "processing" for t in group["tasks"])
+                                else "pending" if any(t["status"] == "pending" for t in group["tasks"])
+                                else "stale")
         return result
     except Exception:
         return []
