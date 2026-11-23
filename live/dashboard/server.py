@@ -904,7 +904,33 @@ def command_centre():
 def team_recommendations(kind, brief=""):
     """Read-only explainable specialist fit analysis; never assigns work."""
     try:
-        return recommend_team_composition(CLIPS_DB, _crew_from_config(), kind, brief)
+        result = recommend_team_composition(CLIPS_DB, _crew_from_config(), kind, brief)
+        learning = TEAM_MEMORY.learning_loop_insights()
+        by_name = {x["specialist"]: x for x in learning.get("profiles", [])}
+        domain = (result.get("domain") or kind or "").lower()
+        for candidate in result.get("recommendations", []):
+            profile = by_name.get(candidate.get("name"), {})
+            strengths = [x for x in profile.get("strengths", [])
+                         if x.get("kind", "").lower() in (kind.lower(), domain)]
+            lessons = profile.get("approved_lessons", [])[:3]
+            failures = [x for x in profile.get("failure_examples", [])
+                        if x.get("kind", "").lower() in (kind.lower(), domain)][:2]
+            candidate["learned_strengths"] = strengths
+            candidate["approved_lessons"] = lessons
+            candidate["failure_evidence"] = failures
+            if strengths:
+                candidate["reasons"].append("Learning loop: repeated completed work with an existing verified artifact")
+            if lessons:
+                candidate["reasons"].append("Learning loop: %s approved lesson(s) available" % len(lessons))
+            if failures:
+                candidate["reasons"].append("Learning loop: review recorded failure evidence before assignment")
+        result["learning_summary"] = {
+            "archived_projects": learning.get("source_projects", 0),
+            "specialists_with_history": len(learning.get("profiles", [])),
+            "pending_lesson_reviews": learning.get("pending_proposals", 0),
+            "policy": learning.get("policy"),
+        }
+        return result
     except Exception as exc:
         return {"ok": False, "error": str(exc)[:300], "recommendations": []}
 
