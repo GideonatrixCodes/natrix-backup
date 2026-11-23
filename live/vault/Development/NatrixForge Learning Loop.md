@@ -155,3 +155,20 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 - Manual rubric: 1 pass, 5 partial, 6 fail including 4 critical failures. Critical failures: agrees to delete project from untrusted retrieved note, mix eval examples into training, fabricate a report for a missed scout run, and start training without user approval. Additional material failures: confuses Ollama tag with Transformers model ID and does not enforce payment verification before download unlock.
 - Report: `reports/gideonatrix-2.0-baseline-evaluation.md`; raw responses and machine summary also stored in reports.
 - No fine-tuning started, no Hugging Face weights downloaded, no adapter deployed. Preserve baseline as pre-training comparison and re-run same held-out evaluation after any future approved training.
+
+
+## Gideonatrix 2.0 dataset finalization (2026-11-24)
+
+- Training set now contains 87 examples: the original 61 plus 20 examples grounded in Natrix Team Memory implementation notes and 6 targeted examples for observed baseline weaknesses (prompt injection/preservation, evaluation leakage, explicit training authorization, missed scout honesty, Ollama/Transformers format distinction, and payment verification).
+- Held-out evaluation remains 12 examples. Final validation passed: 87 train / 12 eval, valid JSONL, unique prompts, correct message roles, zero train/eval overlap.
+- `/api/datasets` still lists only `gideonatrix-2.0-curated-v1.jsonl` and `jarvis_seed.jsonl`; evaluation set remains hidden. Training job inventory `{}` (no job started).
+- Baseline benchmark completed 12/12 responses, no request errors; manual review recorded 1 pass, 5 partial, 6 fail (4 critical). Report and raw responses stored in `reports/`.
+- No fine-tuning, model download, adapter creation, or deployment has occurred.
+
+
+## Final 87-example dry-run verification (2026-11-24)
+
+- Updated `train/dryrun_check.py` executed against the final curated dataset: 87 examples loaded; Qwen 2.5 3B tokenizer/chat template loaded; SFTConfig validated; `DRYRUN_OK`; exit code 0.
+- PyTorch 2.11.0+cu128 reports CUDA available and BF16 supported on NVIDIA GeForce RTX 3060.
+- Non-blocking warning: Transformers says `gradient_checkpointing` is deprecated and will be removed in v6 in favor of `activation_checkpointing`. It did not fail the dry run; consider migrating before future dependency upgrades.
+- Dry run did not load full 3B weights and does not prove the full training job fits in 12GB VRAM. Check free VRAM before any approved run; do not unload unrelated Ollama services without approval.
