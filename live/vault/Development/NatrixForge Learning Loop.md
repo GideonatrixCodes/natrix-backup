@@ -133,3 +133,14 @@ After the new index run, the KB contained 487 files and 6,170 chunks. The increa
 - Backups created beside edited source files with suffix `.pre-qwen3b-20261124-001229.bak`.
 - Python compilation and dashboard JavaScript syntax check passed. The 3B dry-run was launched but had not yet produced completion output at the time of this note; verify before claiming full dry-run success.
 - No training job was started; no model weights were intentionally pulled through Ollama; no existing model or seed dataset was modified.
+
+
+## Gideonatrix 2.0 dataset expansion (2026-11-24)
+
+- Expanded `datasets/gideonatrix-2.0-curated-v1.jsonl` from 24 to 61 hand-curated examples covering agent honesty, safe tool use, local-model boundaries, QLoRA/data hygiene, debugging, project execution, Unreal/Roblox/FiveM, payments, security, and research workflows.
+- Created separate `datasets/gideonatrix-2.0-eval-v1.jsonl` with 12 held-out test examples. Do not merge these into training; preserve the separation for evaluation.
+- Validation passed: 61 training examples, 12 evaluation examples, valid JSONL, correct message-role order, no duplicate prompts within either file, and zero prompt overlap between training and evaluation.
+- API `/api/datasets` now excludes evaluation-named files from the Train selector. `/api/train` rejects evaluation datasets with HTTP 400 even if submitted directly.
+- Dashboard health returned OK after restart; Train selector exposes curated training set and original seed only; training jobs remain empty. The evaluation guard was tested and returned HTTP 400 as intended.
+- Original `jarvis_seed.jsonl` is untouched. No training was started and no model weights were downloaded.
+- API backup: `control/app.py.pre-eval-guard-20261124.bak`.
