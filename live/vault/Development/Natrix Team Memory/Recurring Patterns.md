@@ -2,4 +2,10 @@
 
 Advisory only. A pattern requires matching failures from at least two distinct archived projects.
 
-_No recurring patterns supported by two or more distinct projects._
+## Approved / Automatic / Because / Child
+- Distinct projects: 2
+- Specialists: ed
+- Task IDs: 7784, 7787
+- ed / CONTEXT: Project: Mini Portfolio Test — a personal portfolio website for GideoNatrix (GTA 6 / reacti: dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
+- ed / [ASYNC DELEGATION BATCH COMPLETE — deleg_5d2e3d73] A background fan-out unit you dispatched earlier : dispatch rc=1 (child crashed/timed out); automatic retry withheld because repeat-safety was not explicitly approved. Human review required: inspect partial side effects and worker logs.
+
