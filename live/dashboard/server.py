@@ -2228,6 +2228,16 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
             return
+        if self.path.split("?")[0] == "/team-memory/proposal-review":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+                result = TEAM_MEMORY.review_proposal(body.get("id"), body.get("action"),
+                    body.get("title"), body.get("body"))
+                self._send(200, json.dumps(result), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok":False,"error":str(e)}), "application/json")
+            return
         if self.path.split("?")[0] == "/bots-clear":
             n = int(self.headers.get("Content-Length", 0) or 0)
             b = json.loads(self.rfile.read(n) or b"{}")
