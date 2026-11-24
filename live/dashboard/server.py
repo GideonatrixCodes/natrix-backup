@@ -18,6 +18,7 @@ OJS = HERE / "obsidian.js"
 CLIPS_DB = Path("C:/Users/GideoNatrix/clips-company/data/company.db")
 COMPANY_ROOT = Path("C:/Users/GideoNatrix/clips-company")
 import sys
+import revenue_connectors as REVENUE_CONNECTORS
 if str(COMPANY_ROOT) not in sys.path:
     sys.path.insert(0, str(COMPANY_ROOT))
 from core import team_memory as TEAM_MEMORY
@@ -1228,6 +1229,7 @@ def revenue_summary():
     total = sum(r["amount_usd"] or 0 for r in rows)
     paid = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "paid")
     pending = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "pending")
+    estimated = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "estimated")
     this_month = sum(r["amount_usd"] or 0 for r in rows if (r["date"] or "")[:7] == month_key)
     by_platform = {}
     for pl in REVENUE_PLATFORMS:
@@ -1240,8 +1242,9 @@ def revenue_summary():
     series = [{"month": k, "usd": round(v, 2)} for k, v in sorted(monthly.items())][-12:]
     rate = (currency() or {}).get("zar_per_usd") or 0
     return {"total_usd": round(total, 2), "paid_usd": round(paid, 2), "pending_usd": round(pending, 2),
-            "this_month_usd": round(this_month, 2), "by_platform": by_platform, "series": series,
-            "zar_per_usd": rate, "total_zar": round(total * rate, 2), "entries": rows[:100],
+            "estimated_usd": round(estimated, 2), "this_month_usd": round(this_month, 2),
+            "by_platform": by_platform, "series": series, "zar_per_usd": rate,
+            "total_zar": round(total * rate, 2), "entries": rows[:100],
             "platforms": REVENUE_PLATFORMS, "count": len(rows)}
 
 def revenue_add(platform, amount, date=None, source="", note="", status="paid", currency_in="USD"):
@@ -2563,6 +2566,24 @@ class H(BaseHTTPRequestHandler):
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             body, ct = bh_proxy(qs.get("path", ["/config"])[0])
             self._send(200, body, ct)
+        elif self.path.split("?")[0] == "/revenue/integrations":
+            self._send(200, json.dumps(REVENUE_CONNECTORS.status(), ensure_ascii=False), "application/json")
+        elif self.path.split("?")[0] == "/revenue/connect-url":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                url = REVENUE_CONNECTORS.connect_url(qs.get("provider", [""])[0])
+                self._send(200, json.dumps({"ok": True, "url": url}), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok": False, "error": str(e)}), "application/json")
+        elif self.path.split("?")[0].startswith("/revenue/oauth/") and self.path.split("?")[0].endswith("/callback"):
+            provider = self.path.split("?")[0].split("/")[-2]
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                account = REVENUE_CONNECTORS.oauth_callback(provider, qs)
+                html = "<!doctype html><meta charset='utf-8'><title>Revenue connected</title><body style='font:16px Segoe UI;background:#101014;color:#eee;padding:40px'><h2>Connection successful</h2><p>" + str(account) + " is connected. You can close this tab and return to Gideonatrix OS.</p><script>setTimeout(()=>location.href='http://127.0.0.1:8768/?view=revenue',1800)</script></body>"
+                self._send(200, html, "text/html; charset=utf-8")
+            except Exception as e:
+                self._send(400, "<h2>Connection failed</h2><p>" + str(e) + "</p><a href='http://127.0.0.1:8768/'>Return to dashboard</a>", "text/html; charset=utf-8")
         elif self.path.split("?")[0] == "/revenue":
             self._send(200, json.dumps(revenue_summary()), "application/json")
         elif self.path.split("?")[0] == "/session-stream":
@@ -2902,6 +2923,36 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(500, json.dumps({"ok": False, "error": f"Reset failed safely: {e}"}), "application/json")
             return
+        if self.path.split("?")[0] == "/revenue/config":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                b = json.loads(self.rfile.read(n) or b"{}")
+                result = REVENUE_CONNECTORS.save_provider_credentials(
+                    b.get("provider", ""), b.get("client_id", ""), b.get("client_secret", ""))
+                self._send(200 if result.get("ok") else 400, json.dumps(result), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok": False, "error": str(e)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/revenue/sync":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                b = json.loads(self.rfile.read(n) or b"{}")
+                provider = b.get("provider", "all")
+                result = REVENUE_CONNECTORS.sync_all() if provider == "all" else REVENUE_CONNECTORS.sync_provider(provider)
+                self._send(200, json.dumps({"ok": True, "result": result}, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok": False, "error": str(e)}), "application/json")
+            return
+        if self.path.split("?")[0] == "/revenue/import":
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                b = json.loads(self.rfile.read(n) or b"{}")
+                result = REVENUE_CONNECTORS.import_statement(
+                    b.get("provider", ""), b.get("csv", ""), b.get("fx_rate"))
+                self._send(200, json.dumps(result, ensure_ascii=False), "application/json")
+            except Exception as e:
+                self._send(400, json.dumps({"ok": False, "error": str(e)}), "application/json")
+            return
         if self.path.split("?")[0] == "/revenue-add":
             n = int(self.headers.get("Content-Length", 0) or 0)
             b = json.loads(self.rfile.read(n) or b"{}")
@@ -2963,4 +3014,5 @@ if __name__ == "__main__":
     print("[jarvis-network] serving on http://127.0.0.1:8768", flush=True)
     import threading
     threading.Thread(target=_get_whisper, daemon=True).start()  # pre-warm local Whisper so the mic is fast
+    REVENUE_CONNECTORS.start_scheduler()
     ThreadingHTTPServer(("127.0.0.1", 8768), H).serve_forever()

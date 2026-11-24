@@ -199,7 +199,7 @@ def _google_sync():
     end = (dt.date.today() - dt.timedelta(days=2))
     start = end.replace(day=1)
     q = urllib.parse.urlencode({"ids":"channel==MINE","startDate":start.isoformat(),"endDate":end.isoformat(),
-                                "metrics":"estimatedRevenue,estimatedAdRevenue,grossRevenue",
+                                "metrics":"estimatedRevenue",
                                 "dimensions":"day","sort":"day","currency":"USD"})
     report = _http("https://youtubeanalytics.googleapis.com/v2/reports?" + q, headers=headers)
     headers_row = report.get("columnHeaders", [])
@@ -227,15 +227,15 @@ def _twitch_sync():
     now = dt.date.today(); first = now.replace(day=1)
     q = urllib.parse.urlencode({"broadcaster_id":uid,"period":"month","started_at":first.isoformat()+"T00:00:00Z","count":100})
     bits = _http("https://api.twitch.tv/helix/bits/leaderboard?"+q, headers=headers)
-    total_bits = sum(int(x.get("score",0)) for x in bits.get("data",[]))
-    # Twitch's API reports Bits, not payout statements. Show only the transparent 1-cent-per-Bit gross estimate.
-    _record("twitch", "twitch-bits:"+first.isoformat(), total_bits*0.01, first.isoformat(),
-            "Bits gross estimate ("+str(total_bits)+" Bits × $0.01); excludes fees/tax and is not a payout.", "estimated")
+    leaderboard_bits = sum(int(x.get("score",0)) for x in bits.get("data",[]))
+    # Twitch returns a capped leaderboard, not a full channel revenue statement.
+    _record("twitch", "twitch-bits-top100:"+first.isoformat(), leaderboard_bits*0.01, first.isoformat(),
+            "Top-100 Bits leaderboard only ("+str(leaderboard_bits)+" Bits × $0.01); may omit other cheers and is not a payout.", "estimated")
     subs_q = urllib.parse.urlencode({"broadcaster_id":uid,"first":1})
     subs = _http("https://api.twitch.tv/helix/subscriptions?"+subs_q, headers=headers)
     _sync_status("twitch", True, user.get("display_name") or user.get("login"), "ok",
-                 str(total_bits)+" Bits this month; "+str(subs.get("total",0))+" active subscriptions (subscription payout not exposed).")
-    return {"provider":"Twitch","bits":total_bits,"bits_gross_usd":round(total_bits*.01,2),
+                 str(leaderboard_bits)+" Bits in top-100 leaderboard; "+str(subs.get("total",0))+" active subscriptions (subscription payout not exposed).")
+    return {"provider":"Twitch","leaderboard_bits":leaderboard_bits,"bits_gross_usd_top100":round(leaderboard_bits*.01,2),
             "active_subscriptions":subs.get("total",0),"note":"Subscription counts are shown separately; actual subscription payout is not exposed by this endpoint."}
 
 def sync_provider(provider):
@@ -272,7 +272,7 @@ def status():
 def save_provider_credentials(provider, client_id, client_secret):
     return save_credentials(provider, client_id, client_secret)
 
-def import_statement(provider, csv_text):
+def import_statement(provider, csv_text, fx_rate=None):
     import csv, io
     if provider not in ("twitch","kick","youtube","contentrewards"):
         raise ValueError("Unsupported statement source.")
@@ -294,12 +294,31 @@ def import_statement(provider, csv_text):
         except Exception: day=dt.date.today().isoformat()
         cur = (row.get(fields.get("currency","")) or "USD").strip().upper()
         if cur == "ZAR":
-            # Use a dated exchange rate from dashboard's current configured rate as a fallback, explicitly recorded in note.
-            amount_usd=amount/17.5
-            fx_note=" Imported ZAR amount converted using fallback R17.50/USD; verify exchange rate."
+            if not fx_rate or float(fx_rate) <= 0:
+                raise ValueError("A valid current ZAR-per-USD rate is required to convert this statement.")
+            amount_usd=amount/float(fx_rate)
+            fx_note=" Imported ZAR amount converted at R"+str(fx_rate)+"/USD."
         else: amount_usd=amount; fx_note=""
         key="csv:"+provider+":"+str(n)+":"+raw_date+":"+str(amount)
         _record({"youtube":"google"}.get(provider,provider),key,amount_usd,day,
                 "Imported creator statement"+fx_note,"paid")
         count+=1
     return {"ok":True,"imported":count,"provider":provider}
+
+_SCHEDULER_STARTED = False
+
+def start_scheduler():
+    global _SCHEDULER_STARTED
+    if _SCHEDULER_STARTED:
+        return
+    _SCHEDULER_STARTED = True
+    def worker():
+        time.sleep(25)
+        while True:
+            try:
+                if any(_provider_cfg(p).get("token") for p in ("google", "twitch")):
+                    sync_all()
+            except Exception:
+                pass
+            time.sleep(6 * 60 * 60)
+    threading.Thread(target=worker, name="revenue-auto-sync", daemon=True).start()
