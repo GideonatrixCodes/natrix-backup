@@ -50,3 +50,13 @@
 - Job 31 download partial: approximately 7.8 GB at last check.
 - Eddy tasks 7824 and 7831 completed their submission handoffs; poll tasks 7826 and 7834 are pending for engine completion checks.
 - Natrix heartbeat is current (01:13:26). No clip files are being claimed as complete yet.
+
+
+## User-confirmed campaign membership and editor review — 24 Nov 2026
+- User confirmed they have joined the Kai Cenat campaign in their Brave browser. Local Edd campaign membership tracker was created at `Clips/contentrewards_joined.json` with the exact campaign name: `Kai Cenat - $10,000 GTA 6 Pool Campaign`. This lets Edd's watchlist classify the campaign as joined. The browser's locked reference files have not yet been retrieved or reviewed in this session.
+- Live Clips Kitty `/settings` endpoint and `clips-company/config/clipskitty-serve.yaml` agree: model `qwen:latest`; min score 45; duration 10–60s; vertical 9:16 enabled; word-synced captions enabled; local Whisper auto; YOLOv8 pose tracking; automatic encoder; 3 parallel renders; outro disabled; auto-upload false; translation model empty; content language auto; privacy public (only applies if publishing is later enabled).
+- Reviewed the editor's implementation modules: existing edit primitives include cuts/keep-ranges, speed changes, fades, master volume/mutes, a top-of-video hook overlay, and an optional background music bed with ducking. No evidence yet that the current automated pipeline applies animated transitions, layered sound effects, or AI voiceover. Do not assume those are active.
+- Edd's trend research was extended to investigate gaming/streamer Shorts editing patterns: opening hooks, pacing, punch-ins, speed ramps, reframing, meme overlays, transitions, SFX placement, music ducking, voiceovers, captions, title text, endings/loops and real reference examples. The research output is intended to save to `Clips/Shorts_Editing_Research.md` and the GTA 6 trend note.
+- Edd task #7897 (`trend_research`) was queued and dispatched. At last check it remained processing; no research result is claimed yet.
+- Kai Cenat Day 1 VOD file `VZqAPdUvqnQ.mp4` is now present at approximately 20.3 GB, so the download has completed. Clips Kitty engine job #31 still reports running; job #32 (Day 2) remains queued. No rendered clip deliverables have been verified yet.
+- No Clips Kitty settings were changed, no automatic uploads enabled, and no ContentRewards posts/submissions made.
