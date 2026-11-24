@@ -1,0 +1,18 @@
+{
+  "ts": "2026-11-24T04:13:38",
+  "kind": "full",
+  "guard_audit": {
+    "installed": true,
+    "returncode": 0,
+    "tail": "{\n  \"ok\": true,\n  \"records\": 8850,\n  \"unchained\": 0,\n  \"head\": \"98dac546454c0967338aa7b40385dfbb06fc6a79746e023dadd7f2f0eece7be5\",\n  \"problem\": \"\"\n}\n"
+  },
+  "system_posture": {
+    "error": "Command '['powershell.exe', '-NoProfile', '-Command', 'Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AntispywareEnabled | ConvertTo-Json -Compress; Get-NetFirewallPro"
+  },
+  "secrets_scan": {
+    "possible_hardcoded_secrets": [],
+    "clean": true,
+    "targeted_files_scanned": 0
+  },
+  "targeted_paths": []
+}
