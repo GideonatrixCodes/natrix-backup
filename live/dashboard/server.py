@@ -2580,8 +2580,12 @@ class H(BaseHTTPRequestHandler):
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try:
                 account = REVENUE_CONNECTORS.oauth_callback(provider, qs)
-                html = "<!doctype html><meta charset='utf-8'><title>Revenue connected</title><body style='font:16px Segoe UI;background:#101014;color:#eee;padding:40px'><h2>Connection successful</h2><p>" + str(account) + " is connected. You can close this tab and return to Gideonatrix OS.</p><script>setTimeout(()=>location.href='http://127.0.0.1:8768/?view=revenue',1800)</script></body>"
-                self._send(200, html, "text/html; charset=utf-8")
+                initial_sync = REVENUE_CONNECTORS.sync_provider(provider)
+                safe_account = __import__("html").escape(str(account))
+                sync_message = "Initial sync complete." if initial_sync.get("ok") else "Connected; first sync needs attention: " + str(initial_sync.get("error", "unknown issue"))
+                safe_sync = __import__("html").escape(sync_message)
+                page = "<!doctype html><meta charset='utf-8'><title>Revenue connected</title><body style='font:16px Segoe UI;background:#101014;color:#eee;padding:40px'><h2>Connection successful</h2><p>" + safe_account + " is connected.</p><p>" + safe_sync + "</p><script>setTimeout(()=>location.href='http://127.0.0.1:8768/?view=revenue',2200)</script></body>"
+                self._send(200, page, "text/html; charset=utf-8")
             except Exception as e:
                 self._send(400, "<h2>Connection failed</h2><p>" + str(e) + "</p><a href='http://127.0.0.1:8768/'>Return to dashboard</a>", "text/html; charset=utf-8")
         elif self.path.split("?")[0] == "/revenue":

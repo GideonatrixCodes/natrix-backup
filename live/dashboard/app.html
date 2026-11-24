@@ -126,7 +126,7 @@ body.focus-clips .side{display:none}
 .rev-int-small{font-size:10px;color:#777;margin-top:6px}.rev-int-card a{color:#8bd8f7;text-decoration:none}
 .rev-int-card input[type=file]{font-size:10px;padding:6px}
 .rev-entry{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1a1a1a;font-size:12px}
-.rev-entry .pl{width:120px;color:#7dd3fc;font-weight:600}.rev-entry .amt{width:90px;color:#fff;font-weight:600}.rev-entry .dt{width:90px;color:#888}.rev-entry .nt{flex:1;color:#aaa}.rev-entry .st{font-size:10px;padding:2px 7px;border-radius:6px}.rev-entry .st.paid{background:rgba(34,197,94,.15);color:#22c55e}.rev-entry .st.pending{background:rgba(245,158,11,.15);color:#f59e0b}.rev-entry .del{cursor:pointer;color:#666;padding:2px 6px}.rev-entry .del:hover{color:#ef4444}
+.rev-entry .pl{width:120px;color:#7dd3fc;font-weight:600}.rev-entry .amt{width:90px;color:#fff;font-weight:600}.rev-entry .dt{width:90px;color:#888}.rev-entry .nt{flex:1;color:#aaa}.rev-entry .st{font-size:10px;padding:2px 7px;border-radius:6px}.rev-entry .st.paid{background:rgba(34,197,94,.15);color:#22c55e}.rev-entry .st.pending{background:rgba(245,158,11,.15);color:#f59e0b}.rev-entry .st.estimated{background:rgba(125,211,252,.12);color:#7dd3fc}.rev-entry .del{cursor:pointer;color:#666;padding:2px 6px}.rev-entry .del:hover{color:#ef4444}
 .asec{background:var(--canvas);border:1px solid #222;border-radius:16px;padding:18px;color:#ddd}
 .asec h4{color:var(--pink);font-size:12px;margin-bottom:12px;letter-spacing:1px;font-family:'Orbitron',sans-serif;font-weight:700}
 .svcrow{display:flex;gap:12px;flex-wrap:wrap}
@@ -1621,7 +1621,7 @@ async function loadRevenueIntegrations(){
  const host=document.getElementById('rev-integrations');if(!host)return;
  try{
   const s=await fetch(BASE+'/revenue/integrations').then(r=>r.json());
-  const card=(p,extra)=>{const x=s[p]||{};const state=x.connected?'Connected':(x.credentials_saved?'Credentials saved':'Setup needed');
+  const card=(p,extra)=>{const x=s[p]||{};const state=p==='kick'?'Statement import':(x.connected?'Connected':(x.credentials_saved?'Credentials saved':'Setup needed'));
    const cls=x.connected?'ok':'warn';const when=x.last_sync?' · Last sync '+new Date(x.last_sync).toLocaleString():'';
    return '<div class="rev-int-card"><div class="rev-int-head"><span class="rev-int-title">'+x.name+'</span><span class="rev-int-state '+cls+'">'+state+'</span></div>'+
     '<div class="rev-int-note">'+(x.account?('Account: '+x.account+'. '):'')+(x.detail||extra)+when+'</div>'+
@@ -1629,10 +1629,10 @@ async function loadRevenueIntegrations(){
      '<div class="rev-int-small">Redirect URI: <span>'+ (p==='google'?'http://127.0.0.1:8768/revenue/oauth/google/callback':'http://127.0.0.1:8768/revenue/oauth/twitch/callback')+'</span></div>'+
      '<div class="rev-int-actions"><button class="pbtn" onclick="connectRevenue(\''+p+'\')">'+(x.connected?'Reconnect / Update':'Save & Connect')+'</button>'+(x.connected?'<button class="pbtn sync" onclick="syncRevenue(\''+p+'\')">Sync now</button>':'')+'</div>'+
      '<div class="rev-int-small"><a target="_blank" rel="noopener" href="'+(p==='google'?'https://console.cloud.google.com/apis/credentials':'https://dev.twitch.tv/console/apps')+'">Open '+(p==='google'?'Google Cloud':'Twitch Developer')+' Console</a></div>'
-     :'<div class="rev-int-actions"><label class="pbtn" for="rev-kick-csv">Import Kick payout CSV</label><input id="rev-kick-csv" type="file" accept=".csv,text/csv" onchange="importRevenueCSV(\'kick\',this)"/></div><div class="rev-int-small">Kick's public API currently does not provide creator payout totals. This imports your actual payout statement, not views or estimates.</div>')+
+     :'<div class="rev-int-actions"><label class="pbtn" for="rev-kick-csv">Import Kick payout CSV</label><input id="rev-kick-csv" type="file" accept=".csv,text/csv" onchange="importRevenueCSV(\'kick\',this)"/></div><div class="rev-int-small">The Kick public API currently does not provide creator payout totals. This imports your actual payout statement, not views or estimates.</div>')+
     '</div>';
   };
-  host.innerHTML=card('google','YouTube Analytics estimated revenue (normally delayed about 48 hours).')+
+  host.innerHTML=card('google','YouTube estimated revenue (normally delayed about 48 hours). Enable YouTube Analytics API and YouTube Data API in Google Cloud, then create a Web OAuth client.')+
    card('twitch','Top-100 Bits estimate and subscriber count; neither is a complete payout statement.')+
    card('kick','Import a creator payout CSV to track verified amounts.');
  }catch(e){host.innerHTML='<div class="perfbox">Could not load connection status: '+String(e.message||e)+'</div>';}
@@ -1650,7 +1650,7 @@ async function connectRevenue(provider){
  window.location.href=res.url;
 }
 async function syncRevenue(provider){
- const b=document.querySelector('#rev-integrations button[onclick="syncRevenue(\\''+provider+'\\')"]');if(b){b.disabled=true;b.textContent='Syncing…';}
+
  try{const r=await fetch(BASE+'/revenue/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider})}).then(r=>r.json());
   if(!r.ok)alert(r.error||'Sync failed');else if(r.result&&!r.result.ok)alert(r.result.error||'Sync failed');
   await loadRevenue();}catch(e){alert('Sync failed: '+(e.message||e));}
@@ -1667,5 +1667,7 @@ async function importRevenueCSV(provider,input){
 }
 
 
+setInterval(()=>{const v=document.getElementById('view-revenue');if(v&&v.classList.contains('on'))loadRevenue();},300000);
 </script>
 </body></html>
+

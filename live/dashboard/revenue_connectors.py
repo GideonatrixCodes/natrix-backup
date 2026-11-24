@@ -197,7 +197,7 @@ def _google_sync():
         raise ValueError("No YouTube channel was found on the authorized Google account.")
     channel = items[0]["snippet"]["title"]
     end = (dt.date.today() - dt.timedelta(days=2))
-    start = end.replace(day=1)
+    start = dt.date(end.year, 1, 1)
     q = urllib.parse.urlencode({"ids":"channel==MINE","startDate":start.isoformat(),"endDate":end.isoformat(),
                                 "metrics":"estimatedRevenue",
                                 "dimensions":"day","sort":"day","currency":"USD"})
