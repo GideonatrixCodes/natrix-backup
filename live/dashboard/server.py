@@ -1226,17 +1226,22 @@ def revenue_summary():
     rows = [dict(r) for r in conn.execute("SELECT * FROM revenue ORDER BY date DESC, id DESC")]
     conn.close()
     now = _dt.now(); month_key = now.strftime("%Y-%m")
-    total = sum(r["amount_usd"] or 0 for r in rows)
     paid = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "paid")
     pending = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "pending")
     estimated = sum(r["amount_usd"] or 0 for r in rows if r["status"] == "estimated")
-    this_month = sum(r["amount_usd"] or 0 for r in rows if (r["date"] or "")[:7] == month_key)
+    # Keep API estimates separate from statement-confirmed and manually confirmed amounts.
+    total = paid + pending
+    this_month = sum(r["amount_usd"] or 0 for r in rows
+                     if (r["date"] or "")[:7] == month_key and r["status"] != "estimated")
     by_platform = {}
     for pl in REVENUE_PLATFORMS:
-        by_platform[pl] = round(sum(r["amount_usd"] or 0 for r in rows if r["platform"] == pl), 2)
-    # monthly series (last 12 months)
+        by_platform[pl] = round(sum(r["amount_usd"] or 0 for r in rows
+                                    if r["platform"] == pl and r["status"] != "estimated"), 2)
+    # monthly series contains confirmed/pending statement data only (last 12 months).
     monthly = {}
     for r in rows:
+        if r["status"] == "estimated":
+            continue
         mk = (r["date"] or "")[:7]
         if mk: monthly[mk] = monthly.get(mk, 0) + (r["amount_usd"] or 0)
     series = [{"month": k, "usd": round(v, 2)} for k, v in sorted(monthly.items())][-12:]

@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DB = ROOT / "analytics.db"
 SECRET_FILE = ROOT / "revenue_integrations.dpapi"
-REDIRECT = "http://127.0.0.1:8768/revenue/oauth"
+REDIRECT = "http://localhost:8768/revenue/oauth"
 LOCK = threading.RLock()
 OAUTH_STATES = {}
 LAST_SYNC = {}
@@ -273,36 +273,62 @@ def save_provider_credentials(provider, client_id, client_secret):
     return save_credentials(provider, client_id, client_secret)
 
 def import_statement(provider, csv_text, fx_rate=None):
-    import csv, io
+    import csv, io, hashlib
     if provider not in ("twitch","kick","youtube","contentrewards"):
         raise ValueError("Unsupported statement source.")
     reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff")))
     if not reader.fieldnames:
         raise ValueError("CSV has no header row.")
-    fields = {x.strip().lower():x for x in reader.fieldnames}
-    date_col = next((fields[x] for x in ("date","payout date","transaction date","created at","period start") if x in fields),None)
-    amount_col = next((fields[x] for x in ("amount","net amount","total","earnings","payout","net","amount usd","gross amount") if x in fields),None)
+    fields = {str(x).strip().lower():x for x in reader.fieldnames if x}
+    date_col = next((v for k,v in fields.items() if k in ("date","payout date","transaction date","created at","period start","paid at") or "date" in k),None)
+    amount_col = next((v for k,v in fields.items() if k in ("amount","net amount","total","earnings","payout","net","amount usd","gross amount") or "amount" in k or "earning" in k),None)
     if not date_col or not amount_col:
         raise ValueError("CSV needs recognizable Date and Amount columns. Expected headers such as date, amount, currency, status, note.")
-    count=0
+    id_col = next((v for k,v in fields.items() if k in ("transaction id","payout id","transfer id","reference","id")),None)
+    currency_col = next((v for k,v in fields.items() if k in ("currency","currency code")),None)
+    note_col = next((v for k,v in fields.items() if k in ("description","note","type","details")),None)
+    status_col = fields.get("status")
+    count = 0
     for n,row in enumerate(reader,1):
-        raw_date=(row.get(date_col) or "").strip()[:10]
-        raw_amt=(row.get(amount_col) or "").strip().replace("$","").replace("R","").replace(",","")
-        try: amount=float(raw_amt)
-        except Exception: continue
-        try: day=dt.date.fromisoformat(raw_date).isoformat()
-        except Exception: day=dt.date.today().isoformat()
-        cur = (row.get(fields.get("currency","")) or "USD").strip().upper()
+        raw_date = (row.get(date_col) or "").strip()
+        raw_amt = (row.get(amount_col) or "").strip()
+        negative = raw_amt.startswith("(") and raw_amt.endswith(")")
+        cleaned = raw_amt.replace("$","").replace("R","").replace("USD","").replace("ZAR","").replace(",","").replace("(","").replace(")","").strip()
+        try:
+            amount = float(cleaned)
+            if negative: amount = -abs(amount)
+        except Exception:
+            continue
+        day = None
+        for fmt in ("%Y-%m-%d","%Y/%m/%d","%m/%d/%Y","%d/%m/%Y","%b %d, %Y","%B %d, %Y"):
+            try:
+                day = dt.datetime.strptime(raw_date[:25],fmt).date().isoformat()
+                break
+            except Exception:
+                pass
+        if not day:
+            try: day = dt.datetime.fromisoformat(raw_date.replace("Z","+00:00")).date().isoformat()
+            except Exception: raise ValueError("Could not read payout date: "+raw_date[:40])
+        cur = (row.get(currency_col) if currency_col else "USD") or "USD"
+        cur = str(cur).strip().upper()
         if cur == "ZAR":
             if not fx_rate or float(fx_rate) <= 0:
                 raise ValueError("A valid current ZAR-per-USD rate is required to convert this statement.")
-            amount_usd=amount/float(fx_rate)
-            fx_note=" Imported ZAR amount converted at R"+str(fx_rate)+"/USD."
-        else: amount_usd=amount; fx_note=""
-        key="csv:"+provider+":"+str(n)+":"+raw_date+":"+str(amount)
-        _record({"youtube":"google"}.get(provider,provider),key,amount_usd,day,
-                "Imported creator statement"+fx_note,"paid")
-        count+=1
+            amount_usd = amount / float(fx_rate)
+            fx_note = " Imported ZAR amount converted at R"+str(fx_rate)+"/USD."
+        elif cur in ("USD","US$","$"):
+            amount_usd = amount
+            fx_note = ""
+        else:
+            raise ValueError("Unsupported statement currency: "+cur+". Export in USD or ZAR.")
+        txid = (row.get(id_col) or "").strip() if id_col else ""
+        key_seed = txid or (str(n)+"|"+day+"|"+str(amount)+"|"+str(row.get(note_col,"") if note_col else ""))
+        key = "csv:"+provider+":"+hashlib.sha256(key_seed.encode("utf-8")).hexdigest()[:24]
+        raw_status = (row.get(status_col) or "").lower() if status_col else ""
+        status = "pending" if "pending" in raw_status or "processing" in raw_status else "paid"
+        note = (str(row.get(note_col) or "Creator payout statement") if note_col else "Creator payout statement")+fx_note
+        _record({"youtube":"google"}.get(provider,provider),key,amount_usd,day,note,status)
+        count += 1
     return {"ok":True,"imported":count,"provider":provider}
 
 _SCHEDULER_STARTED = False
